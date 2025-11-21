@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   Request,
+  HttpStatus,
 } from '@nestjs/common';
 import { VendorStaffAuthService } from './vendor-staff-auth.service';
 import { CreateVendorStaffDto } from './dto/create-vendor-staff.dto';
@@ -13,6 +14,7 @@ import { RefreshTokenDto } from '../admin-auth/dto/refresh-token.dto';
 import { VendorStaffGuard } from '../../common/guards/vendor-staff.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
+import { ResponseUtil } from '../../common/utils/response.util';
 
 @Controller('vendor-staff-auth')
 export class VendorStaffAuthController {
@@ -39,21 +41,20 @@ export class VendorStaffAuthController {
       keycloakUser.keycloakUserId,
     );
 
-    return {
-      success: true,
-      message: 'Vendor staff registered successfully',
-      data: tokens,
-    };
+    return ResponseUtil.created(
+      tokens,
+      'Vendor staff registered successfully'
+    );
   }
 
   @Post('login')
   async login(@Body() loginDto: VendorStaffLoginDto) {
     const tokens = await this.vendorStaffAuthService.login(loginDto);
-    return {
-      success: true,
-      message: 'Login successful',
-      data: tokens,
-    };
+    return ResponseUtil.success(
+      tokens,
+      'Vendor staff login successful',
+      HttpStatus.OK
+    );
   }
 
   @Post('refresh-token')
@@ -63,29 +64,31 @@ export class VendorStaffAuthController {
       refreshTokenDto.refreshToken,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Token refreshed successfully',
-      data: { accessToken },
-    };
+    return ResponseUtil.success(
+      { accessToken },
+      'Vendor staff token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('profile')
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
   async getProfile(@Request() req) {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
-    return {
-      success: true,
-      data: profile,
-    };
+    return ResponseUtil.success(
+      profile,
+      'Vendor staff profile retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('logout')
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
   async logout() {
-    return {
-      success: true,
-      message: 'Logout successful',
-    };
+    return ResponseUtil.success(
+      null,
+      'Vendor staff logout successful',
+      HttpStatus.OK
+    );
   }
 }

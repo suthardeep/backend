@@ -8,9 +8,11 @@ import {
   Param,
   UseGuards,
   Request,
+  HttpStatus,
 } from '@nestjs/common';
 import { Request as ExpressRequest } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ResponseUtil } from '../common/utils/response.util';
 import { AuthService } from '../services/auth/auth.service';
 import { AuthProfileService } from '../services/auth/auth-profile.service';
 import { UserService } from '../services/user/user.service';
@@ -56,13 +58,23 @@ export class GatewayController {
     summary: 'Send OTP to phone number for aavak-retail platform',
   })
   async sendOtp(@Body() dto: SendOtpDto) {
-    return this.authService.sendOtp(dto);
+    const result = await this.authService.sendOtp(dto);
+    return ResponseUtil.success(
+      result,
+      'OTP sent successfully to mobile number',
+      HttpStatus.OK
+    );
   }
 
   @Post('auth/verify-otp')
   @ApiOperation({ summary: 'Verify OTP and get JWT tokens' })
   async verifyOtp(@Body() dto: VerifyOtpDto) {
-    return this.authService.verifyOtp(dto);
+    const result = await this.authService.verifyOtp(dto);
+    return ResponseUtil.success(
+      result,
+      'OTP verified successfully. Authentication tokens generated.',
+      HttpStatus.OK
+    );
   }
 
   @Get('auth/profile')
@@ -86,7 +98,11 @@ export class GatewayController {
         tokenPayload.sub,
       );
 
-      return profile;
+      return ResponseUtil.success(
+        profile,
+        'Authentication profile retrieved successfully',
+        HttpStatus.OK
+      );
     } catch {
       throw new BadRequestException('Invalid token or user not found');
     }
@@ -95,13 +111,23 @@ export class GatewayController {
   @Post('auth/refresh-token')
   @ApiOperation({ summary: 'Refresh JWT access token' })
   async refreshToken(@Body() dto: RefreshTokenDto) {
-    return this.authService.refreshToken(dto.refresh_token);
+    const result = await this.authService.refreshToken(dto.refresh_token);
+    return ResponseUtil.success(
+      result,
+      'Access token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('auth/cross-platform-login')
   @ApiOperation({ summary: 'Cross-platform login using hash token' })
   async crossPlatformLogin(@Body() dto: CrossPlatformLoginDto) {
-    return this.authService.crossPlatformLogin(dto);
+    const result = await this.authService.crossPlatformLogin(dto);
+    return ResponseUtil.success(
+      result,
+      'Cross-platform login successful',
+      HttpStatus.OK
+    );
   }
 
   @Get('customer/profile')
@@ -123,7 +149,11 @@ export class GatewayController {
       // Get customer profile (Keycloak + Customer data combined)
       const profile = await this.userService.getProfile(tokenPayload.sub);
 
-      return profile;
+      return ResponseUtil.success(
+        profile,
+        'Customer profile retrieved successfully',
+        HttpStatus.OK
+      );
     } catch {
       throw new BadRequestException('Invalid token or user not found');
     }
@@ -152,7 +182,10 @@ export class GatewayController {
         dto,
       );
 
-      return customerProfile;
+      return ResponseUtil.created(
+        customerProfile,
+        'Customer profile created successfully'
+      );
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
@@ -166,22 +199,21 @@ export class GatewayController {
   @ApiOperation({ summary: 'Register new admin user' })
   async registerAdmin(@Body() dto: RegisterAdminDto) {
     const tokens = await this.adminAuthService.register(dto);
-    return {
-      success: true,
-      message: 'Admin registered successfully',
-      data: tokens,
-    };
+    return ResponseUtil.created(
+      tokens,
+      'Admin registered successfully'
+    );
   }
 
   @Post('admin/auth/login')
   @ApiOperation({ summary: 'Admin login with email and password' })
   async adminLogin(@Body() dto: AdminLoginDto) {
     const tokens = await this.adminAuthService.login(dto);
-    return {
-      success: true,
-      message: 'Login successful',
-      data: tokens,
-    };
+    return ResponseUtil.success(
+      tokens,
+      'Admin login successful',
+      HttpStatus.OK
+    );
   }
 
   @Post('admin/auth/refresh-token')
@@ -196,11 +228,11 @@ export class GatewayController {
       dto.refresh_token,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Token refreshed successfully',
-      data: { accessToken },
-    };
+    return ResponseUtil.success(
+      { accessToken },
+      'Admin token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('admin/auth/profile')
@@ -209,10 +241,11 @@ export class GatewayController {
   @ApiOperation({ summary: 'Get admin profile' })
   async getAdminProfile(@Request() req: ExpressRequest & { user: JwtPayload }) {
     const profile = await this.adminAuthService.getProfile(req.user.sub);
-    return {
-      success: true,
-      data: profile,
-    };
+    return ResponseUtil.success(
+      profile,
+      'Admin profile retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('admin/auth/logout')
@@ -220,10 +253,11 @@ export class GatewayController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Admin logout' })
   async adminLogout() {
-    return {
-      success: true,
-      message: 'Logout successful',
-    };
+    return ResponseUtil.success(
+      null,
+      'Admin logout successful',
+      HttpStatus.OK
+    );
   }
 
   // ========== WAREHOUSE MANAGEMENT ==========
@@ -239,11 +273,10 @@ export class GatewayController {
       dto,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Warehouse created successfully',
-      data: warehouse,
-    };
+    return ResponseUtil.created(
+      warehouse,
+      'Warehouse created successfully'
+    );
   }
 
   @Get('admin/warehouse/:id')
@@ -252,10 +285,11 @@ export class GatewayController {
   @ApiOperation({ summary: 'Get warehouse by ID (Admin only)' })
   async getWarehouse(@Param('id') id: string) {
     const warehouse = await this.warehouseService.getWarehouse(id);
-    return {
-      success: true,
-      data: warehouse,
-    };
+    return ResponseUtil.success(
+      warehouse,
+      'Warehouse retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('admin/warehouse')
@@ -264,10 +298,11 @@ export class GatewayController {
   @ApiOperation({ summary: 'Get all warehouses (Admin only)' })
   async getAllWarehouses() {
     const warehouses = await this.warehouseService.getAllWarehouses();
-    return {
-      success: true,
-      data: warehouses,
-    };
+    return ResponseUtil.success(
+      warehouses,
+      'Warehouses retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   // ========== WAREHOUSE USER AUTHENTICATION ==========
@@ -280,22 +315,21 @@ export class GatewayController {
     @Request() req: ExpressRequest & { user: JwtPayload },
   ) {
     const tokens = await this.warehouseAuthService.register(dto, req.user.sub);
-    return {
-      success: true,
-      message: 'Warehouse user registered successfully',
-      data: tokens,
-    };
+    return ResponseUtil.created(
+      tokens,
+      'Warehouse user registered successfully'
+    );
   }
 
   @Post('warehouse/auth/login')
   @ApiOperation({ summary: 'Warehouse user login' })
   async warehouseLogin(@Body() dto: WarehouseLoginDto) {
     const tokens = await this.warehouseAuthService.login(dto);
-    return {
-      success: true,
-      message: 'Login successful',
-      data: tokens,
-    };
+    return ResponseUtil.success(
+      tokens,
+      'Warehouse user login successful',
+      HttpStatus.OK
+    );
   }
 
   @Post('warehouse/auth/refresh-token')
@@ -310,11 +344,11 @@ export class GatewayController {
       dto.refresh_token,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Token refreshed successfully',
-      data: { accessToken },
-    };
+    return ResponseUtil.success(
+      { accessToken },
+      'Warehouse token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('warehouse/auth/profile')
@@ -325,10 +359,11 @@ export class GatewayController {
     @Request() req: ExpressRequest & { user: JwtPayload },
   ) {
     const profile = await this.warehouseAuthService.getProfile(req.user.sub);
-    return {
-      success: true,
-      data: profile,
-    };
+    return ResponseUtil.success(
+      profile,
+      'Warehouse user profile retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('warehouse/auth/logout')
@@ -336,10 +371,11 @@ export class GatewayController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Warehouse user logout' })
   async warehouseLogout() {
-    return {
-      success: true,
-      message: 'Logout successful',
-    };
+    return ResponseUtil.success(
+      null,
+      'Warehouse user logout successful',
+      HttpStatus.OK
+    );
   }
 
   // ========== VENDOR STAFF AUTHENTICATION ==========
@@ -364,22 +400,21 @@ export class GatewayController {
       dto,
       keycloakUser.keycloakUserId,
     );
-    return {
-      success: true,
-      message: 'Vendor staff registered successfully',
-      data: tokens,
-    };
+    return ResponseUtil.created(
+      tokens,
+      'Vendor staff registered successfully'
+    );
   }
 
   @Post('vendor-staff/auth/login')
   @ApiOperation({ summary: 'Vendor staff login' })
   async vendorStaffLogin(@Body() dto: VendorStaffLoginDto) {
     const tokens = await this.vendorStaffAuthService.login(dto);
-    return {
-      success: true,
-      message: 'Login successful',
-      data: tokens,
-    };
+    return ResponseUtil.success(
+      tokens,
+      'Vendor staff login successful',
+      HttpStatus.OK
+    );
   }
 
   @Post('vendor-staff/auth/refresh-token')
@@ -394,11 +429,11 @@ export class GatewayController {
       dto.refresh_token,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Token refreshed successfully',
-      data: { accessToken },
-    };
+    return ResponseUtil.success(
+      { accessToken },
+      'Vendor staff token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('vendor-staff/auth/profile')
@@ -409,10 +444,11 @@ export class GatewayController {
     @Request() req: ExpressRequest & { user: JwtPayload },
   ) {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
-    return {
-      success: true,
-      data: profile,
-    };
+    return ResponseUtil.success(
+      profile,
+      'Vendor staff profile retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('vendor-staff/auth/logout')
@@ -420,9 +456,10 @@ export class GatewayController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Vendor staff logout' })
   async vendorStaffLogout() {
-    return {
-      success: true,
-      message: 'Logout successful',
-    };
+    return ResponseUtil.success(
+      null,
+      'Vendor staff logout successful',
+      HttpStatus.OK
+    );
   }
 }

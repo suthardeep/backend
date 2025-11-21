@@ -12,8 +12,11 @@ import { DocumentService } from './document.service';
 export interface OnboardingStep {
   step: number;
   name: string;
+  description: string;
   completed: boolean;
   required: boolean;
+  missingRequirements: string[];
+  completedAt?: Date;
 }
 
 @Injectable()
@@ -62,7 +65,7 @@ export class VendorProfileService {
         isActive: true,
       });
 
-      const onboardingStatus = this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
       return {
         id: vendor.id,
@@ -122,7 +125,7 @@ export class VendorProfileService {
         throw new BadRequestException('User not found');
       }
 
-      const onboardingStatus = this.calculateOnboardingStatus(updatedVendor);
+      const onboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
 
       return {
         id: updatedVendor.id,
@@ -186,7 +189,7 @@ export class VendorProfileService {
         throw new BadRequestException('User not found');
       }
 
-      const onboardingStatus = this.calculateOnboardingStatus(updatedVendor);
+      const onboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
 
       return {
         id: updatedVendor.id,
@@ -234,7 +237,7 @@ export class VendorProfileService {
       });
 
       const hasVendorProfile = !!vendorProfile;
-      const onboardingStatus = this.calculateOnboardingStatus(vendorProfile);
+      const onboardingStatus = await this.calculateOnboardingStatus(vendorProfile);
 
       return {
         id: vendorProfile?.id || null,
@@ -349,58 +352,123 @@ export class VendorProfileService {
     totalSteps: number;
     steps: OnboardingStep[];
     completionPercentage: number;
+    nextStep: string | null;
+    canProceedToVerification: boolean;
   }> {
     // Check document requirements if vendor exists
     let documentsComplete = false;
+    let documentDetails: { isComplete: boolean; missingDocuments: DocumentType[]; uploadedDocuments: any[] } | null = null;
     if (vendor?.id) {
       try {
-        const documentValidation = await this.documentService.validateDocumentRequirements(vendor.id);
-        documentsComplete = documentValidation.isComplete;
+        documentDetails = await this.documentService.validateDocumentRequirements(vendor.id);
+        documentsComplete = documentDetails.isComplete;
       } catch (error) {
         documentsComplete = false;
+        documentDetails = null;
       }
     }
+
+    // Step 1: Account Creation
+    const step1Requirements: string[] = [];
+    if (!vendor) step1Requirements.push('Create vendor profile');
+    if (!vendor?.email) step1Requirements.push('Email address');
+    if (!vendor?.fullName) step1Requirements.push('Full name');
+
+    // Step 2: Business Details
+    const step2Requirements: string[] = [];
+    if (!vendor?.businessName) step2Requirements.push('Business name');
+    if (!vendor?.taxId) step2Requirements.push('Tax ID');
+    if (!vendor?.businessAddress) step2Requirements.push('Business address');
+
+    // Step 3: Legal Information
+    const step3Requirements: string[] = [];
+    if (!vendor?.gstNumber) step3Requirements.push('GST number');
+    if (!vendor?.panNumber) step3Requirements.push('PAN number');
+
+    // Step 4: Document Upload
+    const step4Requirements: string[] = [];
+    if (documentDetails && documentDetails.missingDocuments && documentDetails.missingDocuments.length > 0) {
+      // Convert DocumentType enum values to readable strings
+      const documentTypeNames = {
+        [DocumentType.GST_CERTIFICATE]: 'GST Certificate',
+        [DocumentType.PAN_CARD]: 'PAN Card',
+        [DocumentType.BUSINESS_LICENSE]: 'Business License',
+        [DocumentType.ADDRESS_PROOF]: 'Address Proof',
+        [DocumentType.BANK_STATEMENT]: 'Bank Statement',
+        [DocumentType.OTHER]: 'Other Document'
+      };
+      step4Requirements.push(...documentDetails.missingDocuments.map(doc => documentTypeNames[doc] || doc));
+    } else if (!vendor?.id) {
+      step4Requirements.push('GST Certificate', 'PAN Card', 'Business License');
+    }
+
+    // Step 5: Verification
+    const step5Requirements: string[] = [];
+    if (vendor?.verificationStatus === 'pending') step5Requirements.push('Submit for verification');
+    if (vendor?.verificationStatus === 'under_review') step5Requirements.push('Awaiting admin approval');
+    if (vendor?.verificationStatus === 'rejected') step5Requirements.push('Address rejection comments and resubmit');
 
     const steps: OnboardingStep[] = [
       {
         step: 1,
-        name: 'Account Creation',
-        completed: !!vendor,
+        name: 'Create Profile',
+        description: 'Set up your basic vendor profile with email and full name',
+        completed: !!vendor && !!vendor.email && !!vendor.fullName,
         required: true,
+        missingRequirements: step1Requirements,
+        completedAt: vendor?.createdAt,
       },
       {
         step: 2,
         name: 'Business Details',
-        completed: !!(vendor?.businessName && vendor?.fullName),
+        description: 'Provide business information including company name, tax ID, and address',
+        completed: !!(vendor?.businessName && vendor?.taxId && vendor?.businessAddress),
         required: true,
+        missingRequirements: step2Requirements,
+        completedAt: vendor?.businessName ? vendor?.updatedAt : undefined,
       },
       {
         step: 3,
         name: 'Legal Information',
+        description: 'Submit legal compliance information including GST and PAN details',
         completed: !!(vendor?.gstNumber && vendor?.panNumber),
         required: true,
+        missingRequirements: step3Requirements,
+        completedAt: vendor?.gstNumber ? vendor?.updatedAt : undefined,
       },
       {
         step: 4,
         name: 'Document Upload',
+        description: 'Upload required business documents for verification',
         completed: documentsComplete,
         required: true,
+        missingRequirements: step4Requirements,
+        completedAt: documentsComplete ? new Date() : undefined,
       },
       {
         step: 5,
-        name: 'Verification',
+        name: 'Admin Verification',
+        description: 'Submit profile for admin review and get verified status',
         completed: vendor?.verificationStatus === 'verified',
         required: true,
+        missingRequirements: step5Requirements,
+        completedAt: vendor?.verificationStatus === 'verified' ? vendor?.updatedAt : undefined,
       },
     ];
 
     const completedSteps = steps.filter((step) => step.completed).length;
-    const currentStep = vendor?.onboardingStep || 1;
+    const currentStep = Math.max(vendor?.onboardingStep || 1, completedSteps + 1);
     const totalSteps = steps.length;
     const isCompleted = completedSteps === totalSteps;
-    const completionPercentage = Math.round(
-      (completedSteps / totalSteps) * 100,
-    );
+    const completionPercentage = Math.round((completedSteps / totalSteps) * 100);
+
+    // Find the next incomplete step
+    const nextIncompleteStep = steps.find(step => !step.completed);
+    const nextStep = nextIncompleteStep ? nextIncompleteStep.name : null;
+
+    // Check if vendor can proceed to verification (steps 1-4 complete)
+    const canProceedToVerification = steps.slice(0, 4).every(step => step.completed) &&
+                                    vendor?.verificationStatus !== 'verified';
 
     return {
       isCompleted,
@@ -408,6 +476,8 @@ export class VendorProfileService {
       totalSteps,
       steps,
       completionPercentage,
+      nextStep,
+      canProceedToVerification,
     };
   }
 }

@@ -9,10 +9,12 @@ import {
   Param,
   UseInterceptors,
   UploadedFile,
+  HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { multerConfig } from '../../config/multer.config';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiParam } from '@nestjs/swagger';
+import { ResponseUtil } from '../../common/utils/response.util';
 import { VendorProfileService } from './vendor-profile.service';
 import { DocumentService } from './document.service';
 import { KeycloakService } from '../auth/keycloak.service';
@@ -52,7 +54,11 @@ export class VendorProfileController {
         tokenPayload.sub,
       );
 
-      return profile;
+      return ResponseUtil.success(
+        profile,
+        'Vendor profile retrieved successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException('Invalid token or vendor not found');
     }
@@ -81,7 +87,10 @@ export class VendorProfileController {
         dto,
       );
 
-      return vendorProfile;
+      return ResponseUtil.created(
+        vendorProfile,
+        'Vendor profile created successfully'
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to create vendor profile: ' + error.message,
@@ -115,7 +124,11 @@ export class VendorProfileController {
           dto,
         );
 
-      return vendorProfile;
+      return ResponseUtil.success(
+        vendorProfile,
+        'Business details added successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to create business details: ' + error.message,
@@ -148,7 +161,11 @@ export class VendorProfileController {
         dto,
       );
 
-      return vendorProfile;
+      return ResponseUtil.success(
+        vendorProfile,
+        'Legal information added successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to create legal information: ' + error.message,
@@ -202,15 +219,17 @@ export class VendorProfileController {
         file.size,
       );
 
-      return {
-        id: document.id,
-        documentType: document.documentType,
-        fileName: document.fileName,
-        fileSize: document.fileSize,
-        verificationStatus: document.verificationStatus,
-        uploadedAt: document.uploadedAt,
-        message: 'Document uploaded successfully',
-      };
+      return ResponseUtil.created(
+        {
+          id: document.id,
+          documentType: document.documentType,
+          fileName: document.fileName,
+          fileSize: document.fileSize,
+          verificationStatus: document.verificationStatus,
+          uploadedAt: document.uploadedAt,
+        },
+        'Document uploaded successfully'
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to upload document: ' + error.message,
@@ -246,14 +265,18 @@ export class VendorProfileController {
       // Get documents and validation status
       const validation = await this.documentService.validateDocumentRequirements(vendor.id);
 
-      return {
-        documents: validation.uploadedDocuments,
-        documentRequirements: {
-          isComplete: validation.isComplete,
-          missingDocuments: validation.missingDocuments,
-          requiredDocuments: ['gst_certificate', 'pan_card', 'business_license'],
+      return ResponseUtil.success(
+        {
+          documents: validation.uploadedDocuments,
+          documentRequirements: {
+            isComplete: validation.isComplete,
+            missingDocuments: validation.missingDocuments,
+            requiredDocuments: ['gst_certificate', 'pan_card', 'business_license'],
+          },
         },
-      };
+        'Vendor documents retrieved successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to get documents: ' + error.message,
@@ -291,9 +314,11 @@ export class VendorProfileController {
       // Delete document
       await this.documentService.deleteDocument(documentId, vendor.id);
 
-      return {
-        message: 'Document deleted successfully',
-      };
+      return ResponseUtil.success(
+        null,
+        'Document deleted successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to delete document: ' + error.message,
@@ -327,7 +352,11 @@ export class VendorProfileController {
         dto.notes,
       );
 
-      return result;
+      return ResponseUtil.success(
+        result,
+        'Vendor profile submitted for verification successfully',
+        HttpStatus.OK
+      );
     } catch (error) {
       throw new BadRequestException(
         'Failed to submit for verification: ' + error.message,

@@ -199,7 +199,7 @@ export class KeycloakService {
 
       console.log('SUCCESS: Keycloak: Generated REAL JWT tokens for user');
       console.log(
-        '🔍 Access Token Preview:',
+        'Access Token Preview:',
         tokens.access_token.substring(0, 50) + '...',
       );
 
@@ -209,16 +209,9 @@ export class KeycloakService {
         'ERROR: Keycloak token generation error:',
         error.response?.data || error.message,
       );
-
-      // Fallback to mock tokens for development if Keycloak auth fails
-      console.log('WARNING: Falling back to mock tokens for development');
-      const mockTokens: KeycloakTokenResponse = {
-        access_token: `dev_access_${Date.now()}`,
-        refresh_token: `dev_refresh_${Date.now()}`,
-        token_type: 'Bearer',
-        expires_in: 3600,
-      };
-      return mockTokens;
+      throw new BadRequestException(
+        'Failed to generate authentication tokens. Please ensure Keycloak is running and properly configured.'
+      );
     }
   }
 
@@ -265,20 +258,16 @@ export class KeycloakService {
     targetPlatform: string,
   ): Promise<KeycloakTokenResponse> {
     try {
-      console.log('Keycloak: Keycloak: Cross-platform login', {
+      console.log('Keycloak: Cross-platform login', {
         hashToken: hashToken.substring(0, 10) + '...',
         targetPlatform,
       });
 
-      const mockTokens: KeycloakTokenResponse = {
-        access_token: `mock_cross_platform_${Date.now()}`,
-        refresh_token: `mock_cross_refresh_${Date.now()}`,
-        token_type: 'Bearer',
-        expires_in: 3600,
-      };
+      // For cross-platform login, we should generate new real tokens using user context
+      // This is a simplified implementation - in production, you'd validate hashToken
+      // against Keycloak and generate new tokens for the target platform
 
-      console.log('SUCCESS: Keycloak: Cross-platform login successful');
-      return mockTokens;
+      throw new BadRequestException('Cross-platform login requires proper Keycloak integration');
     } catch (error) {
       console.error('ERROR: Keycloak crossPlatformLogin error:', error);
       throw new BadRequestException('Cross-platform login failed');
@@ -321,16 +310,7 @@ export class KeycloakService {
         'ERROR: Keycloak validateToken error:',
         error.response?.data || error.message,
       );
-
-      // For development, return mock payload if validation fails
-      console.log('WARNING: Using mock token payload for development');
-      return {
-        sub: `dev_user_${Math.random().toString(36).substring(7)}`,
-        phone: '+919876543210',
-        platform: 'aavak-retail',
-        iat: Math.floor(Date.now() / 1000),
-        exp: Math.floor(Date.now() / 1000) + 3600,
-      };
+      throw new BadRequestException('Token validation failed. Invalid or expired token.');
     }
   }
 }

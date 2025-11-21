@@ -5,6 +5,7 @@ import {
   Body,
   UseGuards,
   Request,
+  HttpStatus,
 } from '@nestjs/common';
 import { WarehouseAuthService } from './warehouse-auth.service';
 import { CreateWarehouseUserDto } from './dto/create-warehouse-user.dto';
@@ -13,6 +14,7 @@ import { RefreshTokenDto } from '../admin-auth/dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { WarehouseGuard } from '../../common/guards/warehouse.guard';
+import { ResponseUtil } from '../../common/utils/response.util';
 
 @Controller('warehouse-auth')
 export class WarehouseAuthController {
@@ -25,21 +27,20 @@ export class WarehouseAuthController {
       createDto,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Warehouse user registered successfully',
-      data: tokens,
-    };
+    return ResponseUtil.created(
+      tokens,
+      'Warehouse user registered successfully'
+    );
   }
 
   @Post('login')
   async login(@Body() loginDto: WarehouseLoginDto) {
     const tokens = await this.warehouseAuthService.login(loginDto);
-    return {
-      success: true,
-      message: 'Login successful',
-      data: tokens,
-    };
+    return ResponseUtil.success(
+      tokens,
+      'Warehouse user login successful',
+      HttpStatus.OK
+    );
   }
 
   @Post('refresh-token')
@@ -49,29 +50,31 @@ export class WarehouseAuthController {
       refreshTokenDto.refreshToken,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Token refreshed successfully',
-      data: { accessToken },
-    };
+    return ResponseUtil.success(
+      { accessToken },
+      'Warehouse token refreshed successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get('profile')
   @UseGuards(JwtAuthGuard, WarehouseGuard)
   async getProfile(@Request() req) {
     const profile = await this.warehouseAuthService.getProfile(req.user.sub);
-    return {
-      success: true,
-      data: profile,
-    };
+    return ResponseUtil.success(
+      profile,
+      'Warehouse user profile retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Post('logout')
   @UseGuards(JwtAuthGuard, WarehouseGuard)
   async logout() {
-    return {
-      success: true,
-      message: 'Logout successful',
-    };
+    return ResponseUtil.success(
+      null,
+      'Warehouse user logout successful',
+      HttpStatus.OK
+    );
   }
 }

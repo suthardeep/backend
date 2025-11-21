@@ -6,11 +6,13 @@ import {
   Param,
   UseGuards,
   Request,
+  HttpStatus,
 } from '@nestjs/common';
 import { WarehouseService } from './warehouse.service';
 import { CreateWarehouseDto } from './dto/create-warehouse.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
+import { ResponseUtil } from '../../common/utils/response.util';
 
 @Controller('warehouse')
 export class WarehouseController {
@@ -23,30 +25,31 @@ export class WarehouseController {
       createDto,
       req.user.sub,
     );
-    return {
-      success: true,
-      message: 'Warehouse created successfully',
-      data: warehouse,
-    };
+    return ResponseUtil.created(
+      warehouse,
+      'Warehouse created successfully'
+    );
   }
 
   @Get(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   async getWarehouse(@Param('id') id: string) {
     const warehouse = await this.warehouseService.getWarehouse(id);
-    return {
-      success: true,
-      data: warehouse,
-    };
+    return ResponseUtil.success(
+      warehouse,
+      'Warehouse retrieved successfully',
+      HttpStatus.OK
+    );
   }
 
   @Get()
   @UseGuards(JwtAuthGuard, AdminGuard)
   async getAllWarehouses() {
     const warehouses = await this.warehouseService.getAllWarehouses();
-    return {
-      success: true,
-      data: warehouses,
-    };
+    return ResponseUtil.success(
+      warehouses,
+      'Warehouses retrieved successfully',
+      HttpStatus.OK
+    );
   }
 }
