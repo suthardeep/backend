@@ -4,7 +4,9 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  OneToMany,
 } from 'typeorm';
+import { VendorDocument } from './vendor-document.entity';
 
 @Entity('vendors')
 export class Vendor {
@@ -51,6 +53,15 @@ export class Vendor {
 
   @Column({ default: true })
   isActive: boolean;
+
+  @Column({ nullable: true })
+  submittedForVerificationAt?: Date;
+
+  @Column({ nullable: true })
+  verificationNotes?: string;
+
+  @OneToMany(() => VendorDocument, document => document.vendor)
+  documents: VendorDocument[];
 
   @CreateDateColumn()
   createdAt: Date;

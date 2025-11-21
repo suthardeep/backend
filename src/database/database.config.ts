@@ -4,6 +4,7 @@ import { AavakUser } from './core/entities/aavak-user.entity';
 import { OtpVerification } from './auth/entities/otp-verification.entity';
 import { Customer } from './customer/entities/customer.entity';
 import { Vendor } from './vendor/entities/vendor.entity';
+import { VendorDocument } from './vendor/entities/vendor-document.entity';
 import { VendorStaff } from './vendor/entities/vendor-staff.entity';
 import { AdminUser } from './admin/entities/admin-user.entity';
 import { Warehouse } from './warehouse/entities/warehouse.entity';
@@ -21,6 +22,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
     OtpVerification,
     Customer,
     Vendor,
+    VendorDocument,
     VendorStaff,
     AdminUser,
     Warehouse,
@@ -42,6 +44,7 @@ export const dataSourceConfig: DataSourceOptions = {
     OtpVerification,
     Customer,
     Vendor,
+    VendorDocument,
     VendorStaff,
     AdminUser,
     Warehouse,

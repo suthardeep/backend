@@ -3,9 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AavakUser } from '../../database/core/entities/aavak-user.entity';
 import { Vendor } from '../../database/vendor/entities/vendor.entity';
+import { VendorDocument, DocumentType } from '../../database/vendor/entities/vendor-document.entity';
 import { CreateVendorProfileDto } from './dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from './dto/create-business-details.dto';
 import { CreateLegalInfoDto } from './dto/create-legal-info.dto';
+import { DocumentService } from './document.service';
 
 export interface OnboardingStep {
   step: number;
@@ -22,6 +24,8 @@ export class VendorProfileService {
 
     @InjectRepository(Vendor)
     private vendorRepository: Repository<Vendor>,
+
+    private documentService: DocumentService,
   ) {}
 
   async createVendorProfile(
@@ -264,13 +268,99 @@ export class VendorProfileService {
     }
   }
 
-  private calculateOnboardingStatus(vendor: Vendor | null): {
+  async submitForVerification(keycloakUserId: string, notes?: string) {
+    try {
+      const vendor = await this.vendorRepository.findOne({
+        where: { keycloakUserId },
+      });
+
+      if (!vendor) {
+        throw new BadRequestException('Vendor profile not found');
+      }
+
+      // Check if all required steps are complete
+      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+
+      // Check if steps 1-4 are completed (everything except verification)
+      const requiredStepsCompleted = onboardingStatus.steps
+        .slice(0, 4) // Steps 1-4
+        .every(step => step.completed);
+
+      if (!requiredStepsCompleted) {
+        throw new BadRequestException(
+          'Please complete all required steps before submitting for verification'
+        );
+      }
+
+      // Update vendor with submission details
+      vendor.verificationStatus = 'under_review';
+      vendor.submittedForVerificationAt = new Date();
+      vendor.verificationNotes = notes;
+      vendor.onboardingStep = Math.max(vendor.onboardingStep, 5);
+
+      const updatedVendor = await this.vendorRepository.save(vendor);
+
+      const user = await this.aavakUserRepository.findOne({
+        where: { keycloakUserId },
+      });
+
+      if (!user) {
+        throw new BadRequestException('User not found');
+      }
+
+      const finalOnboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
+
+      return {
+        id: updatedVendor.id,
+        aavakUserId: user.keycloakUserId,
+        phone: user.phone,
+        email: updatedVendor.email,
+        fullName: updatedVendor.fullName,
+        businessName: updatedVendor.businessName,
+        taxId: updatedVendor.taxId,
+        gstNumber: updatedVendor.gstNumber,
+        panNumber: updatedVendor.panNumber,
+        businessAddress: updatedVendor.businessAddress,
+        verificationStatus: updatedVendor.verificationStatus,
+        platforms: user.platforms,
+        phoneVerified: user.phoneVerified,
+        emailVerified: user.emailVerified,
+        isActive: updatedVendor.isActive,
+        deviceId: user.deviceId,
+        fcmToken: user.fcmToken,
+        hashToken: user.hashToken,
+        onboarding: finalOnboardingStatus,
+        submittedForVerificationAt: updatedVendor.submittedForVerificationAt,
+        verificationNotes: updatedVendor.verificationNotes,
+        createdAt: updatedVendor.createdAt,
+        updatedAt: updatedVendor.updatedAt,
+        message: 'Profile submitted for admin verification successfully',
+      };
+    } catch (error) {
+      throw new BadRequestException(
+        'Failed to submit for verification: ' + error.message,
+      );
+    }
+  }
+
+  private async calculateOnboardingStatus(vendor: Vendor | null): Promise<{
     isCompleted: boolean;
     currentStep: number;
     totalSteps: number;
     steps: OnboardingStep[];
     completionPercentage: number;
-  } {
+  }> {
+    // Check document requirements if vendor exists
+    let documentsComplete = false;
+    if (vendor?.id) {
+      try {
+        const documentValidation = await this.documentService.validateDocumentRequirements(vendor.id);
+        documentsComplete = documentValidation.isComplete;
+      } catch (error) {
+        documentsComplete = false;
+      }
+    }
+
     const steps: OnboardingStep[] = [
       {
         step: 1,
@@ -293,7 +383,7 @@ export class VendorProfileService {
       {
         step: 4,
         name: 'Document Upload',
-        completed: false, // Will be implemented later
+        completed: documentsComplete,
         required: true,
       },
       {
