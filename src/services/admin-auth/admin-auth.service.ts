@@ -132,7 +132,7 @@ export class AdminAuthService {
     };
 
     // Generate new access token
-    const accessToken = await this.customJwtService.refreshAccessToken(
+    const accessToken = this.customJwtService.refreshAccessToken(
       refreshToken,
       payload,
     );

@@ -11,13 +11,17 @@ export class VerifyOtpDto {
   @Length(6, 6)
   otp: string;
 
-  @ApiProperty({ required: false, example: 'device123' })
-  @IsOptional()
+  @ApiProperty({ example: 'device123' })
   @IsString()
-  deviceId?: string;
+  deviceId: string;
 
   @ApiProperty({ required: false, example: 'fcm_token_here' })
   @IsOptional()
   @IsString()
   fcmToken?: string;
+
+  @ApiProperty({ required: false, example: 'REF123' })
+  @IsOptional()
+  @IsString()
+  referralCode?: string;
 }

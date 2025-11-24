@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AavakUser } from '../../database/core/entities/aavak-user.entity';
 import { Vendor } from '../../database/vendor/entities/vendor.entity';
-import { VendorDocument, DocumentType } from '../../database/vendor/entities/vendor-document.entity';
+import { DocumentType } from '../../database/vendor/entities/vendor-document.entity';
 import { CreateVendorProfileDto } from './dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from './dto/create-business-details.dto';
 import { CreateLegalInfoDto } from './dto/create-legal-info.dto';
@@ -91,8 +91,9 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
-        'Failed to create vendor profile: ' + error.message,
+        'Failed to create vendor profile: ' + message,
       );
     }
   }
@@ -125,7 +126,8 @@ export class VendorProfileService {
         throw new BadRequestException('User not found');
       }
 
-      const onboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
+      const onboardingStatus =
+        await this.calculateOnboardingStatus(updatedVendor);
 
       return {
         id: updatedVendor.id,
@@ -151,8 +153,9 @@ export class VendorProfileService {
         updatedAt: updatedVendor.updatedAt,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
-        'Failed to update legal information: ' + error.message,
+        'Failed to update legal information: ' + message,
       );
     }
   }
@@ -189,7 +192,8 @@ export class VendorProfileService {
         throw new BadRequestException('User not found');
       }
 
-      const onboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
+      const onboardingStatus =
+        await this.calculateOnboardingStatus(updatedVendor);
 
       return {
         id: updatedVendor.id,
@@ -215,8 +219,9 @@ export class VendorProfileService {
         updatedAt: updatedVendor.updatedAt,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
-        'Failed to update business details: ' + error.message,
+        'Failed to update business details: ' + message,
       );
     }
   }
@@ -237,7 +242,8 @@ export class VendorProfileService {
       });
 
       const hasVendorProfile = !!vendorProfile;
-      const onboardingStatus = await this.calculateOnboardingStatus(vendorProfile);
+      const onboardingStatus =
+        await this.calculateOnboardingStatus(vendorProfile);
 
       return {
         id: vendorProfile?.id || null,
@@ -265,9 +271,8 @@ export class VendorProfileService {
         updatedAt: user.updatedAt,
       };
     } catch (error) {
-      throw new BadRequestException(
-        'Failed to get vendor profile: ' + error.message,
-      );
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException('Failed to get vendor profile: ' + message);
     }
   }
 
@@ -287,11 +292,11 @@ export class VendorProfileService {
       // Check if steps 1-4 are completed (everything except verification)
       const requiredStepsCompleted = onboardingStatus.steps
         .slice(0, 4) // Steps 1-4
-        .every(step => step.completed);
+        .every((step) => step.completed);
 
       if (!requiredStepsCompleted) {
         throw new BadRequestException(
-          'Please complete all required steps before submitting for verification'
+          'Please complete all required steps before submitting for verification',
         );
       }
 
@@ -311,7 +316,8 @@ export class VendorProfileService {
         throw new BadRequestException('User not found');
       }
 
-      const finalOnboardingStatus = await this.calculateOnboardingStatus(updatedVendor);
+      const finalOnboardingStatus =
+        await this.calculateOnboardingStatus(updatedVendor);
 
       return {
         id: updatedVendor.id,
@@ -340,8 +346,9 @@ export class VendorProfileService {
         message: 'Profile submitted for admin verification successfully',
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
-        'Failed to submit for verification: ' + error.message,
+        'Failed to submit for verification: ' + message,
       );
     }
   }
@@ -357,12 +364,17 @@ export class VendorProfileService {
   }> {
     // Check document requirements if vendor exists
     let documentsComplete = false;
-    let documentDetails: { isComplete: boolean; missingDocuments: DocumentType[]; uploadedDocuments: any[] } | null = null;
+    let documentDetails: {
+      isComplete: boolean;
+      missingDocuments: DocumentType[];
+      uploadedDocuments: any[];
+    } | null = null;
     if (vendor?.id) {
       try {
-        documentDetails = await this.documentService.validateDocumentRequirements(vendor.id);
+        documentDetails =
+          await this.documentService.validateDocumentRequirements(vendor.id);
         documentsComplete = documentDetails.isComplete;
-      } catch (error) {
+      } catch {
         documentsComplete = false;
         documentDetails = null;
       }
@@ -387,7 +399,11 @@ export class VendorProfileService {
 
     // Step 4: Document Upload
     const step4Requirements: string[] = [];
-    if (documentDetails && documentDetails.missingDocuments && documentDetails.missingDocuments.length > 0) {
+    if (
+      documentDetails &&
+      documentDetails.missingDocuments &&
+      documentDetails.missingDocuments.length > 0
+    ) {
       // Convert DocumentType enum values to readable strings
       const documentTypeNames = {
         [DocumentType.GST_CERTIFICATE]: 'GST Certificate',
@@ -395,24 +411,32 @@ export class VendorProfileService {
         [DocumentType.BUSINESS_LICENSE]: 'Business License',
         [DocumentType.ADDRESS_PROOF]: 'Address Proof',
         [DocumentType.BANK_STATEMENT]: 'Bank Statement',
-        [DocumentType.OTHER]: 'Other Document'
+        [DocumentType.OTHER]: 'Other Document',
       };
-      step4Requirements.push(...documentDetails.missingDocuments.map(doc => documentTypeNames[doc] || doc));
+      step4Requirements.push(
+        ...documentDetails.missingDocuments.map(
+          (doc) => documentTypeNames[doc] || doc,
+        ),
+      );
     } else if (!vendor?.id) {
       step4Requirements.push('GST Certificate', 'PAN Card', 'Business License');
     }
 
     // Step 5: Verification
     const step5Requirements: string[] = [];
-    if (vendor?.verificationStatus === 'pending') step5Requirements.push('Submit for verification');
-    if (vendor?.verificationStatus === 'under_review') step5Requirements.push('Awaiting admin approval');
-    if (vendor?.verificationStatus === 'rejected') step5Requirements.push('Address rejection comments and resubmit');
+    if (vendor?.verificationStatus === 'pending')
+      step5Requirements.push('Submit for verification');
+    if (vendor?.verificationStatus === 'under_review')
+      step5Requirements.push('Awaiting admin approval');
+    if (vendor?.verificationStatus === 'rejected')
+      step5Requirements.push('Address rejection comments and resubmit');
 
     const steps: OnboardingStep[] = [
       {
         step: 1,
         name: 'Create Profile',
-        description: 'Set up your basic vendor profile with email and full name',
+        description:
+          'Set up your basic vendor profile with email and full name',
         completed: !!vendor && !!vendor.email && !!vendor.fullName,
         required: true,
         missingRequirements: step1Requirements,
@@ -421,8 +445,13 @@ export class VendorProfileService {
       {
         step: 2,
         name: 'Business Details',
-        description: 'Provide business information including company name, tax ID, and address',
-        completed: !!(vendor?.businessName && vendor?.taxId && vendor?.businessAddress),
+        description:
+          'Provide business information including company name, tax ID, and address',
+        completed: !!(
+          vendor?.businessName &&
+          vendor?.taxId &&
+          vendor?.businessAddress
+        ),
         required: true,
         missingRequirements: step2Requirements,
         completedAt: vendor?.businessName ? vendor?.updatedAt : undefined,
@@ -430,7 +459,8 @@ export class VendorProfileService {
       {
         step: 3,
         name: 'Legal Information',
-        description: 'Submit legal compliance information including GST and PAN details',
+        description:
+          'Submit legal compliance information including GST and PAN details',
         completed: !!(vendor?.gstNumber && vendor?.panNumber),
         required: true,
         missingRequirements: step3Requirements,
@@ -452,23 +482,32 @@ export class VendorProfileService {
         completed: vendor?.verificationStatus === 'verified',
         required: true,
         missingRequirements: step5Requirements,
-        completedAt: vendor?.verificationStatus === 'verified' ? vendor?.updatedAt : undefined,
+        completedAt:
+          vendor?.verificationStatus === 'verified'
+            ? vendor?.updatedAt
+            : undefined,
       },
     ];
 
     const completedSteps = steps.filter((step) => step.completed).length;
-    const currentStep = Math.max(vendor?.onboardingStep || 1, completedSteps + 1);
+    const currentStep = Math.max(
+      vendor?.onboardingStep || 1,
+      completedSteps + 1,
+    );
     const totalSteps = steps.length;
     const isCompleted = completedSteps === totalSteps;
-    const completionPercentage = Math.round((completedSteps / totalSteps) * 100);
+    const completionPercentage = Math.round(
+      (completedSteps / totalSteps) * 100,
+    );
 
     // Find the next incomplete step
-    const nextIncompleteStep = steps.find(step => !step.completed);
+    const nextIncompleteStep = steps.find((step) => !step.completed);
     const nextStep = nextIncompleteStep ? nextIncompleteStep.name : null;
 
     // Check if vendor can proceed to verification (steps 1-4 complete)
-    const canProceedToVerification = steps.slice(0, 4).every(step => step.completed) &&
-                                    vendor?.verificationStatus !== 'verified';
+    const canProceedToVerification =
+      steps.slice(0, 4).every((step) => step.completed) &&
+      vendor?.verificationStatus !== 'verified';
 
     return {
       isCompleted,

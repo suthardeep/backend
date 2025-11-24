@@ -1,7 +1,15 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { Express } from 'express';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { VendorDocument, DocumentType } from '../../database/vendor/entities/vendor-document.entity';
+import {
+  VendorDocument,
+  DocumentType,
+} from '../../database/vendor/entities/vendor-document.entity';
 
 @Injectable()
 export class DocumentService {
@@ -50,7 +58,7 @@ export class DocumentService {
   async getDocumentsByVendorId(vendorId: string): Promise<VendorDocument[]> {
     return this.documentRepository.find({
       where: { vendorId },
-      order: { uploadedAt: 'DESC' }
+      order: { uploadedAt: 'DESC' },
     });
   }
 
@@ -78,10 +86,10 @@ export class DocumentService {
     ];
 
     const uploadedDocuments = await this.getDocumentsByVendorId(vendorId);
-    const uploadedTypes = uploadedDocuments.map(doc => doc.documentType);
+    const uploadedTypes = uploadedDocuments.map((doc) => doc.documentType);
 
     const missingDocuments = requiredDocuments.filter(
-      type => !uploadedTypes.includes(type)
+      (type) => !uploadedTypes.includes(type),
     );
 
     return {
@@ -95,7 +103,7 @@ export class DocumentService {
     return this.documentRepository.findOne({ where: { id } });
   }
 
-  async validateFileType(file: any): Promise<void> {
+  validateFileType(file: Express.Multer.File): void {
     const allowedMimeTypes = [
       'application/pdf',
       'image/jpeg',
@@ -108,20 +116,22 @@ export class DocumentService {
 
     if (!allowedMimeTypes.includes(file.mimetype)) {
       throw new BadRequestException(
-        'Invalid file type. Only PDF, JPG, and PNG files are allowed.'
+        'Invalid file type. Only PDF, JPG, and PNG files are allowed.',
       );
     }
 
-    const extension = file.originalname.toLowerCase().substring(file.originalname.lastIndexOf('.'));
+    const extension = file.originalname
+      .toLowerCase()
+      .substring(file.originalname.lastIndexOf('.'));
     if (!allowedExtensions.includes(extension)) {
       throw new BadRequestException(
-        'Invalid file extension. Only .pdf, .jpg, .jpeg, and .png files are allowed.'
+        'Invalid file extension. Only .pdf, .jpg, .jpeg, and .png files are allowed.',
       );
     }
 
     if (file.size > maxFileSize) {
       throw new BadRequestException(
-        'File too large. Maximum file size is 5MB.'
+        'File too large. Maximum file size is 5MB.',
       );
     }
   }

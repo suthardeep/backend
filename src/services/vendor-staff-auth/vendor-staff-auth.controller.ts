@@ -15,6 +15,7 @@ import { VendorStaffGuard } from '../../common/guards/vendor-staff.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { ResponseUtil } from '../../common/utils/response.util';
+import { AuthenticatedRequest } from '../../common/types/auth.types';
 
 @Controller('vendor-staff-auth')
 export class VendorStaffAuthController {
@@ -24,27 +25,17 @@ export class VendorStaffAuthController {
   ) {}
 
   @Post('register')
-  async register(@Body() createDto: CreateVendorStaffDto, @Request() req) {
-    // Extract token from Authorization header
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new Error('Authorization token required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Validate Keycloak token and get vendor's keycloak user ID
-    const keycloakUser = await this.authService.validateKeycloakToken(token);
-
+  @UseGuards(JwtAuthGuard, VendorStaffGuard)
+  async register(
+    @Body() createDto: CreateVendorStaffDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const tokens = await this.vendorStaffAuthService.register(
       createDto,
-      keycloakUser.keycloakUserId,
+      req.user.sub,
     );
 
-    return ResponseUtil.created(
-      tokens,
-      'Vendor staff registered successfully'
-    );
+    return ResponseUtil.created(tokens, 'Vendor staff registered successfully');
   }
 
   @Post('login')
@@ -53,13 +44,16 @@ export class VendorStaffAuthController {
     return ResponseUtil.success(
       tokens,
       'Vendor staff login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Post('refresh-token')
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto, @Request() req) {
+  async refreshToken(
+    @Body() refreshTokenDto: RefreshTokenDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const { accessToken } = await this.vendorStaffAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -67,28 +61,28 @@ export class VendorStaffAuthController {
     return ResponseUtil.success(
       { accessToken },
       'Vendor staff token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Get('profile')
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  async getProfile(@Request() req) {
+  async getProfile(@Request() req: AuthenticatedRequest) {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
     return ResponseUtil.success(
       profile,
       'Vendor staff profile retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Post('logout')
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  async logout() {
+  logout() {
     return ResponseUtil.success(
       null,
       'Vendor staff logout successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 }

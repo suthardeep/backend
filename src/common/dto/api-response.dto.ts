@@ -15,10 +15,7 @@ export class ApiResponseDto<T = any> {
 
   @ApiProperty({
     description: 'Response message(s)',
-    oneOf: [
-      { type: 'string' },
-      { type: 'array', items: { type: 'string' } },
-    ],
+    oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
     example: 'Operation completed successfully',
   })
   message: string | string[];
@@ -61,12 +58,14 @@ export class PaginatedDataDto<T = any> {
   meta: PaginationMetaDto;
 }
 
-export class PaginatedApiResponseDto<T = any> extends ApiResponseDto<PaginatedDataDto<T>> {
+export class PaginatedApiResponseDto<T = any> extends ApiResponseDto<
+  PaginatedDataDto<T>
+> {
   constructor(
     statusCode: number,
     data: T[],
     meta: PaginationMetaDto,
-    message: string | string[]
+    message: string | string[],
   ) {
     super(statusCode, { data, meta }, message);
   }

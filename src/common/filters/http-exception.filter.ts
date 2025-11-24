@@ -27,9 +27,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
       if (typeof exceptionResponse === 'string') {
         message = exceptionResponse;
-      } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
-        const responseObj = exceptionResponse as any;
-        message = responseObj.message || responseObj.error || exception.message;
+      } else if (
+        typeof exceptionResponse === 'object' &&
+        exceptionResponse !== null
+      ) {
+        const responseObj = exceptionResponse as Record<string, unknown>;
+        message =
+          (responseObj.message as string | string[]) ||
+          (responseObj.error as string) ||
+          exception.message;
       } else {
         message = exception.message;
       }
@@ -39,9 +45,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
       // Log unexpected errors
       this.logger.error(
-        `Unexpected error occurred: ${exception}`,
-        (exception as Error).stack,
-        `${request.method} ${request.url}`
+        `Unexpected error occurred: ${String(exception)}`,
+        exception instanceof Error ? exception.stack : undefined,
+        `${request.method} ${request.url}`,
       );
     }
 
@@ -62,12 +68,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (status >= 500) {
       this.logger.error(
         `HTTP ${status} Error: ${JSON.stringify(message)}`,
-        (exception as Error).stack,
-        `${request.method} ${request.url}`
+        exception instanceof Error ? exception.stack : undefined,
+        `${request.method} ${request.url}`,
       );
     } else if (status >= 400) {
       this.logger.warn(
-        `HTTP ${status} Error: ${JSON.stringify(message)} - ${request.method} ${request.url}`
+        `HTTP ${status} Error: ${JSON.stringify(message)} - ${request.method} ${request.url}`,
       );
     }
   }

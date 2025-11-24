@@ -16,7 +16,6 @@ import { ResponseUtil } from '../common/utils/response.util';
 import { AuthService } from '../services/auth/auth.service';
 import { AuthProfileService } from '../services/auth/auth-profile.service';
 import { UserService } from '../services/user/user.service';
-import { KeycloakService } from '../services/auth/keycloak.service';
 import { AdminAuthService } from '../services/admin-auth/admin-auth.service';
 import { WarehouseService } from '../services/warehouse/warehouse.service';
 import { WarehouseAuthService } from '../services/warehouse-auth/warehouse-auth.service';
@@ -46,7 +45,6 @@ export class GatewayController {
     private readonly authService: AuthService,
     private readonly authProfileService: AuthProfileService,
     private readonly userService: UserService,
-    private readonly keycloakService: KeycloakService,
     private readonly adminAuthService: AdminAuthService,
     private readonly warehouseService: WarehouseService,
     private readonly warehouseAuthService: WarehouseAuthService,
@@ -62,7 +60,7 @@ export class GatewayController {
     return ResponseUtil.success(
       result,
       'OTP sent successfully to mobile number',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -73,37 +71,52 @@ export class GatewayController {
     return ResponseUtil.success(
       result,
       'OTP verified successfully. Authentication tokens generated.',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Get('auth/profile')
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get auth profile with Keycloak data only (JWT Protected)',
   })
-  async getAuthProfile(@Headers('authorization') authHeader: string) {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
+  async getAuthProfile(@Request() req: ExpressRequest & { user: any }) {
+    console.log('🔍 [AUTH PROFILE] Request started');
 
     try {
-      // Validate token and get user info
-      const tokenPayload = await this.keycloakService.validateToken(token);
+      console.log('✅ [AUTH PROFILE] JWT validated. User payload:', req.user);
+      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
+      const authHeader = req.headers.authorization;
 
-      // Get auth profile (Keycloak + AavakUser data only)
-      const profile = await this.authProfileService.getAuthProfile(
-        tokenPayload.sub,
+      if (!authHeader) {
+        throw new BadRequestException('Authorization header missing');
+      }
+
+      // Get auth profile from aavak-sso service
+      console.log(
+        '🔍 [AUTH PROFILE] Getting profile from aavak-sso for user:',
+        userId,
+      );
+      const profile = await this.authService.getUserProfileFromSso(
+        userId,
+        authHeader,
+      );
+      console.log(
+        '✅ [AUTH PROFILE] Profile retrieved successfully from aavak-sso',
       );
 
       return ResponseUtil.success(
         profile,
         'Authentication profile retrieved successfully',
-        HttpStatus.OK
+        HttpStatus.OK,
       );
-    } catch {
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      const errorStack = error instanceof Error ? error.stack : undefined;
+      console.log('❌ [AUTH PROFILE] Error occurred:', errorMessage);
+      console.log('❌ [AUTH PROFILE] Error stack:', errorStack);
       throw new BadRequestException('Invalid token or user not found');
     }
   }
@@ -115,7 +128,7 @@ export class GatewayController {
     return ResponseUtil.success(
       result,
       'Access token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -126,7 +139,7 @@ export class GatewayController {
     return ResponseUtil.success(
       result,
       'Cross-platform login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -144,15 +157,19 @@ export class GatewayController {
 
     try {
       // Validate token and get user info
-      const tokenPayload = await this.keycloakService.validateToken(token);
+      const tokenPayload = (await this.authService.validateSsoToken(token)) as {
+        keycloakUserId: string;
+      };
 
       // Get customer profile (Keycloak + Customer data combined)
-      const profile = await this.userService.getProfile(tokenPayload.sub);
+      const profile = await this.userService.getProfile(
+        tokenPayload.keycloakUserId,
+      );
 
       return ResponseUtil.success(
         profile,
         'Customer profile retrieved successfully',
-        HttpStatus.OK
+        HttpStatus.OK,
       );
     } catch {
       throw new BadRequestException('Invalid token or user not found');
@@ -174,17 +191,19 @@ export class GatewayController {
 
     try {
       // Validate token and get user info
-      const tokenPayload = await this.keycloakService.validateToken(token);
+      const tokenPayload = (await this.authService.validateSsoToken(token)) as {
+        keycloakUserId: string;
+      };
 
       // Create customer profile
       const customerProfile = await this.userService.createCustomerProfile(
-        tokenPayload.sub,
+        tokenPayload.keycloakUserId,
         dto,
       );
 
       return ResponseUtil.created(
         customerProfile,
-        'Customer profile created successfully'
+        'Customer profile created successfully',
       );
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -199,10 +218,7 @@ export class GatewayController {
   @ApiOperation({ summary: 'Register new admin user' })
   async registerAdmin(@Body() dto: RegisterAdminDto) {
     const tokens = await this.adminAuthService.register(dto);
-    return ResponseUtil.created(
-      tokens,
-      'Admin registered successfully'
-    );
+    return ResponseUtil.created(tokens, 'Admin registered successfully');
   }
 
   @Post('admin/auth/login')
@@ -212,7 +228,7 @@ export class GatewayController {
     return ResponseUtil.success(
       tokens,
       'Admin login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -231,7 +247,7 @@ export class GatewayController {
     return ResponseUtil.success(
       { accessToken },
       'Admin token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -244,7 +260,7 @@ export class GatewayController {
     return ResponseUtil.success(
       profile,
       'Admin profile retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -252,12 +268,8 @@ export class GatewayController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Admin logout' })
-  async adminLogout() {
-    return ResponseUtil.success(
-      null,
-      'Admin logout successful',
-      HttpStatus.OK
-    );
+  adminLogout() {
+    return ResponseUtil.success(null, 'Admin logout successful', HttpStatus.OK);
   }
 
   // ========== WAREHOUSE MANAGEMENT ==========
@@ -273,10 +285,7 @@ export class GatewayController {
       dto,
       req.user.sub,
     );
-    return ResponseUtil.created(
-      warehouse,
-      'Warehouse created successfully'
-    );
+    return ResponseUtil.created(warehouse, 'Warehouse created successfully');
   }
 
   @Get('admin/warehouse/:id')
@@ -288,7 +297,7 @@ export class GatewayController {
     return ResponseUtil.success(
       warehouse,
       'Warehouse retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -301,7 +310,7 @@ export class GatewayController {
     return ResponseUtil.success(
       warehouses,
       'Warehouses retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -317,7 +326,7 @@ export class GatewayController {
     const tokens = await this.warehouseAuthService.register(dto, req.user.sub);
     return ResponseUtil.created(
       tokens,
-      'Warehouse user registered successfully'
+      'Warehouse user registered successfully',
     );
   }
 
@@ -328,7 +337,7 @@ export class GatewayController {
     return ResponseUtil.success(
       tokens,
       'Warehouse user login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -347,7 +356,7 @@ export class GatewayController {
     return ResponseUtil.success(
       { accessToken },
       'Warehouse token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -362,7 +371,7 @@ export class GatewayController {
     return ResponseUtil.success(
       profile,
       'Warehouse user profile retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -370,11 +379,11 @@ export class GatewayController {
   @UseGuards(JwtAuthGuard, WarehouseGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Warehouse user logout' })
-  async warehouseLogout() {
+  warehouseLogout() {
     return ResponseUtil.success(
       null,
       'Warehouse user logout successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -394,16 +403,13 @@ export class GatewayController {
     }
 
     const token = authHeader.substring(7);
-    const keycloakUser = await this.authService.validateKeycloakToken(token);
+    const keycloakUser = await this.authService.validateSsoToken(token);
 
     const tokens = await this.vendorStaffAuthService.register(
       dto,
       keycloakUser.keycloakUserId,
     );
-    return ResponseUtil.created(
-      tokens,
-      'Vendor staff registered successfully'
-    );
+    return ResponseUtil.created(tokens, 'Vendor staff registered successfully');
   }
 
   @Post('vendor-staff/auth/login')
@@ -413,7 +419,7 @@ export class GatewayController {
     return ResponseUtil.success(
       tokens,
       'Vendor staff login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -432,7 +438,7 @@ export class GatewayController {
     return ResponseUtil.success(
       { accessToken },
       'Vendor staff token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -447,7 +453,7 @@ export class GatewayController {
     return ResponseUtil.success(
       profile,
       'Vendor staff profile retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -455,11 +461,11 @@ export class GatewayController {
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Vendor staff logout' })
-  async vendorStaffLogout() {
+  vendorStaffLogout() {
     return ResponseUtil.success(
       null,
       'Vendor staff logout successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 }

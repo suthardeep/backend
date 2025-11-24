@@ -1,5 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { ApiResponseDto, PaginatedApiResponseDto, PaginationMetaDto } from '../dto/api-response.dto';
+import {
+  ApiResponseDto,
+  PaginatedApiResponseDto,
+  PaginationMetaDto,
+} from '../dto/api-response.dto';
 
 export class ResponseUtil {
   /**
@@ -8,26 +12,23 @@ export class ResponseUtil {
   static success<T>(
     data: T,
     message?: string | string[],
-    statusCode: HttpStatus = HttpStatus.OK
+    statusCode: HttpStatus = HttpStatus.OK,
   ): ApiResponseDto<T> {
     return new ApiResponseDto(
       statusCode,
       data,
-      message || ResponseUtil.getDefaultSuccessMessage(statusCode)
+      message || ResponseUtil.getDefaultSuccessMessage(statusCode),
     );
   }
 
   /**
    * Create a standardized created response
    */
-  static created<T>(
-    data: T,
-    message?: string | string[]
-  ): ApiResponseDto<T> {
+  static created<T>(data: T, message?: string | string[]): ApiResponseDto<T> {
     return new ApiResponseDto(
       HttpStatus.CREATED,
       data,
-      message || 'Resource created successfully'
+      message || 'Resource created successfully',
     );
   }
 
@@ -37,7 +38,7 @@ export class ResponseUtil {
   static error(
     message: string | string[],
     statusCode: HttpStatus = HttpStatus.BAD_REQUEST,
-    data: any = null
+    data: any = null,
   ): ApiResponseDto<any> {
     return new ApiResponseDto(statusCode, data, message);
   }
@@ -48,13 +49,13 @@ export class ResponseUtil {
   static paginated<T>(
     data: T[],
     meta: PaginationMetaDto,
-    message?: string | string[]
+    message?: string | string[],
   ): PaginatedApiResponseDto<T> {
     return new PaginatedApiResponseDto(
       HttpStatus.OK,
       data,
       meta,
-      message || 'Resources retrieved successfully'
+      message || 'Resources retrieved successfully',
     );
   }
 
@@ -64,10 +65,13 @@ export class ResponseUtil {
   static createPaginationMeta(
     currentPage: number,
     pageSize: number,
-    totalRows: number
+    totalRows: number,
   ): PaginationMetaDto {
     const totalPages = Math.ceil(totalRows / pageSize);
-    const currentRows = Math.min(pageSize, totalRows - (currentPage - 1) * pageSize);
+    const currentRows = Math.min(
+      pageSize,
+      totalRows - (currentPage - 1) * pageSize,
+    );
 
     return {
       currentPage,

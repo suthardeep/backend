@@ -13,6 +13,7 @@ import { CreateWarehouseDto } from './dto/create-warehouse.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { ResponseUtil } from '../../common/utils/response.util';
+import { AuthenticatedRequest } from '../../common/types/auth.types';
 
 @Controller('warehouse')
 export class WarehouseController {
@@ -20,15 +21,15 @@ export class WarehouseController {
 
   @Post()
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async createWarehouse(@Body() createDto: CreateWarehouseDto, @Request() req) {
+  async createWarehouse(
+    @Body() createDto: CreateWarehouseDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const warehouse = await this.warehouseService.createWarehouse(
       createDto,
       req.user.sub,
     );
-    return ResponseUtil.created(
-      warehouse,
-      'Warehouse created successfully'
-    );
+    return ResponseUtil.created(warehouse, 'Warehouse created successfully');
   }
 
   @Get(':id')
@@ -38,7 +39,7 @@ export class WarehouseController {
     return ResponseUtil.success(
       warehouse,
       'Warehouse retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
@@ -49,7 +50,7 @@ export class WarehouseController {
     return ResponseUtil.success(
       warehouses,
       'Warehouses retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 }

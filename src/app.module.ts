@@ -23,7 +23,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
     TypeOrmModule.forRoot(databaseConfig),
     GatewayModule,
     VendorProfileModule,
-    AuthModule, // For KeycloakService and Keycloak OTP flow
+    AuthModule, // For SSO integration and OTP flow
     AdminAuthModule, // Admin authentication
     WarehouseModule, // Warehouse management
     WarehouseAuthModule, // Warehouse authentication

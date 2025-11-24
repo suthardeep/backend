@@ -37,9 +37,8 @@ export class AuthProfileService {
         updatedAt: user.updatedAt,
       };
     } catch (error) {
-      throw new BadRequestException(
-        'Failed to get auth profile: ' + error.message,
-      );
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException('Failed to get auth profile: ' + message);
     }
   }
 }

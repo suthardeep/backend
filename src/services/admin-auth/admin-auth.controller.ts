@@ -14,6 +14,7 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { AdminGuard } from '../../common/guards/admin.guard';
 import { ResponseUtil } from '../../common/utils/response.util';
+import { AuthenticatedRequest } from '../../common/types/auth.types';
 
 @Controller('admin-auth')
 export class AdminAuthController {
@@ -22,10 +23,7 @@ export class AdminAuthController {
   @Post('register')
   async register(@Body() registerDto: RegisterAdminDto) {
     const tokens = await this.adminAuthService.register(registerDto);
-    return ResponseUtil.created(
-      tokens,
-      'Admin registered successfully'
-    );
+    return ResponseUtil.created(tokens, 'Admin registered successfully');
   }
 
   @Post('login')
@@ -34,13 +32,16 @@ export class AdminAuthController {
     return ResponseUtil.success(
       tokens,
       'Admin login successful',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Post('refresh-token')
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto, @Request() req) {
+  async refreshToken(
+    @Body() refreshTokenDto: RefreshTokenDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     const { accessToken } = await this.adminAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -48,30 +49,26 @@ export class AdminAuthController {
     return ResponseUtil.success(
       { accessToken },
       'Admin token refreshed successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Get('profile')
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getProfile(@Request() req) {
+  async getProfile(@Request() req: AuthenticatedRequest) {
     const profile = await this.adminAuthService.getProfile(req.user.sub);
     return ResponseUtil.success(
       profile,
       'Admin profile retrieved successfully',
-      HttpStatus.OK
+      HttpStatus.OK,
     );
   }
 
   @Post('logout')
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async logout() {
+  logout() {
     // For JWT, logout is typically handled client-side by removing the token
     // Can implement token blacklisting here if needed
-    return ResponseUtil.success(
-      null,
-      'Admin logout successful',
-      HttpStatus.OK
-    );
+    return ResponseUtil.success(null, 'Admin logout successful', HttpStatus.OK);
   }
 }

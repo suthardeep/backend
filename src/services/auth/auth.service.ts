@@ -6,7 +6,7 @@ import { AavakUser } from '../../database/core/entities/aavak-user.entity';
 import { OtpVerification } from '../../database/auth/entities/otp-verification.entity';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
-import { KeycloakService } from './keycloak.service';
+import { SsoClientService } from '../sso/sso-client.service';
 import * as crypto from 'crypto';
 
 @Injectable()
@@ -20,7 +20,7 @@ export class AuthService {
     @InjectRepository(OtpVerification)
     private otpRepository: Repository<OtpVerification>,
 
-    private keycloakService: KeycloakService,
+    private ssoClientService: SsoClientService,
     private configService: ConfigService,
   ) {
     this.currentPlatform =
@@ -34,93 +34,68 @@ export class AuthService {
         where: { phone: dto.phone },
       });
 
-      let keycloakUserId: string;
       let isNewUser = false;
 
-      if (!user) {
-        // Create new user in Keycloak
-        keycloakUserId = await this.keycloakService.createUser({
-          phone: dto.phone,
-          platform: this.currentPlatform,
-        });
+      // Send OTP via SSO service
+      const otpResult = await this.ssoClientService.sendOtp(
+        dto.phone,
+        dto.deviceId,
+      );
 
-        // Create user in our database
-        user = await this.aavakUserRepository.save({
+      // Create or update local user record for tracking
+      if (!user) {
+        const newUser = this.aavakUserRepository.create({
           phone: dto.phone,
-          keycloakUserId,
+          keycloakUserId: undefined, // Will be set after OTP verification
           platforms: [this.currentPlatform],
           phoneVerified: false,
+          isActive: true,
+          emailVerified: false,
           deviceId: dto.deviceId,
           fcmToken: dto.fcmToken,
-          hashToken: dto.deviceId
-            ? `hash_${Date.now()}_${dto.deviceId}`
-            : undefined, // Generate hash token
+          hashToken: undefined, // Will be set after OTP verification
         });
+        user = await this.aavakUserRepository.save(newUser);
         isNewUser = true;
       } else {
-        keycloakUserId = user.keycloakUserId!;
-        // Add current platform if not exists and update device info
+        // Update device info if provided
         const shouldUpdate =
-          !user.platforms.includes(this.currentPlatform) ||
           (dto.deviceId && user.deviceId !== dto.deviceId) ||
           (dto.fcmToken && user.fcmToken !== dto.fcmToken);
 
         if (shouldUpdate) {
-          if (!user.platforms.includes(this.currentPlatform)) {
-            user.platforms.push(this.currentPlatform);
-          }
-          if (dto.deviceId) {
-            user.deviceId = dto.deviceId;
-            user.hashToken = `hash_${Date.now()}_${dto.deviceId}`;
-          }
-          if (dto.fcmToken) {
-            user.fcmToken = dto.fcmToken;
-          }
+          if (dto.deviceId) user.deviceId = dto.deviceId;
+          if (dto.fcmToken) user.fcmToken = dto.fcmToken;
           await this.aavakUserRepository.save(user);
         }
       }
 
-      // Send OTP via Keycloak
-      const otpResult = await this.keycloakService.sendOtp(
-        dto.phone,
-        this.currentPlatform,
-      );
-
-      // Store OTP in our database for verification
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date();
-      expiresAt.setMinutes(expiresAt.getMinutes() + 5);
-
-      await this.otpRepository.delete({ phone: dto.phone });
-      await this.otpRepository.save({
-        phone: dto.phone,
-        otp,
-        expiresAt,
-      });
-
       return {
-        message: 'OTP sent successfully',
+        message: otpResult.message,
         phone: dto.phone,
         isNewUser,
         expiresIn: otpResult.expiresIn,
       };
     } catch (error) {
-      throw new BadRequestException('Failed to send OTP: ' + error.message);
+      throw new BadRequestException(
+        'Failed to send OTP: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
+      );
     }
   }
 
   async verifyOtp(dto: VerifyOtpDto) {
     try {
-      // Verify OTP from our database
-      const otpRecord = await this.otpRepository.findOne({
-        where: { phone: dto.phone, otp: dto.otp },
-      });
+      // Verify OTP via SSO service
+      const ssoResult = await this.ssoClientService.verifyOtp(
+        dto.phone,
+        dto.otp,
+        dto.deviceId,
+        dto.fcmToken,
+        dto.referralCode,
+      );
 
-      if (!otpRecord || otpRecord.expiresAt < new Date()) {
-        throw new BadRequestException('Invalid or expired OTP');
-      }
-
-      // Find user
+      // Find or create local user record
       const user = await this.aavakUserRepository.findOne({
         where: { phone: dto.phone },
       });
@@ -129,35 +104,34 @@ export class AuthService {
         throw new BadRequestException('User not found');
       }
 
-      // Get JWT tokens from Keycloak
-      const tokens = await this.keycloakService.verifyOtpAndGetTokens(
-        dto.phone,
-        dto.otp,
-        user.keycloakUserId!,
-      );
-
-      // Generate hashToken for cross-platform SSO
+      // Generate local hashToken for backward compatibility
       const tempToken = crypto.randomBytes(32).toString('hex');
       const hashToken = crypto
         .createHash('sha256')
         .update(tempToken)
         .digest('hex');
 
-      // Update user with phone verified status, device tracking, and hashToken
+      // Update user with SSO data
+      const ssoUser = ssoResult.user as { id: string };
+      user.keycloakUserId = ssoUser.id; // Store SSO user ID
       user.phoneVerified = true;
       user.deviceId = dto.deviceId;
       user.fcmToken = dto.fcmToken;
-      user.hashToken = hashToken;
+      user.hashToken =
+        (ssoResult as { hashToken?: string }).hashToken || hashToken; // Use SSO hash token or generate local one
+
+      // Add current platform if not exists
+      if (!user.platforms.includes(this.currentPlatform)) {
+        user.platforms.push(this.currentPlatform);
+      }
+
       await this.aavakUserRepository.save(user);
 
-      // Cleanup OTP
-      await this.otpRepository.delete({ phone: dto.phone });
-
       return {
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
-        token_type: tokens.token_type,
-        expires_in: tokens.expires_in,
+        access_token: ssoResult.accessToken,
+        refresh_token: ssoResult.refreshToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
         user: {
           aavakUserId: user.keycloakUserId,
           phone: user.phone,
@@ -176,17 +150,34 @@ export class AuthService {
       };
     } catch (error) {
       throw new BadRequestException(
-        'OTP verification failed: ' + error.message,
+        'OTP verification failed: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
 
-  async refreshToken(refreshToken: string) {
+  async refreshToken(
+    refreshToken: string,
+    deviceId?: string,
+    fcmToken?: string,
+  ) {
     try {
-      const tokens = await this.keycloakService.refreshToken(refreshToken);
-      return tokens;
+      const ssoResult = await this.ssoClientService.refreshToken(
+        refreshToken,
+        deviceId || 'default',
+        fcmToken,
+      );
+      return {
+        access_token: ssoResult.accessToken,
+        refresh_token: ssoResult.refreshToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
+      };
     } catch (error) {
-      throw new BadRequestException('Token refresh failed: ' + error.message);
+      throw new BadRequestException(
+        'Token refresh failed: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
+      );
     }
   }
 
@@ -197,62 +188,71 @@ export class AuthService {
     deviceId?: string;
   }) {
     try {
-      console.log('🔄 Cross-platform login attempt:', {
+      console.log('Cross-platform login attempt:', {
         sourceApp: dto.sourceApp,
         targetApp: dto.targetApp,
         hashToken: dto.hashToken.substring(0, 10) + '...',
         deviceId: dto.deviceId,
       });
 
-      // Find user by hashToken only (deviceId is optional)
+      // Use SSO service for cross-platform login
+      const ssoResult = await this.ssoClientService.crossAppLogin(
+        dto.sourceApp,
+        dto.targetApp,
+        dto.hashToken,
+        dto.deviceId,
+      );
+
+      // Update local user record if exists
       const user = await this.aavakUserRepository.findOne({
         where: {
           hashToken: dto.hashToken,
         },
       });
 
-      if (!user) {
-        throw new BadRequestException('Invalid hash token');
-      }
+      if (user) {
+        // Add target platform to user's platforms if not exists
+        if (!user.platforms.includes(dto.targetApp)) {
+          user.platforms.push(dto.targetApp);
+          await this.aavakUserRepository.save(user);
+        }
 
-      // Add target platform to user's platforms if not exists
-      if (!user.platforms.includes(dto.targetApp)) {
-        user.platforms.push(dto.targetApp);
-        await this.aavakUserRepository.save(user);
+        // Update hash token from SSO response
+        if (ssoResult.hashToken) {
+          user.hashToken = ssoResult.hashToken;
+          await this.aavakUserRepository.save(user);
+        }
       }
-
-      const tokens = await this.keycloakService.verifyOtpAndGetTokens(
-        user.phone,
-        'cross-platform', // Special identifier for cross-platform
-        user.keycloakUserId!,
-      );
 
       return {
-        access_token: tokens.access_token,
-        refresh_token: tokens.refresh_token,
-        token_type: tokens.token_type,
-        expires_in: tokens.expires_in,
+        access_token: ssoResult.accessToken,
+        refresh_token: ssoResult.refreshToken,
+        token_type: 'Bearer',
+        expires_in: 3600,
         user: {
-          id: user.id,
-          phone: user.phone,
-          platforms: user.platforms,
+          id: ssoResult.user.id,
+          phone: ssoResult.user.phone,
+          platforms: ssoResult.user.platforms,
         },
         message: 'Cross-platform login successful',
       };
     } catch (error) {
       throw new BadRequestException(
-        'Cross-platform login failed: ' + error.message,
+        'Cross-platform login failed: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
 
-  async validateKeycloakToken(
+  async validateSsoToken(
     token: string,
   ): Promise<{ keycloakUserId: string; phone: string }> {
     try {
-      const tokenPayload = await this.keycloakService.validateToken(token);
+      const tokenPayload = (await this.ssoClientService.validateToken(
+        token,
+      )) as { keycloakUserId: string };
       const user = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId: tokenPayload.sub },
+        where: { keycloakUserId: tokenPayload.keycloakUserId },
       });
 
       if (!user) {
@@ -264,7 +264,52 @@ export class AuthService {
         phone: user.phone,
       };
     } catch (error) {
-      throw new BadRequestException('Invalid token: ' + error.message);
+      throw new BadRequestException(
+        'Invalid token: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
+      );
+    }
+  }
+
+  async getUserProfileFromSso(
+    userId: string,
+    authHeader: string,
+  ): Promise<any> {
+    try {
+      const token = authHeader?.replace('Bearer ', '');
+      if (!token) {
+        throw new BadRequestException('No authentication token provided');
+      }
+
+      // Call aavak-sso profile endpoint
+      const ssoProfile = await this.ssoClientService.getUserProfile(
+        userId,
+        token,
+      );
+
+      // Transform to match expected response structure
+      const transformedProfile = {
+        aavakUserId: ssoProfile.id,
+        phone: ssoProfile.phone,
+        email: null, // Not available in SSO profile
+        fullName: null, // Not available in SSO profile
+        platforms: ssoProfile.platforms?.map((p) => p.platform) || [],
+        phoneVerified: true, // If user exists in SSO, phone is verified
+        emailVerified: false, // Email verification not implemented
+        isActive: true, // If user exists in SSO, they are active
+        deviceId: ssoProfile.devices?.[0]?.deviceId || null,
+        fcmToken: ssoProfile.devices?.[0]?.fcmToken || null,
+        hashToken: ssoProfile.devices?.[0]?.hashToken || null,
+        createdAt: ssoProfile.createdAt,
+        updatedAt: ssoProfile.updatedAt,
+      };
+
+      return transformedProfile;
+    } catch (error) {
+      throw new BadRequestException(
+        'Failed to get user profile: ' +
+          (error instanceof Error ? error.message : 'Unknown error'),
+      );
     }
   }
 }

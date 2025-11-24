@@ -66,8 +66,9 @@ export class UserService {
         updatedAt: customer.updatedAt,
       };
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException(
-        'Failed to create customer profile: ' + error.message,
+        'Failed to create customer profile: ' + message,
       );
     }
   }
@@ -108,7 +109,8 @@ export class UserService {
         updatedAt: user.updatedAt,
       };
     } catch (error) {
-      throw new BadRequestException('Failed to get profile: ' + error.message);
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException('Failed to get profile: ' + message);
     }
   }
 }

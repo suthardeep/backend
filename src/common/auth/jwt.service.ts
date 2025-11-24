@@ -45,12 +45,9 @@ export class CustomJwtService {
     }
   }
 
-  async refreshAccessToken(
-    refreshToken: string,
-    fullPayload: JwtPayload,
-  ): Promise<string> {
+  refreshAccessToken(refreshToken: string, fullPayload: JwtPayload): string {
     // Verify refresh token is valid
-    await this.verifyToken(refreshToken);
+    this.verifyToken(refreshToken);
 
     // Generate new access token with full payload
     return this.jwtService.sign(fullPayload, {

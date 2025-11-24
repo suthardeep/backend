@@ -60,7 +60,7 @@ export class Vendor {
   @Column({ nullable: true })
   verificationNotes?: string;
 
-  @OneToMany(() => VendorDocument, document => document.vendor)
+  @OneToMany(() => VendorDocument, (document) => document.vendor)
   documents: VendorDocument[];
 
   @CreateDateColumn()
