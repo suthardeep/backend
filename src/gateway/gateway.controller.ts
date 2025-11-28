@@ -177,6 +177,7 @@ export class GatewayController {
   @ApiOperation({ summary: 'Create customer profile (JWT Protected)' })
   async createCustomerProfile(
     @Request() req: ExpressRequest & { user: any },
+    @Headers('authorization') authHeader: string,
     @Body() dto: CreateCustomerProfileDto,
   ) {
     try {
@@ -186,6 +187,7 @@ export class GatewayController {
       const customerProfile = await this.userService.createCustomerProfile(
         userId,
         dto,
+        authHeader,
       );
 
       return ResponseUtil.created(

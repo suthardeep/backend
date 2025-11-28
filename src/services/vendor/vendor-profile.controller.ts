@@ -130,6 +130,7 @@ export class VendorProfileController {
       const vendorProfile = await this.vendorProfileService.createVendorProfile(
         tokenPayload.sub,
         dto,
+        authHeader,
       );
 
       return ResponseUtil.created(
@@ -187,6 +188,7 @@ export class VendorProfileController {
         await this.vendorProfileService.createBusinessDetails(
           tokenPayload.sub,
           dto,
+          authHeader,
         );
 
       return ResponseUtil.success(
@@ -244,6 +246,7 @@ export class VendorProfileController {
       const vendorProfile = await this.vendorProfileService.createLegalInfo(
         tokenPayload.sub,
         dto,
+        authHeader,
       );
 
       return ResponseUtil.success(
@@ -518,6 +521,7 @@ export class VendorProfileController {
       const result = await this.vendorProfileService.submitForVerification(
         tokenPayload.sub,
         dto.notes,
+        authHeader,
       );
 
       return ResponseUtil.success(

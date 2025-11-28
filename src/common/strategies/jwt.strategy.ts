@@ -58,7 +58,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }
 
       this.logger.log(
-        `✅ Local token validated successfully for user: ${payload.sub}`,
+        ` Local token validated successfully for user: ${payload.sub}`,
       );
       return payload;
     } catch (error) {

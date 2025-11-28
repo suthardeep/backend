@@ -2,7 +2,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AavakUser } from '../../database/core/entities/aavak-user.entity';
 import { Vendor } from '../../database/vendor/entities/vendor.entity';
 import { DocumentType } from '../../database/vendor/entities/vendor-document.entity';
 import { CreateVendorProfileDto } from './dto/create-vendor-profile.dto';
@@ -24,9 +23,6 @@ export interface OnboardingStep {
 @Injectable()
 export class VendorProfileService {
   constructor(
-    @InjectRepository(AavakUser)
-    private aavakUserRepository: Repository<AavakUser>,
-
     @InjectRepository(Vendor)
     private vendorRepository: Repository<Vendor>,
 
@@ -37,14 +33,23 @@ export class VendorProfileService {
   async createVendorProfile(
     keycloakUserId: string,
     profileData: CreateVendorProfileDto,
+    authHeader?: string,
   ) {
     try {
-      // Check if user exists
-      const user = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId },
-      });
+      // Check if user exists in SSO
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch {
+        throw new BadRequestException('User not found in SSO system');
+      }
 
-      if (!user) {
+      if (!ssoUserData) {
         throw new BadRequestException('User not found');
       }
 
@@ -72,8 +77,8 @@ export class VendorProfileService {
 
       return {
         id: vendor.id,
-        aavakUserId: user.keycloakUserId,
-        phone: user.phone,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData.phone,
         email: vendor.email,
         fullName: vendor.fullName,
         businessName: vendor.businessName,
@@ -82,13 +87,13 @@ export class VendorProfileService {
         panNumber: vendor.panNumber,
         businessAddress: vendor.businessAddress,
         verificationStatus: vendor.verificationStatus,
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
+        platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: true,
+        emailVerified: false,
         isActive: vendor.isActive,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
+        deviceId: ssoUserData.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData.devices?.[0]?.hashToken || null,
         onboarding: onboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
@@ -101,7 +106,11 @@ export class VendorProfileService {
     }
   }
 
-  async createLegalInfo(keycloakUserId: string, legalData: CreateLegalInfoDto) {
+  async createLegalInfo(
+    keycloakUserId: string,
+    legalData: CreateLegalInfoDto,
+    authHeader?: string,
+  ) {
     try {
       // Find vendor profile
       const vendor = await this.vendorRepository.findOne({
@@ -121,12 +130,17 @@ export class VendorProfileService {
 
       const updatedVendor = await this.vendorRepository.save(vendor);
 
-      const user = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId },
-      });
-
-      if (!user) {
-        throw new BadRequestException('User not found');
+      // Get SSO user data
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch (error) {
+        console.log('Could not fetch SSO profile:', error);
       }
 
       const onboardingStatus =
@@ -134,8 +148,8 @@ export class VendorProfileService {
 
       return {
         id: updatedVendor.id,
-        aavakUserId: user.keycloakUserId,
-        phone: user.phone,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || null,
         email: updatedVendor.email,
         fullName: updatedVendor.fullName,
         businessName: updatedVendor.businessName,
@@ -144,13 +158,13 @@ export class VendorProfileService {
         panNumber: updatedVendor.panNumber,
         businessAddress: updatedVendor.businessAddress,
         verificationStatus: updatedVendor.verificationStatus,
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: !!ssoUserData,
+        emailVerified: false,
         isActive: updatedVendor.isActive,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         onboarding: onboardingStatus,
         createdAt: updatedVendor.createdAt,
         updatedAt: updatedVendor.updatedAt,
@@ -166,6 +180,7 @@ export class VendorProfileService {
   async createBusinessDetails(
     keycloakUserId: string,
     businessData: CreateBusinessDetailsDto,
+    authHeader?: string,
   ) {
     try {
       // Find vendor profile
@@ -187,12 +202,17 @@ export class VendorProfileService {
 
       const updatedVendor = await this.vendorRepository.save(vendor);
 
-      const user = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId },
-      });
-
-      if (!user) {
-        throw new BadRequestException('User not found');
+      // Get SSO user data
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch (error) {
+        console.log('Could not fetch SSO profile:', error);
       }
 
       const onboardingStatus =
@@ -200,8 +220,8 @@ export class VendorProfileService {
 
       return {
         id: updatedVendor.id,
-        aavakUserId: user.keycloakUserId,
-        phone: user.phone,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || null,
         email: updatedVendor.email,
         fullName: updatedVendor.fullName,
         businessName: updatedVendor.businessName,
@@ -210,13 +230,13 @@ export class VendorProfileService {
         panNumber: updatedVendor.panNumber,
         businessAddress: updatedVendor.businessAddress,
         verificationStatus: updatedVendor.verificationStatus,
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: !!ssoUserData,
+        emailVerified: false,
         isActive: updatedVendor.isActive,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         onboarding: onboardingStatus,
         createdAt: updatedVendor.createdAt,
         updatedAt: updatedVendor.updatedAt,
@@ -231,7 +251,7 @@ export class VendorProfileService {
 
   async getVendorProfile(keycloakUserId: string, authHeader?: string) {
     try {
-      // First, get user data from SSO (always available)
+      // Get user data from SSO
       let ssoUserData;
       try {
         if (authHeader) {
@@ -241,16 +261,8 @@ export class VendorProfileService {
           );
         }
       } catch (error) {
-        console.log(
-          'Could not fetch SSO profile, will use local data only:',
-          error,
-        );
+        console.log('Could not fetch SSO profile:', error);
       }
-
-      // Check if user exists in local database
-      const localUser = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId },
-      });
 
       // Check if vendor profile exists
       const vendorProfile = await this.vendorRepository.findOne({
@@ -261,40 +273,31 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
-      // Combine SSO data + local data
+      // Combine SSO data + vendor profile data
       return {
         id: vendorProfile?.id || null,
         aavakUserId: keycloakUserId,
-        phone: ssoUserData?.phone || localUser?.phone || null,
-        email: vendorProfile?.email || localUser?.email || null,
-        fullName: vendorProfile?.fullName || localUser?.fullName || null,
+        phone: ssoUserData?.phone || null,
+        email: vendorProfile?.email || null,
+        fullName: vendorProfile?.fullName || null,
         businessName: vendorProfile?.businessName || null,
         taxId: vendorProfile?.taxId || null,
         gstNumber: vendorProfile?.gstNumber || null,
         panNumber: vendorProfile?.panNumber || null,
         businessAddress: vendorProfile?.businessAddress || null,
         verificationStatus: vendorProfile?.verificationStatus || 'pending',
-        platforms:
-          ssoUserData?.platforms?.map((p: any) => p.platform) ||
-          localUser?.platforms ||
-          [],
-        phoneVerified: !!ssoUserData || localUser?.phoneVerified || false,
-        emailVerified: localUser?.emailVerified || false,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: !!ssoUserData,
+        emailVerified: false,
         isActive: vendorProfile?.isActive ?? true,
-        deviceId:
-          ssoUserData?.devices?.[0]?.deviceId || localUser?.deviceId || null,
-        fcmToken:
-          ssoUserData?.devices?.[0]?.fcmToken || localUser?.fcmToken || null,
-        hashToken:
-          ssoUserData?.devices?.[0]?.hashToken || localUser?.hashToken || null,
-        isNewProfile: !hasVendorProfile, // User doesn't have vendor profile yet
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: !hasVendorProfile,
         hasVendorProfile,
-        hasLocalRecord: !!localUser, // Whether user exists in local DB
         onboarding: onboardingStatus,
-        createdAt:
-          vendorProfile?.createdAt || localUser?.createdAt || new Date(),
-        updatedAt:
-          vendorProfile?.updatedAt || localUser?.updatedAt || new Date(),
+        createdAt: vendorProfile?.createdAt || new Date(),
+        updatedAt: vendorProfile?.updatedAt || new Date(),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -302,7 +305,11 @@ export class VendorProfileService {
     }
   }
 
-  async submitForVerification(keycloakUserId: string, notes?: string) {
+  async submitForVerification(
+    keycloakUserId: string,
+    notes?: string,
+    authHeader?: string,
+  ) {
     try {
       const vendor = await this.vendorRepository.findOne({
         where: { keycloakUserId },
@@ -334,12 +341,17 @@ export class VendorProfileService {
 
       const updatedVendor = await this.vendorRepository.save(vendor);
 
-      const user = await this.aavakUserRepository.findOne({
-        where: { keycloakUserId },
-      });
-
-      if (!user) {
-        throw new BadRequestException('User not found');
+      // Get SSO user data
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch (error) {
+        console.log('Could not fetch SSO profile:', error);
       }
 
       const finalOnboardingStatus =
@@ -347,8 +359,8 @@ export class VendorProfileService {
 
       return {
         id: updatedVendor.id,
-        aavakUserId: user.keycloakUserId,
-        phone: user.phone,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || null,
         email: updatedVendor.email,
         fullName: updatedVendor.fullName,
         businessName: updatedVendor.businessName,
@@ -357,13 +369,13 @@ export class VendorProfileService {
         panNumber: updatedVendor.panNumber,
         businessAddress: updatedVendor.businessAddress,
         verificationStatus: updatedVendor.verificationStatus,
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: !!ssoUserData,
+        emailVerified: false,
         isActive: updatedVendor.isActive,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         onboarding: finalOnboardingStatus,
         submittedForVerificationAt: updatedVendor.submittedForVerificationAt,
         verificationNotes: updatedVendor.verificationNotes,

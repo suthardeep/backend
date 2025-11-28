@@ -154,7 +154,7 @@ export class SsoJwtStrategy extends PassportStrategy(Strategy, 'sso-jwt') {
       }
 
       this.logger.log(
-        `✅ SSO token validated successfully for user: ${payload.sub}`,
+        ` SSO token validated successfully for user: ${payload.sub}`,
       );
       return payload;
     } catch (error) {
