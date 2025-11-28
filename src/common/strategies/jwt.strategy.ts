@@ -1,142 +1,68 @@
 import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
-import * as jwt from 'jsonwebtoken';
-import * as jwksClient from 'jwks-rsa';
+import { ConfigService } from '@nestjs/config';
 
-export interface SsoJwtPayload {
+export interface LocalJwtPayload {
   sub: string;
-  preferred_username: string;
-  phone?: string;
-  email?: string;
-  realm_access?: {
-    roles: string[];
-  };
-  resource_access?: {
-    [clientId: string]: {
-      roles: string[];
-    };
-  };
-  iss: string;
-  aud: string;
-  exp: number;
+  email: string;
+  role: string;
+  type: 'admin' | 'warehouse' | 'vendor-staff';
   iat: number;
+  exp: number;
 }
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   private readonly logger = new Logger(JwtStrategy.name);
-  private readonly keycloakBaseUrl: string;
-  private readonly realmName: string;
-  private jwksUri: string;
-  private jwksClientInstance: jwksClient.JwksClient;
 
-  constructor() {
-    const ssoBaseUrl = process.env.SSO_BASE_URL || 'http://localhost:3001';
-    const keycloakBaseUrl =
-      process.env.KEYCLOAK_BASE_URL || 'http://localhost:8080';
-    const realmName = process.env.KEYCLOAK_REALM || 'aavak';
-
+  constructor(private configService: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKeyProvider: (
-        request: unknown,
-        rawJwtToken: string,
-        done: (error: Error | null, key?: string) => void,
-      ) => {
-        this.getSigningKey(rawJwtToken, done);
-      },
-      algorithms: ['RS256'],
-    });
-
-    this.keycloakBaseUrl = keycloakBaseUrl;
-    this.realmName = realmName;
-    this.jwksUri = `${ssoBaseUrl}/auth/jwks`; // Use aavak-sso proxy
-
-    this.jwksClientInstance = jwksClient({
-      jwksUri: this.jwksUri,
-      cache: true,
-      cacheMaxAge: 600000, // 10 minutes
-      rateLimit: true,
-      jwksRequestsPerMinute: 10,
+      secretOrKey:
+        configService.get<string>('jwt.secret') || 'aavak-secret-key',
+      algorithms: ['HS256'],
     });
   }
 
-  private getSigningKey(
-    token: string,
-    done: (error: any, key?: string) => void,
-  ) {
-    try {
-      const decoded = jwt.decode(token, { complete: true });
-      if (!decoded || !decoded.header || !decoded.header.kid) {
-        return done(new Error('Invalid token: missing kid in header'));
-      }
-
-      this.jwksClientInstance.getSigningKey(decoded.header.kid, (err, key) => {
-        if (err) {
-          this.logger.error('Failed to get signing key:', err);
-          return done(err);
-        }
-
-        if (!key) {
-          return done(new Error('No key found'));
-        }
-
-        const signingKey = key.getPublicKey();
-        done(null, signingKey);
-      });
-    } catch (error) {
-      this.logger.error('Error decoding token:', error);
-      done(error);
-    }
-  }
-
-  validate(payload: SsoJwtPayload): SsoJwtPayload {
+  validate(payload: LocalJwtPayload): LocalJwtPayload {
     try {
       this.logger.log(
-        `🔍 JWT Validation started for payload: ${JSON.stringify({
-          sub: payload.sub,
-          iss: payload.iss,
-          exp: payload.exp,
-          preferred_username: payload.preferred_username,
-        })}`,
+        `🔍 Local JWT Validation for: ${payload.sub} (${payload.type})`,
       );
 
       // Validate required fields
-      if (!payload.sub) {
-        this.logger.error('❌ JWT Validation failed: missing subject');
-        throw new UnauthorizedException('Invalid token: missing subject');
+      if (!payload.sub || !payload.type) {
+        this.logger.error(
+          '❌ Local JWT Validation failed: missing required fields',
+        );
+        throw new UnauthorizedException(
+          'Invalid token: missing required fields',
+        );
       }
 
-      // Validate issuer
-      const expectedIssuer = `${this.keycloakBaseUrl}/realms/${this.realmName}`;
-      this.logger.log(
-        `🔍 Issuer check - Expected: ${expectedIssuer}, Actual: ${payload.iss}`,
-      );
-      if (payload.iss !== expectedIssuer) {
-        this.logger.error(
-          `❌ JWT Validation failed: incorrect issuer. Expected: ${expectedIssuer}, Got: ${payload.iss}`,
+      // Validate token type
+      if (!['admin', 'warehouse', 'vendor-staff'].includes(payload.type)) {
+        this.logger.error('❌ Local JWT Validation failed: invalid token type');
+        throw new UnauthorizedException(
+          'Invalid token: unsupported token type',
         );
-        throw new UnauthorizedException('Invalid token: incorrect issuer');
       }
 
       // Validate expiration
       const currentTime = Math.floor(Date.now() / 1000);
-      this.logger.log(
-        `🔍 Expiration check - Current: ${currentTime}, Token exp: ${payload.exp}`,
-      );
       if (payload.exp < currentTime) {
-        this.logger.error('❌ JWT Validation failed: token expired');
+        this.logger.error('❌ Local JWT Validation failed: token expired');
         throw new UnauthorizedException('Token expired');
       }
 
       this.logger.log(
-        `✅ Token validated successfully for user: ${payload.sub}`,
+        `✅ Local token validated successfully for user: ${payload.sub}`,
       );
       return payload;
     } catch (error) {
-      this.logger.error('Token validation failed:', error);
+      this.logger.error('Local token validation failed:', error);
       throw new UnauthorizedException('Invalid token');
     }
   }

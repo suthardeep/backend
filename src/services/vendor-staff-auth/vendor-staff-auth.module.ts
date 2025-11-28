@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
+import { ConfigService } from '@nestjs/config';
 import { VendorStaff } from '../../database/vendor/entities/vendor-staff.entity';
 import { Vendor } from '../../database/vendor/entities/vendor.entity';
 import { VendorStaffAuthService } from './vendor-staff-auth.service';
@@ -14,9 +15,12 @@ import { AuthModule } from '../auth/auth.module';
   imports: [
     TypeOrmModule.forFeature([VendorStaff, Vendor]),
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'aavak-secret-key-change-in-production',
-      signOptions: { expiresIn: '1h' },
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.get<string>('jwt.secret'),
+        signOptions: { expiresIn: '1h' },
+      }),
     }),
     AuthModule,
   ],

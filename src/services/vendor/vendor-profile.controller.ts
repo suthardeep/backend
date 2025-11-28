@@ -10,7 +10,10 @@ import {
   UseInterceptors,
   UploadedFile,
   HttpStatus,
+  UseGuards,
+  Request,
 } from '@nestjs/common';
+import { Request as ExpressRequest } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { multerConfig } from '../../config/multer.config';
 import {
@@ -19,6 +22,8 @@ import {
   ApiBearerAuth,
   ApiConsumes,
   ApiParam,
+  ApiResponse,
+  ApiBody,
 } from '@nestjs/swagger';
 import { ResponseUtil } from '../../common/utils/response.util';
 import { VendorProfileService } from './vendor-profile.service';
@@ -30,6 +35,7 @@ import { CreateLegalInfoDto } from './dto/create-legal-info.dto';
 import { UploadDocumentDto } from './dto/upload-document.dto';
 import { SubmitVerificationDto } from './dto/submit-verification.dto';
 import { SsoJwtPayload } from '../../common/types/auth.types';
+import { SsoJwtAuthGuard } from '../../common/guards/sso-jwt-auth.guard';
 import { Express } from 'express';
 import * as jwt from 'jsonwebtoken';
 
@@ -43,30 +49,34 @@ export class VendorProfileController {
   ) {}
 
   @Get('profile')
+  @UseGuards(SsoJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get vendor profile with completion status (JWT Protected)',
   })
-  async getVendorProfile(@Headers('authorization') authHeader: string) {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
+  @ApiResponse({
+    status: 200,
+    description: 'Vendor profile retrieved successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - invalid token or vendor not found',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
+  })
+  async getVendorProfile(
+    @Request() req: ExpressRequest & { user: any },
+    @Headers('authorization') authHeader: string,
+  ) {
     try {
-      // Decode token to get user info (without validation for now)
+      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Get vendor profile with completion status
+      // Get vendor profile with completion status (SSO + Local vendor data combined)
       const profile = await this.vendorProfileService.getVendorProfile(
-        tokenPayload.sub,
+        userId,
+        authHeader,
       );
 
       return ResponseUtil.success(
@@ -74,14 +84,28 @@ export class VendorProfileController {
         'Vendor profile retrieved successfully',
         HttpStatus.OK,
       );
-    } catch {
-      throw new BadRequestException('Invalid token or vendor not found');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException('Failed to get vendor profile: ' + message);
     }
   }
 
   @Post('profile')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create vendor profile (JWT Protected)' })
+  @ApiBody({ type: CreateVendorProfileDto })
+  @ApiResponse({
+    status: 201,
+    description: 'Vendor profile created successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - validation errors or failed to create profile',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
+  })
   async createVendorProfile(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateVendorProfileDto,
@@ -124,6 +148,19 @@ export class VendorProfileController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Add business details to vendor profile (Step 2) (JWT Protected)',
+  })
+  @ApiBody({ type: CreateBusinessDetailsDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Business details added successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - validation errors',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
   })
   async createBusinessDetails(
     @Headers('authorization') authHeader: string,
@@ -169,6 +206,19 @@ export class VendorProfileController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Add legal information to vendor profile (Step 3) (JWT Protected)',
+  })
+  @ApiBody({ type: CreateLegalInfoDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Legal information added successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - validation errors',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
   })
   async createLegalInfo(
     @Headers('authorization') authHeader: string,
@@ -217,6 +267,18 @@ export class VendorProfileController {
     summary: 'Upload vendor document (Step 4) (JWT Protected)',
     description:
       'Upload a document for vendor verification (GST, PAN, Business License, etc.). Supports PDF, JPG, PNG formats up to 5MB.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Document uploaded successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - invalid file or vendor profile not found',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
   })
   async uploadDocument(
     @Headers('authorization') authHeader: string,
@@ -288,6 +350,18 @@ export class VendorProfileController {
     description:
       'Retrieve all documents uploaded by the vendor with their verification status.',
   })
+  @ApiResponse({
+    status: 200,
+    description: 'Vendor documents retrieved successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - vendor profile not found',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
+  })
   async getDocuments(@Headers('authorization') authHeader: string) {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
@@ -346,6 +420,18 @@ export class VendorProfileController {
     description: 'Remove a previously uploaded document.',
   })
   @ApiParam({ name: 'id', description: 'Document ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Document deleted successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - vendor profile not found or delete failed',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
+  })
   async deleteDocument(
     @Headers('authorization') authHeader: string,
     @Param('id') documentId: string,
@@ -394,6 +480,19 @@ export class VendorProfileController {
     summary: 'Submit for admin verification (Step 5) (JWT Protected)',
     description:
       'Submit complete vendor profile for admin review. All required steps and documents must be completed.',
+  })
+  @ApiBody({ type: SubmitVerificationDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Vendor profile submitted for verification successfully',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad request - incomplete profile or submission failed',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - authorization header required',
   })
   async submitForVerification(
     @Headers('authorization') authHeader: string,

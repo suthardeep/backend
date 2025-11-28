@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { Request, Response } from 'express';
 import { ApiResponseDto } from '../dto/api-response.dto';
 
 @Injectable()
@@ -19,8 +20,8 @@ export class ResponseInterceptor<T>
   ): Observable<ApiResponseDto<T>> {
     return next.handle().pipe(
       map((data: T) => {
-        const response = context.switchToHttp().getResponse();
-        const statusCode = (response.statusCode as number) || HttpStatus.OK;
+        const response = context.switchToHttp().getResponse<Response>();
+        const statusCode = response.statusCode || HttpStatus.OK;
 
         // If data is already in the correct format, return it as is
         if (
@@ -57,8 +58,8 @@ export class ResponseInterceptor<T>
     statusCode: number,
     context: ExecutionContext,
   ): string {
-    const request = context.switchToHttp().getRequest();
-    const method = (request.method as string) || 'GET';
+    const request = context.switchToHttp().getRequest<Request>();
+    const method = request.method;
 
     switch (statusCode as HttpStatus) {
       case HttpStatus.CREATED:

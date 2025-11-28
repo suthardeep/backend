@@ -33,6 +33,7 @@ import { WarehouseLoginDto } from '../services/warehouse-auth/dto/warehouse-logi
 import { CreateVendorStaffDto } from '../services/vendor-staff-auth/dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../services/vendor-staff-auth/dto/vendor-staff-login.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { SsoJwtAuthGuard } from '../common/guards/sso-jwt-auth.guard';
 import { AdminGuard } from '../common/guards/admin.guard';
 import { WarehouseGuard } from '../common/guards/warehouse.guard';
 import { VendorStaffGuard } from '../common/guards/vendor-staff.guard';
@@ -76,34 +77,31 @@ export class GatewayController {
   }
 
   @Get('auth/profile')
-  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get auth profile with Keycloak data only (JWT Protected)',
   })
-  async getAuthProfile(@Request() req: ExpressRequest & { user: any }) {
+  async getAuthProfile(@Headers('authorization') authHeader: string) {
     console.log('🔍 [AUTH PROFILE] Request started');
 
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new BadRequestException('Authorization header required');
+    }
+
+    // Token extracted but not used in current implementation
+
     try {
-      console.log('✅ [AUTH PROFILE] JWT validated. User payload:', req.user);
-      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
-      const authHeader = req.headers.authorization;
+      console.log('[AUTH PROFILE] Getting profile from aavak-sso directly');
 
-      if (!authHeader) {
-        throw new BadRequestException('Authorization header missing');
-      }
-
-      // Get auth profile from aavak-sso service
-      console.log(
-        '🔍 [AUTH PROFILE] Getting profile from aavak-sso for user:',
-        userId,
-      );
+      // Directly call SSO service profile endpoint (it will validate the token)
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const profile = await this.authService.getUserProfileFromSso(
-        userId,
+        '', // userId not needed since SSO will extract from token
         authHeader,
       );
+
       console.log(
-        '✅ [AUTH PROFILE] Profile retrieved successfully from aavak-sso',
+        '[AUTH PROFILE] Profile retrieved successfully from aavak-sso',
       );
 
       return ResponseUtil.success(
@@ -115,8 +113,8 @@ export class GatewayController {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       const errorStack = error instanceof Error ? error.stack : undefined;
-      console.log('❌ [AUTH PROFILE] Error occurred:', errorMessage);
-      console.log('❌ [AUTH PROFILE] Error stack:', errorStack);
+      console.log('[AUTH PROFILE] Error occurred:', errorMessage);
+      console.log('[AUTH PROFILE] Error stack:', errorStack);
       throw new BadRequestException('Invalid token or user not found');
     }
   }
@@ -144,60 +142,49 @@ export class GatewayController {
   }
 
   @Get('customer/profile')
+  @UseGuards(SsoJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get customer profile with completion status (JWT Protected)',
   })
-  async getCustomerProfile(@Headers('authorization') authHeader: string) {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
+  async getCustomerProfile(
+    @Request() req: ExpressRequest & { user: any },
+    @Headers('authorization') authHeader: string,
+  ) {
     try {
-      // Validate token and get user info
-      const tokenPayload = (await this.authService.validateSsoToken(token)) as {
-        keycloakUserId: string;
-      };
+      console.log('Fetching customer profile', req.user);
+      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
 
-      // Get customer profile (Keycloak + Customer data combined)
-      const profile = await this.userService.getProfile(
-        tokenPayload.keycloakUserId,
-      );
+      // Get customer profile (SSO + Local customer data combined)
+      const profile = await this.userService.getProfile(userId, authHeader);
 
       return ResponseUtil.success(
         profile,
         'Customer profile retrieved successfully',
         HttpStatus.OK,
       );
-    } catch {
-      throw new BadRequestException('Invalid token or user not found');
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(
+        'Failed to get customer profile: ' + message,
+      );
     }
   }
 
   @Post('customer/profile')
+  @UseGuards(SsoJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create customer profile (JWT Protected)' })
   async createCustomerProfile(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest & { user: any },
     @Body() dto: CreateCustomerProfileDto,
   ) {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
     try {
-      // Validate token and get user info
-      const tokenPayload = (await this.authService.validateSsoToken(token)) as {
-        keycloakUserId: string;
-      };
+      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
 
       // Create customer profile
       const customerProfile = await this.userService.createCustomerProfile(
-        tokenPayload.keycloakUserId,
+        userId,
         dto,
       );
 
@@ -389,6 +376,7 @@ export class GatewayController {
 
   // ========== VENDOR STAFF AUTHENTICATION ==========
   @Post('vendor-staff/auth/register')
+  @UseGuards(SsoJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
     summary:
@@ -396,18 +384,13 @@ export class GatewayController {
   })
   async registerVendorStaff(
     @Body() dto: CreateVendorStaffDto,
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest & { user: any },
   ) {
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-    const keycloakUser = await this.authService.validateSsoToken(token);
+    const keycloakUserId = (req.user as { sub: string }).sub;
 
     const tokens = await this.vendorStaffAuthService.register(
       dto,
-      keycloakUser.keycloakUserId,
+      keycloakUserId,
     );
     return ResponseUtil.created(tokens, 'Vendor staff registered successfully');
   }

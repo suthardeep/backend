@@ -1,8 +1,13 @@
 import { Request } from 'express';
-import { SsoJwtPayload } from '../strategies/jwt.strategy';
+import { LocalJwtPayload } from '../strategies/jwt.strategy';
+import { SsoJwtPayload } from '../strategies/sso-jwt.strategy';
 
-export { SsoJwtPayload };
+export { LocalJwtPayload, SsoJwtPayload };
 
 export interface AuthenticatedRequest extends Request {
+  user: LocalJwtPayload;
+}
+
+export interface SsoAuthenticatedRequest extends Request {
   user: SsoJwtPayload;
 }

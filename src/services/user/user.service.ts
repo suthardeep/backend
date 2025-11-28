@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AavakUser } from '../../database/core/entities/aavak-user.entity';
 import { Customer } from '../../database/customer/entities/customer.entity';
 import { CustomerService } from '../customer/customer.service';
+import { SsoClientService } from '../sso/sso-client.service';
 
 @Injectable()
 export class UserService {
@@ -15,6 +17,7 @@ export class UserService {
     private customerRepository: Repository<Customer>,
 
     private customerService: CustomerService,
+    private ssoClientService: SsoClientService,
   ) {}
 
   async createCustomerProfile(
@@ -73,40 +76,65 @@ export class UserService {
     }
   }
 
-  async getProfile(keycloakUserId: string) {
+  async getProfile(keycloakUserId: string, authHeader?: string) {
     try {
-      const user = await this.aavakUserRepository.findOne({
+      console.log('Fetching profile for Keycloak User ID:', keycloakUserId);
+
+      // First, get user data from SSO (always available)
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch (error) {
+        console.log(
+          'Could not fetch SSO profile, will use local data only:',
+          error,
+        );
+      }
+
+      // Check if user exists in local database
+      const localUser = await this.aavakUserRepository.findOne({
         where: { keycloakUserId },
       });
 
-      if (!user) {
-        throw new BadRequestException('User not found');
-      }
-
-      // Check if customer profile exists
+      // Check if customer profile exists in local database
       const customerProfile = await this.customerRepository.findOne({
         where: { keycloakUserId },
       });
 
       const hasCustomerProfile = !!customerProfile;
 
+      // Combine SSO data + local data
       return {
-        id: customerProfile?.id || null, // Only use customer ID if exists, null otherwise
-        aavakUserId: user.keycloakUserId, // Renamed from keycloakUserId
-        phone: user.phone,
-        email: customerProfile?.email || user.email,
-        fullName: customerProfile?.fullName || user.fullName,
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
-        isActive: user.isActive,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
-        isNewProfile: !hasCustomerProfile, // Only check customer profile
+        id: customerProfile?.id || null,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || localUser?.phone || null,
+        email: customerProfile?.email || localUser?.email || null,
+        fullName: customerProfile?.fullName || localUser?.fullName || null,
+        platforms:
+          ssoUserData?.platforms?.map((p: any) => p.platform) ||
+          localUser?.platforms ||
+          [],
+        phoneVerified: !!ssoUserData || localUser?.phoneVerified || false,
+        emailVerified: localUser?.emailVerified || false,
+        isActive: localUser?.isActive ?? true,
+        deviceId:
+          ssoUserData?.devices?.[0]?.deviceId || localUser?.deviceId || null,
+        fcmToken:
+          ssoUserData?.devices?.[0]?.fcmToken || localUser?.fcmToken || null,
+        hashToken:
+          ssoUserData?.devices?.[0]?.hashToken || localUser?.hashToken || null,
+        isNewProfile: !hasCustomerProfile, // User doesn't have customer profile yet
         hasCustomerProfile,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
+        hasLocalRecord: !!localUser, // Whether user exists in local DB
+        createdAt:
+          customerProfile?.createdAt || localUser?.createdAt || new Date(),
+        updatedAt:
+          customerProfile?.updatedAt || localUser?.updatedAt || new Date(),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -8,6 +9,7 @@ import { CreateVendorProfileDto } from './dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from './dto/create-business-details.dto';
 import { CreateLegalInfoDto } from './dto/create-legal-info.dto';
 import { DocumentService } from './document.service';
+import { SsoClientService } from '../sso/sso-client.service';
 
 export interface OnboardingStep {
   step: number;
@@ -29,6 +31,7 @@ export class VendorProfileService {
     private vendorRepository: Repository<Vendor>,
 
     private documentService: DocumentService,
+    private ssoClientService: SsoClientService,
   ) {}
 
   async createVendorProfile(
@@ -226,15 +229,28 @@ export class VendorProfileService {
     }
   }
 
-  async getVendorProfile(keycloakUserId: string) {
+  async getVendorProfile(keycloakUserId: string, authHeader?: string) {
     try {
-      const user = await this.aavakUserRepository.findOne({
+      // First, get user data from SSO (always available)
+      let ssoUserData;
+      try {
+        if (authHeader) {
+          ssoUserData = await this.ssoClientService.getUserProfile(
+            keycloakUserId,
+            authHeader.replace('Bearer ', ''),
+          );
+        }
+      } catch (error) {
+        console.log(
+          'Could not fetch SSO profile, will use local data only:',
+          error,
+        );
+      }
+
+      // Check if user exists in local database
+      const localUser = await this.aavakUserRepository.findOne({
         where: { keycloakUserId },
       });
-
-      if (!user) {
-        throw new BadRequestException('User not found');
-      }
 
       // Check if vendor profile exists
       const vendorProfile = await this.vendorRepository.findOne({
@@ -245,30 +261,40 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
+      // Combine SSO data + local data
       return {
         id: vendorProfile?.id || null,
-        aavakUserId: user.keycloakUserId,
-        phone: user.phone,
-        email: vendorProfile?.email || user.email,
-        fullName: vendorProfile?.fullName || user.fullName,
-        businessName: vendorProfile?.businessName,
-        taxId: vendorProfile?.taxId,
-        gstNumber: vendorProfile?.gstNumber,
-        panNumber: vendorProfile?.panNumber,
-        businessAddress: vendorProfile?.businessAddress,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || localUser?.phone || null,
+        email: vendorProfile?.email || localUser?.email || null,
+        fullName: vendorProfile?.fullName || localUser?.fullName || null,
+        businessName: vendorProfile?.businessName || null,
+        taxId: vendorProfile?.taxId || null,
+        gstNumber: vendorProfile?.gstNumber || null,
+        panNumber: vendorProfile?.panNumber || null,
+        businessAddress: vendorProfile?.businessAddress || null,
         verificationStatus: vendorProfile?.verificationStatus || 'pending',
-        platforms: user.platforms,
-        phoneVerified: user.phoneVerified,
-        emailVerified: user.emailVerified,
-        isActive: vendorProfile?.isActive || false,
-        deviceId: user.deviceId,
-        fcmToken: user.fcmToken,
-        hashToken: user.hashToken,
-        isNewProfile: !hasVendorProfile,
+        platforms:
+          ssoUserData?.platforms?.map((p: any) => p.platform) ||
+          localUser?.platforms ||
+          [],
+        phoneVerified: !!ssoUserData || localUser?.phoneVerified || false,
+        emailVerified: localUser?.emailVerified || false,
+        isActive: vendorProfile?.isActive ?? true,
+        deviceId:
+          ssoUserData?.devices?.[0]?.deviceId || localUser?.deviceId || null,
+        fcmToken:
+          ssoUserData?.devices?.[0]?.fcmToken || localUser?.fcmToken || null,
+        hashToken:
+          ssoUserData?.devices?.[0]?.hashToken || localUser?.hashToken || null,
+        isNewProfile: !hasVendorProfile, // User doesn't have vendor profile yet
         hasVendorProfile,
+        hasLocalRecord: !!localUser, // Whether user exists in local DB
         onboarding: onboardingStatus,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
+        createdAt:
+          vendorProfile?.createdAt || localUser?.createdAt || new Date(),
+        updatedAt:
+          vendorProfile?.updatedAt || localUser?.updatedAt || new Date(),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';

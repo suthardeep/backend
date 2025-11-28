@@ -2,6 +2,53 @@ import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import axios, { AxiosError } from 'axios';
 
+// Standardized SSO API Response Interfaces
+export interface SsoApiResponse<T> {
+  statusCode: number;
+  data: T;
+  message: string | string[];
+}
+
+// SSO Response Data Interfaces
+export interface SsoSendOtpData {
+  expiresIn: number;
+}
+
+export interface SsoAuthTokensData {
+  accessToken: string;
+  refreshToken: string;
+  hashToken: string;
+  user: {
+    id: string;
+    phone: string;
+    platforms: Array<{ platform: string; role: string }>;
+  };
+}
+
+export interface SsoRefreshTokenData {
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface SsoUserProfileData {
+  id: string;
+  phone: string;
+  platforms: Array<{ platform: string; role: string }>;
+  devices: Array<{
+    deviceId: string;
+    fcmToken?: string;
+    hashToken: string;
+    lastSeen: string;
+  }>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SsoLogoutData {
+  success: boolean;
+}
+
+// Legacy interfaces for internal aavak-v2 compatibility
 export interface SsoTokenResponse {
   accessToken: string;
   refreshToken: string;
@@ -35,10 +82,25 @@ export class SsoClientService {
 
   constructor(private readonly configService: ConfigService) {
     this.ssoBaseUrl =
-      this.configService.get<string>('AAVAK_SSO_BASE_URL') ||
-      'http://localhost:3001';
+      this.configService.get<string>('SSO_BASE_URL') ||
+      'http://localhost:3001/api/v1';
     this.currentPlatform =
       this.configService.get<string>('CURRENT_PLATFORM') || 'aavak-retail';
+  }
+
+  private extractErrorMessage(error: AxiosError): string {
+    const responseData = error.response?.data;
+
+    if (responseData && typeof responseData === 'object') {
+      const ssoResponse = responseData as SsoApiResponse<null>;
+      if (ssoResponse.message) {
+        return Array.isArray(ssoResponse.message)
+          ? ssoResponse.message.join(', ')
+          : ssoResponse.message;
+      }
+    }
+
+    return error.message || 'Unknown error occurred';
   }
 
   async sendOtp(
@@ -52,15 +114,20 @@ export class SsoClientService {
         deviceId,
       });
 
+      const ssoResponse = response.data as SsoApiResponse<SsoSendOtpData>;
       this.logger.log(`OTP sent to ${phone} via SSO service`);
-      return response.data as { message: string; expiresIn: number };
+
+      return {
+        message: Array.isArray(ssoResponse.message)
+          ? ssoResponse.message.join(', ')
+          : ssoResponse.message,
+        expiresIn: ssoResponse.data.expiresIn,
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed to send OTP via SSO:',
-        axiosError.response?.data || axiosError.message,
-      );
-      throw new BadRequestException('Failed to send OTP');
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed to send OTP via SSO:', errorMessage);
+      throw new BadRequestException(`Failed to send OTP: ${errorMessage}`);
     }
   }
 
@@ -81,18 +148,20 @@ export class SsoClientService {
         referralCode,
       });
 
+      const ssoResponse = response.data as SsoApiResponse<SsoAuthTokensData>;
       this.logger.log(`OTP verified for ${phone} via SSO service`);
-      return response.data as SsoTokenResponse;
+
+      return {
+        accessToken: ssoResponse.data.accessToken,
+        refreshToken: ssoResponse.data.refreshToken,
+        hashToken: ssoResponse.data.hashToken,
+        user: ssoResponse.data.user,
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed to verify OTP via SSO:',
-        axiosError.response?.data || axiosError.message,
-      );
-      throw new BadRequestException(
-        (axiosError.response?.data as { message?: string })?.message ||
-          'Failed to verify OTP',
-      );
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed to verify OTP via SSO:', errorMessage);
+      throw new BadRequestException(`Failed to verify OTP: ${errorMessage}`);
     }
   }
 
@@ -108,15 +177,19 @@ export class SsoClientService {
         fcmToken,
       });
 
+      const ssoResponse = response.data as SsoApiResponse<SsoRefreshTokenData>;
       this.logger.log(`Token refreshed via SSO service`);
-      return response.data as SsoTokenResponse;
+
+      return {
+        accessToken: ssoResponse.data.accessToken,
+        refreshToken: ssoResponse.data.refreshToken,
+        user: { id: '', phone: '', platforms: [] }, // Refresh token doesn't return user data
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed to refresh token via SSO:',
-        axiosError.response?.data || axiosError.message,
-      );
-      throw new BadRequestException('Failed to refresh token');
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed to refresh token via SSO:', errorMessage);
+      throw new BadRequestException(`Failed to refresh token: ${errorMessage}`);
     }
   }
 
@@ -137,17 +210,22 @@ export class SsoClientService {
         },
       );
 
+      const ssoResponse = response.data as SsoApiResponse<SsoAuthTokensData>;
       this.logger.log(
         `Cross-app login from ${sourceApp} to ${targetApp} via SSO service`,
       );
-      return response.data as SsoTokenResponse;
+
+      return {
+        accessToken: ssoResponse.data.accessToken,
+        refreshToken: ssoResponse.data.refreshToken,
+        hashToken: ssoResponse.data.hashToken,
+        user: ssoResponse.data.user,
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed cross-app login via SSO:',
-        axiosError.response?.data || axiosError.message,
-      );
-      throw new BadRequestException('Cross-app login failed');
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed cross-app login via SSO:', errorMessage);
+      throw new BadRequestException(`Cross-app login failed: ${errorMessage}`);
     }
   }
 
@@ -162,15 +240,24 @@ export class SsoClientService {
         },
       });
 
+      const ssoResponse = response.data as SsoApiResponse<SsoUserProfileData>;
       this.logger.log(`Retrieved user profile for ${userId} via SSO service`);
-      return response.data as SsoUserProfile;
+
+      return {
+        id: ssoResponse.data.id,
+        phone: ssoResponse.data.phone,
+        platforms: ssoResponse.data.platforms,
+        devices: ssoResponse.data.devices,
+        createdAt: ssoResponse.data.createdAt.toString(),
+        updatedAt: ssoResponse.data.updatedAt.toString(),
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed to get user profile via SSO:',
-        axiosError.response?.data || axiosError.message,
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed to get user profile via SSO:', errorMessage);
+      throw new BadRequestException(
+        `Failed to get user profile: ${errorMessage}`,
       );
-      throw new BadRequestException('Failed to get user profile');
     }
   }
 
@@ -189,15 +276,19 @@ export class SsoClientService {
         },
       );
 
+      const ssoResponse = response.data as SsoApiResponse<SsoLogoutData>;
       this.logger.log(`User ${userId} logged out via SSO service`);
-      return response.data as { message: string };
+
+      return {
+        message: Array.isArray(ssoResponse.message)
+          ? ssoResponse.message.join(', ')
+          : ssoResponse.message,
+      };
     } catch (error) {
       const axiosError = error as AxiosError;
-      this.logger.error(
-        'Failed to logout user via SSO:',
-        axiosError.response?.data || axiosError.message,
-      );
-      throw new BadRequestException('Failed to logout user');
+      const errorMessage = this.extractErrorMessage(axiosError);
+      this.logger.error('Failed to logout user via SSO:', errorMessage);
+      throw new BadRequestException(`Failed to logout user: ${errorMessage}`);
     }
   }
 
