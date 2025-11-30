@@ -1,0 +1,206 @@
+import {
+  Injectable,
+  ConflictException,
+  UnauthorizedException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { VendorStaff } from '../entities/vendor-staff.entity';
+import { Vendor } from '../entities/vendor.entity';
+import {
+  CustomJwtService,
+  JwtPayload,
+  TokenPair,
+} from '../../../../common/src/auth/jwt.service';
+import { PasswordUtil } from '../../../../common/src/utils/password.util';
+import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
+import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
+import { VendorStaffProfileResponseDto } from '../dto/vendor-staff-profile-response.dto';
+
+@Injectable()
+export class VendorStaffAuthService {
+  constructor(
+    @InjectRepository(VendorStaff)
+    private readonly vendorStaffRepository: Repository<VendorStaff>,
+    @InjectRepository(Vendor)
+    private readonly vendorRepository: Repository<Vendor>,
+    private readonly customJwtService: CustomJwtService,
+  ) {}
+
+  async register(
+    createDto: CreateVendorStaffDto,
+    vendorKeycloakUserId: string,
+  ): Promise<TokenPair> {
+    // Find vendor by keycloak user ID
+    const vendor = await this.vendorRepository.findOne({
+      where: { keycloakUserId: vendorKeycloakUserId },
+    });
+
+    if (!vendor) {
+      throw new NotFoundException('Vendor not found');
+    }
+
+    if (!vendor.isActive) {
+      throw new ForbiddenException('Vendor account is inactive');
+    }
+
+    // Check if vendor staff with this email already exists
+    const existingStaff = await this.vendorStaffRepository.findOne({
+      where: { email: createDto.email },
+    });
+
+    if (existingStaff) {
+      throw new ConflictException(
+        'Vendor staff with this email already exists',
+      );
+    }
+
+    // Validate password strength
+    const passwordValidation = PasswordUtil.validate(createDto.password);
+    if (!passwordValidation.valid) {
+      throw new ConflictException(passwordValidation.message);
+    }
+
+    // Hash password
+    const passwordHash = await PasswordUtil.hash(createDto.password);
+
+    // Create vendor staff
+    const vendorStaff = this.vendorStaffRepository.create({
+      email: createDto.email,
+      passwordHash,
+      fullName: createDto.fullName,
+      role: createDto.role,
+      vendorId: vendor.id,
+      createdByVendorKeycloakId: vendorKeycloakUserId,
+      isActive: true,
+    });
+
+    const savedStaff = await this.vendorStaffRepository.save(vendorStaff);
+
+    // Generate JWT tokens
+    const payload: JwtPayload = {
+      sub: savedStaff.id,
+      email: savedStaff.email,
+      role: savedStaff.role,
+      type: 'vendor-staff',
+      vendorId: savedStaff.vendorId,
+    };
+
+    return this.customJwtService.generateTokenPair(payload);
+  }
+
+  async login(loginDto: VendorStaffLoginDto): Promise<TokenPair> {
+    // Find vendor staff by email
+    const staff = await this.vendorStaffRepository.findOne({
+      where: { email: loginDto.email },
+      relations: ['vendor'],
+    });
+
+    if (!staff) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // Check if staff is active
+    if (!staff.isActive) {
+      throw new UnauthorizedException(
+        'Account is inactive. Please contact vendor administrator.',
+      );
+    }
+
+    // Check if vendor is active
+    if (!staff.vendor.isActive) {
+      throw new UnauthorizedException(
+        'Vendor is inactive. Please contact support.',
+      );
+    }
+
+    // Verify password
+    const isPasswordValid = await PasswordUtil.compare(
+      loginDto.password,
+      staff.passwordHash,
+    );
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid email or password');
+    }
+
+    // Generate JWT tokens
+    const payload: JwtPayload = {
+      sub: staff.id,
+      email: staff.email,
+      role: staff.role,
+      type: 'vendor-staff',
+      vendorId: staff.vendorId,
+    };
+
+    return this.customJwtService.generateTokenPair(payload);
+  }
+
+  async refreshToken(
+    refreshToken: string,
+    userId: string,
+  ): Promise<{ accessToken: string }> {
+    // Find vendor staff
+    const staff = await this.vendorStaffRepository.findOne({
+      where: { id: userId },
+      relations: ['vendor'],
+    });
+
+    if (!staff) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (!staff.isActive) {
+      throw new UnauthorizedException('Account is inactive');
+    }
+
+    if (!staff.vendor.isActive) {
+      throw new UnauthorizedException('Vendor is inactive');
+    }
+
+    // Create payload for new access token
+    const payload: JwtPayload = {
+      sub: staff.id,
+      email: staff.email,
+      role: staff.role,
+      type: 'vendor-staff',
+      vendorId: staff.vendorId,
+    };
+
+    // Generate new access token
+    const accessToken = this.customJwtService.refreshAccessToken(
+      refreshToken,
+      payload,
+    );
+
+    return { accessToken };
+  }
+
+  async getProfile(userId: string): Promise<VendorStaffProfileResponseDto> {
+    const staff = await this.vendorStaffRepository.findOne({
+      where: { id: userId },
+      relations: ['vendor'],
+    });
+
+    if (!staff) {
+      throw new NotFoundException('User not found');
+    }
+
+    return {
+      id: staff.id,
+      email: staff.email,
+      fullName: staff.fullName,
+      role: staff.role,
+      vendorId: staff.vendorId,
+      vendor: {
+        id: staff.vendor.id,
+        businessName: staff.vendor.businessName,
+        email: staff.vendor.email,
+      },
+      isActive: staff.isActive,
+      createdAt: staff.createdAt,
+      updatedAt: staff.updatedAt,
+    };
+  }
+}
