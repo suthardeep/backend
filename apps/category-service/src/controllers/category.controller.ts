@@ -11,6 +11,7 @@ import {
   HttpStatus,
   Query,
   Request,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -25,7 +26,7 @@ import { CreateCategoryDto } from '../dto/create-category.dto';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 
@@ -42,6 +43,7 @@ export class CategoryController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Create a new category',
     description: 'Creates a new product category with optional parent category',
@@ -62,12 +64,8 @@ export class CategoryController {
   async createCategory(
     @Body() createDto: CreateCategoryDto,
     @Request() req: AuthenticatedRequest,
-  ) {
-    const category = await this.categoryService.createCategory(
-      createDto,
-      req.user.sub,
-    );
-    return ResponseUtil.created(category, 'Category created successfully');
+  ): Promise<unknown> {
+    return this.categoryService.createCategory(createDto, req.user.sub);
   }
 
   /**
@@ -77,6 +75,7 @@ export class CategoryController {
   @Get('tree')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get complete category tree',
     description: 'Fetches all categories in hierarchical tree structure',
@@ -86,13 +85,8 @@ export class CategoryController {
     description: 'Category tree fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategoryTree() {
-    const categories = await this.categoryService.getCategoryTree();
-    return ResponseUtil.success(
-      categories,
-      'Category tree fetched successfully',
-      HttpStatus.OK,
-    );
+  async getCategoryTree(): Promise<unknown> {
+    return this.categoryService.getCategoryTree();
   }
 
   /**
@@ -102,6 +96,7 @@ export class CategoryController {
   @Get('root')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get root categories',
     description: 'Fetches only top-level categories (no parent)',
@@ -111,13 +106,8 @@ export class CategoryController {
     description: 'Root categories fetched successfully',
     type: ApiResponseDto,
   })
-  async getRootCategories() {
-    const categories = await this.categoryService.getRootCategories();
-    return ResponseUtil.success(
-      categories,
-      'Root categories fetched successfully',
-      HttpStatus.OK,
-    );
+  async getRootCategories(): Promise<unknown> {
+    return this.categoryService.getRootCategories();
   }
 
   /**
@@ -127,6 +117,7 @@ export class CategoryController {
   @Get('search')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Search categories',
     description: 'Search categories by name',
@@ -142,13 +133,8 @@ export class CategoryController {
     description: 'Search results',
     type: ApiResponseDto,
   })
-  async searchCategories(@Query('q') searchTerm: string) {
-    const categories = await this.categoryService.searchCategories(searchTerm);
-    return ResponseUtil.success(
-      categories,
-      'Categories search completed',
-      HttpStatus.OK,
-    );
+  async searchCategories(@Query('q') searchTerm: string): Promise<unknown> {
+    return this.categoryService.searchCategories(searchTerm);
   }
 
   /**
@@ -158,6 +144,7 @@ export class CategoryController {
   @Get(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get category by ID',
     description: 'Retrieves a single category by its unique identifier',
@@ -176,13 +163,8 @@ export class CategoryController {
     status: 404,
     description: 'Category not found',
   })
-  async getCategoryById(@Param('id') id: string) {
-    const category = await this.categoryService.getCategoryById(id);
-    return ResponseUtil.success(
-      category,
-      'Category fetched successfully',
-      HttpStatus.OK,
-    );
+  async getCategoryById(@Param('id') id: string): Promise<unknown> {
+    return this.categoryService.getCategoryById(id);
   }
 
   /**
@@ -192,6 +174,7 @@ export class CategoryController {
   @Get(':id/children')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get category children',
     description: 'Retrieves direct child categories only (not descendants)',
@@ -205,13 +188,8 @@ export class CategoryController {
     description: 'Category children fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategoryChildren(@Param('id') id: string) {
-    const children = await this.categoryService.getCategoryChildren(id);
-    return ResponseUtil.success(
-      children,
-      'Category children fetched successfully',
-      HttpStatus.OK,
-    );
+  async getCategoryChildren(@Param('id') id: string): Promise<unknown> {
+    return this.categoryService.getCategoryChildren(id);
   }
 
   /**
@@ -221,6 +199,7 @@ export class CategoryController {
   @Get(':id/subtree')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get category subtree',
     description: 'Retrieves all descendant categories (hierarchical)',
@@ -234,13 +213,8 @@ export class CategoryController {
     description: 'Category subtree fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategorySubtree(@Param('id') id: string) {
-    const categories = await this.categoryService.getCategorySubtree(id);
-    return ResponseUtil.success(
-      categories,
-      'Category subtree fetched successfully',
-      HttpStatus.OK,
-    );
+  async getCategorySubtree(@Param('id') id: string): Promise<unknown> {
+    return this.categoryService.getCategorySubtree(id);
   }
 
   /**
@@ -250,6 +224,7 @@ export class CategoryController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Update category',
     description:
@@ -271,13 +246,8 @@ export class CategoryController {
   async updateCategory(
     @Param('id') id: string,
     @Body() updateDto: UpdateCategoryDto,
-  ) {
-    const category = await this.categoryService.updateCategory(id, updateDto);
-    return ResponseUtil.success(
-      category,
-      'Category updated successfully',
-      HttpStatus.OK,
-    );
+  ): Promise<unknown> {
+    return this.categoryService.updateCategory(id, updateDto);
   }
 
   /**
@@ -288,6 +258,7 @@ export class CategoryController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Delete category',
     description:
@@ -320,6 +291,7 @@ export class CategoryController {
   @Patch(':id/deactivate')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiBearerAuth()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Deactivate category',
     description: 'Marks category as inactive (soft delete)',
@@ -333,12 +305,7 @@ export class CategoryController {
     description: 'Category deactivated successfully',
     type: ApiResponseDto,
   })
-  async softDeleteCategory(@Param('id') id: string) {
-    const category = await this.categoryService.softDeleteCategory(id);
-    return ResponseUtil.success(
-      category,
-      'Category deactivated successfully',
-      HttpStatus.OK,
-    );
+  async softDeleteCategory(@Param('id') id: string): Promise<unknown> {
+    return this.categoryService.softDeleteCategory(id);
   }
 }

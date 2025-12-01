@@ -5,9 +5,8 @@ import {
   Body,
   UseGuards,
   Request,
-  HttpStatus,
   UseFilters,
-  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,10 +22,9 @@ import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { WarehouseGuard } from '../../../../common/src/guards/warehouse.guard';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
-import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 
 @ApiTags('Warehouse Authentication')
 @Controller('warehouse/auth')
@@ -44,7 +42,6 @@ export class WarehouseAuthController {
   @ApiResponse({
     status: 201,
     description: 'Warehouse user registered successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -55,24 +52,16 @@ export class WarehouseAuthController {
     description: 'Bad request - validation errors',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
+  @UseInterceptors(TransformInterceptor)
   async register(
     @Body() createDto: CreateWarehouseUserDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<ApiResponseDto<unknown>> {
-    try {
-      const tokens = await this.warehouseAuthService.register(
-        createDto,
-        req.user.sub,
-      );
-      return ResponseUtil.created(
-        tokens,
-        'Warehouse user registered successfully',
-      );
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  ): Promise<unknown> {
+    const tokens = await this.warehouseAuthService.register(
+      createDto,
+      req.user.sub,
+    );
+    return tokens;
   }
 
   @Post('login')
@@ -84,27 +73,15 @@ export class WarehouseAuthController {
   @ApiResponse({
     status: 200,
     description: 'Warehouse user login successful',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid credentials',
   })
-  async login(
-    @Body() loginDto: WarehouseLoginDto,
-  ): Promise<ApiResponseDto<unknown>> {
-    try {
-      const tokens = await this.warehouseAuthService.login(loginDto);
-      return ResponseUtil.success(
-        tokens,
-        'Warehouse user login successful',
-        HttpStatus.OK,
-      );
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  @UseInterceptors(TransformInterceptor)
+  async login(@Body() loginDto: WarehouseLoginDto): Promise<unknown> {
+    const tokens = await this.warehouseAuthService.login(loginDto);
+    return tokens;
   }
 
   @Post('refresh-token')
@@ -117,26 +94,22 @@ export class WarehouseAuthController {
   @ApiResponse({
     status: 200,
     description: 'Warehouse token refreshed successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid or expired refresh token',
   })
   @UseGuards(JwtAuthGuard, WarehouseGuard)
+  @UseInterceptors(TransformInterceptor)
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<ApiResponseDto<unknown>> {
+  ): Promise<unknown> {
     const { accessToken } = await this.warehouseAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
     );
-    return ResponseUtil.success(
-      { accessToken },
-      'Warehouse token refreshed successfully',
-      HttpStatus.OK,
-    );
+    return { accessToken };
   }
 
   @Get('profile')
@@ -148,22 +121,16 @@ export class WarehouseAuthController {
   @ApiResponse({
     status: 200,
     description: 'Warehouse user profile retrieved successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
   @UseGuards(JwtAuthGuard, WarehouseGuard)
-  async getProfile(
-    @Request() req: AuthenticatedRequest,
-  ): Promise<ApiResponseDto<unknown>> {
+  @UseInterceptors(TransformInterceptor)
+  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
     const profile = await this.warehouseAuthService.getProfile(req.user.sub);
-    return ResponseUtil.success(
-      profile,
-      'Warehouse user profile retrieved successfully',
-      HttpStatus.OK,
-    );
+    return profile;
   }
 
   @Post('logout')
@@ -175,20 +142,10 @@ export class WarehouseAuthController {
   @ApiResponse({
     status: 200,
     description: 'Warehouse user logout successful',
-    schema: {
-      example: {
-        statusCode: 200,
-        data: null,
-        message: 'Warehouse user logout successful',
-      },
-    },
   })
   @UseGuards(JwtAuthGuard, WarehouseGuard)
-  logout(): ApiResponseDto<null> {
-    return ResponseUtil.success(
-      null,
-      'Warehouse user logout successful',
-      HttpStatus.OK,
-    );
+  @UseInterceptors(TransformInterceptor)
+  logout(): unknown {
+    return null;
   }
 }

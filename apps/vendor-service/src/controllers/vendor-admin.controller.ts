@@ -8,6 +8,7 @@ import {
   UseGuards,
   Request,
   UseFilters,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -20,8 +21,8 @@ import { VendorAdminService } from '../services/vendor-admin.service';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 
 @ApiTags('Admin Vendor Management')
@@ -33,6 +34,7 @@ export class VendorAdminController {
   constructor(private readonly vendorAdminService: VendorAdminService) {}
 
   @Get()
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get all vendors with filters',
     description: 'Retrieve list of vendors with filtering and pagination',
@@ -108,20 +110,19 @@ export class VendorAdminController {
 
     const result = await this.vendorAdminService.getVendors(filters);
 
-    const meta = ResponseUtil.createPaginationMeta(
-      currentPage,
-      size,
-      result.pagination.total,
-    );
-
-    return ResponseUtil.paginated(
-      result.data,
-      meta,
-      'Vendors fetched successfully',
-    );
+    return {
+      data: result.data,
+      pagination: {
+        page: currentPage,
+        pageSize: size,
+        total: result.pagination.total,
+      },
+      message: 'Vendors fetched successfully',
+    };
   }
 
   @Get(':vendorId')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Get vendor details by ID',
     description:
@@ -136,14 +137,11 @@ export class VendorAdminController {
     description: 'Vendor not found',
   })
   async getVendorById(@Param('vendorId') vendorId: string): Promise<unknown> {
-    const vendor = await this.vendorAdminService.getVendorById(vendorId);
-    return {
-      message: 'Vendor details fetched successfully',
-      ...vendor,
-    };
+    return this.vendorAdminService.getVendorById(vendorId);
   }
 
   @Patch(':vendorId/approve')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Approve vendor profile',
     description:
@@ -162,14 +160,11 @@ export class VendorAdminController {
     description: 'Vendor not found',
   })
   async approveVendor(@Param('vendorId') vendorId: string): Promise<unknown> {
-    const vendor = await this.vendorAdminService.approveVendor(vendorId);
-    return {
-      message: 'Vendor approved successfully',
-      ...vendor,
-    };
+    return this.vendorAdminService.approveVendor(vendorId);
   }
 
   @Patch(':vendorId/reject')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Reject vendor profile',
     description:
@@ -193,13 +188,6 @@ export class VendorAdminController {
     @Request() req: AuthenticatedRequest,
   ): Promise<unknown> {
     rejectDto.vendorId = vendorId;
-    const vendor = await this.vendorAdminService.rejectVendor(
-      rejectDto,
-      req.user.sub,
-    );
-    return {
-      message: 'Vendor rejected successfully',
-      ...vendor,
-    };
+    return this.vendorAdminService.rejectVendor(rejectDto, req.user.sub);
   }
 }

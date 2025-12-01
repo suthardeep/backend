@@ -5,9 +5,8 @@ import {
   Body,
   UseGuards,
   Request,
-  HttpStatus,
   UseFilters,
-  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,8 +21,8 @@ import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { VendorStaffGuard } from '../../../../common/src/guards/vendor-staff.guard';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 
 @ApiTags('Vendor Staff Authentication')
@@ -35,6 +34,7 @@ export class VendorStaffAuthController {
   ) {}
 
   @Post('register')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Register new vendor staff user',
@@ -57,25 +57,16 @@ export class VendorStaffAuthController {
   async register(
     @Body() createDto: CreateVendorStaffDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<any> {
-    try {
-      const tokens = await this.vendorStaffAuthService.register(
-        createDto,
-        req.user.sub,
-      );
-
-      return ResponseUtil.created(
-        tokens,
-        'Vendor staff registered successfully',
-      );
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  ): Promise<unknown> {
+    const tokens = await this.vendorStaffAuthService.register(
+      createDto,
+      req.user.sub,
+    );
+    return tokens;
   }
 
   @Post('login')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Vendor staff user login',
     description: 'Authenticate vendor staff user and return JWT tokens',
@@ -89,24 +80,13 @@ export class VendorStaffAuthController {
     status: 401,
     description: 'Unauthorized - invalid credentials',
   })
-  async login(
-    @Body() loginDto: VendorStaffLoginDto,
-  ): Promise<any> {
-    try {
-      const tokens = await this.vendorStaffAuthService.login(loginDto);
-      return ResponseUtil.success(
-        tokens,
-        'Vendor staff login successful',
-        HttpStatus.OK,
-      );
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  async login(@Body() loginDto: VendorStaffLoginDto): Promise<unknown> {
+    const tokens = await this.vendorStaffAuthService.login(loginDto);
+    return tokens;
   }
 
   @Post('refresh-token')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Refresh vendor staff access token',
@@ -125,19 +105,16 @@ export class VendorStaffAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<any> {
+  ): Promise<unknown> {
     const { accessToken } = await this.vendorStaffAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
     );
-    return ResponseUtil.success(
-      { accessToken },
-      'Vendor staff token refreshed successfully',
-      HttpStatus.OK,
-    );
+    return { accessToken };
   }
 
   @Get('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get vendor staff profile',
@@ -152,18 +129,13 @@ export class VendorStaffAuthController {
     description: 'Unauthorized - invalid or missing token',
   })
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  async getProfile(
-    @Request() req: AuthenticatedRequest,
-  ): Promise<any> {
+  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
-    return ResponseUtil.success(
-      profile,
-      'Vendor staff profile retrieved successfully',
-      HttpStatus.OK,
-    );
+    return profile;
   }
 
   @Post('logout')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Vendor staff logout',
@@ -181,11 +153,7 @@ export class VendorStaffAuthController {
     },
   })
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  logout(): any {
-    return ResponseUtil.success(
-      null,
-      'Vendor staff logout successful',
-      HttpStatus.OK,
-    );
+  logout(): unknown {
+    return null;
   }
 }

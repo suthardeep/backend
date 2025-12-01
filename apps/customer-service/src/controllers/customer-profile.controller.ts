@@ -7,6 +7,7 @@ import {
   BadRequestException,
   HttpStatus,
   UseFilters,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -14,9 +15,8 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
-import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { CustomerService } from '../services/customer.service';
 import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
 
@@ -28,6 +28,7 @@ export class CustomerProfileController {
   constructor(private readonly customerService: CustomerService) {}
 
   @Post('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Create customer profile' })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -40,7 +41,7 @@ export class CustomerProfileController {
   async createProfile(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateCustomerProfileDto,
-  ): Promise<ApiResponseDto<unknown>> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -51,19 +52,15 @@ export class CustomerProfileController {
     ) as Record<string, unknown>;
     const keycloakUserId = decoded.sub as string;
 
-    const result = await this.customerService.createCustomerProfile(
+    return await this.customerService.createCustomerProfile(
       keycloakUserId,
       dto,
       authHeader,
     );
-
-    return ResponseUtil.created(
-      result,
-      'Customer profile created successfully',
-    );
   }
 
   @Get('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Get customer profile' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -79,7 +76,7 @@ export class CustomerProfileController {
   })
   async getProfile(
     @Headers('authorization') authHeader: string,
-  ): Promise<ApiResponseDto<unknown>> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -90,15 +87,6 @@ export class CustomerProfileController {
     ) as Record<string, unknown>;
     const keycloakUserId = decoded.sub as string;
 
-    const result = await this.customerService.getProfile(
-      keycloakUserId,
-      authHeader,
-    );
-
-    return ResponseUtil.success(
-      result,
-      'Customer profile retrieved successfully',
-      HttpStatus.OK,
-    );
+    return await this.customerService.getProfile(keycloakUserId, authHeader);
   }
 }

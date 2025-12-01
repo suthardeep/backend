@@ -7,6 +7,7 @@ import {
   BadRequestException,
   HttpStatus,
   UseFilters,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -14,9 +15,8 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
-import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthService } from '../services/auth.service';
 import { AuthProfileService } from '../services/auth-profile.service';
 import { SendOtpDto } from '../dto/send-otp.dto';
@@ -33,6 +33,7 @@ export class AuthController {
   ) {}
 
   @Post('send-otp')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Send OTP to phone number for aavak-retail platform',
   })
@@ -44,17 +45,13 @@ export class AuthController {
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid phone number format',
   })
-  async sendOtp(@Body() dto: SendOtpDto): Promise<ApiResponseDto<unknown>> {
+  async sendOtp(@Body() dto: SendOtpDto): Promise<unknown> {
     console.log('🔍 [SEND OTP] Request started for phone:', dto.phone);
-    const result = await this.authService.sendOtp(dto);
-    return ResponseUtil.success(
-      result,
-      'OTP sent successfully to mobile number',
-      HttpStatus.OK,
-    );
+    return await this.authService.sendOtp(dto);
   }
 
   @Post('verify-otp')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Verify OTP and get JWT tokens' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -68,16 +65,12 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'OTP expired',
   })
-  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<ApiResponseDto<unknown>> {
-    const result = await this.authService.verifyOtp(dto);
-    return ResponseUtil.success(
-      result,
-      'OTP verified successfully. Authentication tokens generated.',
-      HttpStatus.OK,
-    );
+  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<unknown> {
+    return await this.authService.verifyOtp(dto);
   }
 
   @Post('refresh-token')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Refresh access token using refresh token' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -87,18 +80,12 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'Invalid refresh token',
   })
-  async refreshToken(
-    @Body() dto: RefreshTokenDto,
-  ): Promise<ApiResponseDto<unknown>> {
-    const result = await this.authService.refreshToken(dto.refreshToken);
-    return ResponseUtil.success(
-      result,
-      'Token refreshed successfully',
-      HttpStatus.OK,
-    );
+  async refreshToken(@Body() dto: RefreshTokenDto): Promise<unknown> {
+    return await this.authService.refreshToken(dto.refreshToken);
   }
 
   @Get('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get auth profile with Keycloak data only (JWT Protected)',
@@ -121,7 +108,7 @@ export class AuthController {
   })
   async getAuthProfile(
     @Headers('authorization') authHeader: string,
-  ): Promise<ApiResponseDto<unknown>> {
+  ): Promise<unknown> {
     console.log('🔍 [AUTH PROFILE] Request started');
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -140,11 +127,7 @@ export class AuthController {
         throw new BadRequestException('Profile not found in SSO');
       }
 
-      return ResponseUtil.success(
-        profile,
-        'Auth profile retrieved successfully',
-        HttpStatus.OK,
-      );
+      return profile;
     } catch (error: unknown) {
       console.error('[AUTH PROFILE] Error:', error);
       const message = error instanceof Error ? error.message : 'Unknown error';
