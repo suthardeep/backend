@@ -5,9 +5,8 @@ import {
   Body,
   UseGuards,
   Request,
-  HttpStatus,
   UseFilters,
-  BadRequestException,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,8 +21,8 @@ import { AdminLoginDto } from '../dto/admin-login.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 
 @ApiTags('Admin Authentication')
@@ -33,6 +32,7 @@ export class AdminAuthController {
   constructor(private readonly adminAuthService: AdminAuthService) {}
 
   @Post('register')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Register new admin user',
     description: 'Creates a new admin user account with email and password',
@@ -56,20 +56,12 @@ export class AdminAuthController {
       },
     },
   })
-  async register(
-    @Body() registerDto: RegisterAdminDto,
-  ): Promise<any> {
-    try {
-      const tokens = await this.adminAuthService.register(registerDto);
-      return ResponseUtil.created(tokens, 'Admin registered successfully');
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  async register(@Body() registerDto: RegisterAdminDto): Promise<unknown> {
+    return await this.adminAuthService.register(registerDto);
   }
 
   @Post('login')
+  @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Admin user login',
     description: 'Authenticate admin user and return JWT tokens',
@@ -90,25 +82,14 @@ export class AdminAuthController {
       },
     },
   })
-  async login(
-    @Body() loginDto: AdminLoginDto,
-  ): Promise<any> {
-    try {
-      const tokens = await this.adminAuthService.login(loginDto);
-      return ResponseUtil.success(
-        tokens,
-        'Admin login successful',
-        HttpStatus.OK,
-      );
-    } catch (error: unknown) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(errorMessage);
-    }
+  async login(@Body() loginDto: AdminLoginDto): Promise<unknown> {
+    return await this.adminAuthService.login(loginDto);
   }
 
   @Post('refresh-token')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Refresh access token',
     description: 'Generate new access token using refresh token',
@@ -122,24 +103,21 @@ export class AdminAuthController {
     status: 401,
     description: 'Unauthorized - invalid or expired refresh token',
   })
-  @UseGuards(JwtAuthGuard, AdminGuard)
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<any> {
+  ): Promise<unknown> {
     const { accessToken } = await this.adminAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
     );
-    return ResponseUtil.success(
-      { accessToken },
-      'Admin token refreshed successfully',
-      HttpStatus.OK,
-    );
+    return { accessToken };
   }
 
   @Get('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Get admin profile',
     description: 'Retrieve authenticated admin user profile information',
@@ -152,20 +130,14 @@ export class AdminAuthController {
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
-  @UseGuards(JwtAuthGuard, AdminGuard)
-  async getProfile(
-    @Request() req: AuthenticatedRequest,
-  ): Promise<any> {
-    const profile = await this.adminAuthService.getProfile(req.user.sub);
-    return ResponseUtil.success(
-      profile,
-      'Admin profile retrieved successfully',
-      HttpStatus.OK,
-    );
+  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
+    return await this.adminAuthService.getProfile(req.user.sub);
   }
 
   @Post('logout')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Admin logout',
     description: 'Logout admin user (client-side token removal)',
@@ -181,10 +153,7 @@ export class AdminAuthController {
       },
     },
   })
-  @UseGuards(JwtAuthGuard, AdminGuard)
-  logout(): any {
-    // For JWT, logout is typically handled client-side by removing the token
-    // Can implement token blacklisting here if needed
-    return ResponseUtil.success(null, 'Admin logout successful', HttpStatus.OK);
+  logout(): Promise<unknown> {
+    return Promise.resolve(null);
   }
 }

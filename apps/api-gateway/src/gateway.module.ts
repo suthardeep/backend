@@ -14,9 +14,8 @@ import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
 import { CategoryModule } from '../../category-service/src/category.module';
 
 // Global providers
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER } from '@nestjs/core';
 import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.filter';
-import { TransformInterceptor } from '../../../common/src/interceptors';
 
 @Module({
   imports: [
@@ -43,10 +42,6 @@ import { TransformInterceptor } from '../../../common/src/interceptors';
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
-    },
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: TransformInterceptor,
     },
   ],
 })

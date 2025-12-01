@@ -9,7 +9,6 @@ import {
   Param,
   UseInterceptors,
   UploadedFile,
-  HttpStatus,
   UseGuards,
   Request,
   UseFilters,
@@ -26,8 +25,8 @@ import {
   ApiResponse,
   ApiBody,
 } from '@nestjs/swagger';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { VendorProfileService } from '../services/vendor-profile.service';
 import { DocumentService } from '../services/document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
@@ -52,6 +51,7 @@ export class VendorProfileController {
   ) {}
 
   @Get('profile')
+  @UseInterceptors(TransformInterceptor)
   @UseGuards(SsoJwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({
@@ -72,28 +72,15 @@ export class VendorProfileController {
   async getVendorProfile(
     @Request() req: ExpressRequest & { user: any },
     @Headers('authorization') authHeader: string,
-  ): Promise<any> {
-    try {
-      const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
+  ): Promise<unknown> {
+    const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
 
-      // Get vendor profile with completion status (SSO + Local vendor data combined)
-      const profile = await this.vendorProfileService.getVendorProfile(
-        userId,
-        authHeader,
-      );
-
-      return ResponseUtil.success(
-        profile,
-        'Vendor profile retrieved successfully',
-        HttpStatus.OK,
-      );
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get vendor profile: ' + message);
-    }
+    // Get vendor profile with completion status (SSO + Local vendor data combined)
+    return this.vendorProfileService.getVendorProfile(userId, authHeader);
   }
 
   @Post('profile')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create vendor profile (JWT Protected)' })
   @ApiBody({ type: CreateVendorProfileDto })
@@ -112,43 +99,32 @@ export class VendorProfileController {
   async createVendorProfile(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateVendorProfileDto,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Create vendor profile
-      const vendorProfile = await this.vendorProfileService.createVendorProfile(
-        tokenPayload.sub,
-        dto,
-        authHeader,
-      );
-
-      return ResponseUtil.created(
-        vendorProfile,
-        'Vendor profile created successfully',
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
-        'Failed to create vendor profile: ' + message,
-      );
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Create vendor profile
+    return this.vendorProfileService.createVendorProfile(
+      tokenPayload.sub,
+      dto,
+      authHeader,
+    );
   }
 
   @Post('business-details')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Add business details to vendor profile (Step 2) (JWT Protected)',
@@ -169,45 +145,32 @@ export class VendorProfileController {
   async createBusinessDetails(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateBusinessDetailsDto,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Create business details
-      const vendorProfile =
-        await this.vendorProfileService.createBusinessDetails(
-          tokenPayload.sub,
-          dto,
-          authHeader,
-        );
-
-      return ResponseUtil.success(
-        vendorProfile,
-        'Business details added successfully',
-        HttpStatus.OK,
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
-        'Failed to create business details: ' + message,
-      );
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Create business details
+    return this.vendorProfileService.createBusinessDetails(
+      tokenPayload.sub,
+      dto,
+      authHeader,
+    );
   }
 
   @Post('legal-info')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Add legal information to vendor profile (Step 3) (JWT Protected)',
@@ -228,46 +191,33 @@ export class VendorProfileController {
   async createLegalInfo(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateLegalInfoDto,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Create legal information
-      const vendorProfile = await this.vendorProfileService.createLegalInfo(
-        tokenPayload.sub,
-        dto,
-        authHeader,
-      );
-
-      return ResponseUtil.success(
-        vendorProfile,
-        'Legal information added successfully',
-        HttpStatus.OK,
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
-        'Failed to create legal information: ' + message,
-      );
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Create legal information
+    return this.vendorProfileService.createLegalInfo(
+      tokenPayload.sub,
+      dto,
+      authHeader,
+    );
   }
 
   @Post('documents')
+  @UseInterceptors(FileInterceptor('file', multerConfig), TransformInterceptor)
   @ApiBearerAuth()
-  @UseInterceptors(FileInterceptor('file', multerConfig))
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary: 'Upload vendor document (Step 4) (JWT Protected)',
@@ -290,7 +240,7 @@ export class VendorProfileController {
     @Headers('authorization') authHeader: string,
     @Body() dto: UploadDocumentDto,
     @UploadedFile() file: Express.Multer.File,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -301,55 +251,48 @@ export class VendorProfileController {
 
     const token = authHeader.substring(7);
 
-    try {
-      // Validate file type and size
-      this.documentService.validateFileType(file);
+    // Validate file type and size
+    this.documentService.validateFileType(file);
 
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Get vendor to ensure they exist
-      const vendor = await this.vendorProfileService.getVendorProfile(
-        tokenPayload.sub,
-      );
-      if (!vendor.hasVendorProfile || !vendor.id) {
-        throw new BadRequestException('Please create vendor profile first');
-      }
-
-      // Save document
-      const document = await this.documentService.saveDocument(
-        vendor.id,
-        dto.documentType,
-        file.originalname,
-        file.path,
-        file.mimetype,
-        file.size,
-      );
-
-      return ResponseUtil.created(
-        {
-          id: document.id,
-          documentType: document.documentType,
-          fileName: document.fileName,
-          fileSize: document.fileSize,
-          verificationStatus: document.verificationStatus,
-          uploadedAt: document.uploadedAt,
-        },
-        'Document uploaded successfully',
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to upload document: ' + message);
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Get vendor to ensure they exist
+    const vendor = await this.vendorProfileService.getVendorProfile(
+      tokenPayload.sub,
+    );
+    if (!vendor.hasVendorProfile || !vendor.id) {
+      throw new BadRequestException('Please create vendor profile first');
+    }
+
+    // Save document
+    const document = await this.documentService.saveDocument(
+      vendor.id,
+      dto.documentType,
+      file.originalname,
+      file.path,
+      file.mimetype,
+      file.size,
+    );
+
+    return {
+      id: document.id,
+      documentType: document.documentType,
+      fileName: document.fileName,
+      fileSize: document.fileSize,
+      verificationStatus: document.verificationStatus,
+      uploadedAt: document.uploadedAt,
+    };
   }
 
   @Get('documents')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Get vendor documents (JWT Protected)',
@@ -370,58 +313,47 @@ export class VendorProfileController {
   })
   async getDocuments(
     @Headers('authorization') authHeader: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Get vendor profile
-      const vendor = await this.vendorProfileService.getVendorProfile(
-        tokenPayload.sub,
-      );
-      if (!vendor.hasVendorProfile || !vendor.id) {
-        throw new BadRequestException('Vendor profile not found');
-      }
-
-      // Get documents and validation status
-      const validation =
-        await this.documentService.validateDocumentRequirements(vendor.id);
-
-      return ResponseUtil.success(
-        {
-          documents: validation.uploadedDocuments,
-          documentRequirements: {
-            isComplete: validation.isComplete,
-            missingDocuments: validation.missingDocuments,
-            requiredDocuments: [
-              'gst_certificate',
-              'pan_card',
-              'business_license',
-            ],
-          },
-        },
-        'Vendor documents retrieved successfully',
-        HttpStatus.OK,
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get documents: ' + message);
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Get vendor profile
+    const vendor = await this.vendorProfileService.getVendorProfile(
+      tokenPayload.sub,
+    );
+    if (!vendor.hasVendorProfile || !vendor.id) {
+      throw new BadRequestException('Vendor profile not found');
+    }
+
+    // Get documents and validation status
+    const validation = await this.documentService.validateDocumentRequirements(
+      vendor.id,
+    );
+
+    return {
+      documents: validation.uploadedDocuments,
+      documentRequirements: {
+        isComplete: validation.isComplete,
+        missingDocuments: validation.missingDocuments,
+        requiredDocuments: ['gst_certificate', 'pan_card', 'business_license'],
+      },
+    };
   }
 
   @Delete('documents/:id')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Delete vendor document (JWT Protected)',
@@ -443,46 +375,38 @@ export class VendorProfileController {
   async deleteDocument(
     @Headers('authorization') authHeader: string,
     @Param('id') documentId: string,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Get vendor profile
-      const vendor = await this.vendorProfileService.getVendorProfile(
-        tokenPayload.sub,
-      );
-      if (!vendor.hasVendorProfile || !vendor.id) {
-        throw new BadRequestException('Vendor profile not found');
-      }
-
-      // Delete document
-      await this.documentService.deleteDocument(documentId, vendor.id);
-
-      return ResponseUtil.success(
-        null,
-        'Document deleted successfully',
-        HttpStatus.OK,
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to delete document: ' + message);
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Get vendor profile
+    const vendor = await this.vendorProfileService.getVendorProfile(
+      tokenPayload.sub,
+    );
+    if (!vendor.hasVendorProfile || !vendor.id) {
+      throw new BadRequestException('Vendor profile not found');
+    }
+
+    // Delete document
+    await this.documentService.deleteDocument(documentId, vendor.id);
+
+    return null;
   }
 
   @Post('submit-verification')
+  @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Submit for admin verification (Step 5) (JWT Protected)',
@@ -505,40 +429,27 @@ export class VendorProfileController {
   async submitForVerification(
     @Headers('authorization') authHeader: string,
     @Body() dto: SubmitVerificationDto,
-  ): Promise<any> {
+  ): Promise<unknown> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
 
-    try {
-      // Decode token to get user info (without validation for now)
+    // Decode token to get user info (without validation for now)
 
-      const decoded = jwt.decode(token);
-      if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-        throw new BadRequestException('Invalid token format');
-      }
-
-      const tokenPayload = decoded as SsoJwtPayload;
-
-      // Submit for verification
-      const result = await this.vendorProfileService.submitForVerification(
-        tokenPayload.sub,
-        dto.notes,
-        authHeader,
-      );
-
-      return ResponseUtil.success(
-        result,
-        'Vendor profile submitted for verification successfully',
-        HttpStatus.OK,
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
-        'Failed to submit for verification: ' + message,
-      );
+    const decoded = jwt.decode(token);
+    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
+      throw new BadRequestException('Invalid token format');
     }
+
+    const tokenPayload = decoded as SsoJwtPayload;
+
+    // Submit for verification
+    return this.vendorProfileService.submitForVerification(
+      tokenPayload.sub,
+      dto.notes,
+      authHeader,
+    );
   }
 }
