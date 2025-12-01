@@ -6,35 +6,50 @@ import {
   Headers,
   BadRequestException,
   HttpStatus,
+  UseFilters,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 import { CustomerService } from '../services/customer.service';
 import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
 
 @ApiTags('Customer Profile')
 @Controller('customer')
+@UseFilters(HttpExceptionFilter)
+@ApiBearerAuth()
 export class CustomerProfileController {
   constructor(private readonly customerService: CustomerService) {}
 
   @Post('profile')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Create customer profile' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Customer profile created successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid input or profile already exists',
+  })
   async createProfile(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateCustomerProfileDto,
-  ) {
+  ): Promise<ApiResponseDto<unknown>> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
-    // Extract user ID from token - for now we'll decode it
     const token = authHeader.substring(7);
-    // TODO: Proper token validation
     const decoded = JSON.parse(
       Buffer.from(token.split('.')[1], 'base64').toString(),
-    );
-    const keycloakUserId = decoded.sub;
+    ) as Record<string, unknown>;
+    const keycloakUserId = decoded.sub as string;
 
     const result = await this.customerService.createCustomerProfile(
       keycloakUserId,
@@ -49,20 +64,31 @@ export class CustomerProfileController {
   }
 
   @Get('profile')
-  @ApiBearerAuth()
   @ApiOperation({ summary: 'Get customer profile' })
-  async getProfile(@Headers('authorization') authHeader: string) {
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Customer profile retrieved successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid authorization header',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Profile not found',
+  })
+  async getProfile(
+    @Headers('authorization') authHeader: string,
+  ): Promise<ApiResponseDto<unknown>> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
 
-    // Extract user ID from token - for now we'll decode it
     const token = authHeader.substring(7);
-    // TODO: Proper token validation
     const decoded = JSON.parse(
       Buffer.from(token.split('.')[1], 'base64').toString(),
-    );
-    const keycloakUserId = decoded.sub;
+    ) as Record<string, unknown>;
+    const keycloakUserId = decoded.sub as string;
 
     const result = await this.customerService.getProfile(
       keycloakUserId,

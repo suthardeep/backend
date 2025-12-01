@@ -5,17 +5,18 @@ import { CommonModule } from '../../../common/src/common.module';
 import configuration from '../../../common/src/config/configuration';
 import { databaseConfig } from '../../../common/src/database/database.config';
 
-// Import all service modules as internal modules (monolith mode)
-import { VendorModule } from '../../vendor-service/src/vendor.module';
-import { CustomerModule } from '../../customer-service/src/customer.module';
+// Import and register service modules for monolith pattern
 import { AuthModule } from '../../auth-service/src/auth.module';
+import { CustomerModule } from '../../customer-service/src/customer.module';
+import { VendorModule } from '../../vendor-service/src/vendor.module';
 import { AdminModule } from '../../admin-service/src/admin.module';
 import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
+import { CategoryModule } from '../../category-service/src/category.module';
 
 // Global providers
-import { APP_INTERCEPTOR, APP_FILTER } from '@nestjs/core';
-import { ResponseInterceptor } from '../../../common/src/interceptors/response.interceptor';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.filter';
+import { TransformInterceptor } from '../../../common/src/interceptors';
 
 @Module({
   imports: [
@@ -31,23 +32,21 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
 
     // Common module for shared services
     CommonModule,
-
-    // Import all service modules as internal modules (MONOLITH MODE)
-    VendorModule, // /vendor/* routes
-    CustomerModule, // /customer/* routes
-    AuthModule, // /auth/* routes
-    AdminModule, // /admin/* routes
-    WarehouseModule, // /warehouse/* routes
+    VendorModule,
+    CustomerModule,
+    AuthModule,
+    AdminModule,
+    WarehouseModule,
+    CategoryModule,
   ],
   providers: [
-    // Global interceptors and filters
-    {
-      provide: APP_INTERCEPTOR,
-      useClass: ResponseInterceptor,
-    },
     {
       provide: APP_FILTER,
       useClass: HttpExceptionFilter,
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TransformInterceptor,
     },
   ],
 })

@@ -1,19 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService as NestJwtService } from '@nestjs/jwt';
-
-export interface JwtPayload {
-  sub: string; // user id
-  email: string;
-  role: string;
-  type: 'admin' | 'warehouse' | 'vendor-staff';
-  warehouseId?: string; // for warehouse users
-  vendorId?: string; // for vendor staff
-}
-
-export interface TokenPair {
-  accessToken: string;
-  refreshToken: string;
-}
+import { JwtPayload,TokenPair } from '../types';
 
 @Injectable()
 export class CustomJwtService {
@@ -46,10 +33,7 @@ export class CustomJwtService {
   }
 
   refreshAccessToken(refreshToken: string, fullPayload: JwtPayload): string {
-    // Verify refresh token is valid
     this.verifyToken(refreshToken);
-
-    // Generate new access token with full payload
     return this.jwtService.sign(fullPayload, {
       expiresIn: '1h',
     });

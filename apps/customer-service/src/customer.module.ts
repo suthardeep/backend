@@ -13,20 +13,21 @@ import { CustomerService } from './services/customer.service';
 import { Customer } from './entities/customer.entity';
 import { AavakUser } from './entities/aavak-user.entity';
 
+// Import Common Module
+import { CommonModule } from '../../../common/src/common.module';
+
 // Import SSO Client Service from common module
 import { SsoClientService } from '../../../common/src/services/sso-client.service';
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
-    HttpModule, // For SSO client
+    HttpModule,
     TypeOrmModule.forFeature([Customer, AavakUser]),
+    CommonModule,
   ],
   controllers: [CustomerProfileController],
-  providers: [
-    CustomerService,
-    SsoClientService, // Add SSO client service
-  ],
+  providers: [CustomerService, SsoClientService],
   exports: [CustomerService],
 })
 export class CustomerModule {}

@@ -7,11 +7,8 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AdminUser, AdminRole } from '../entities/admin-user.entity';
-import {
-  CustomJwtService,
-  JwtPayload,
-  TokenPair,
-} from '../../../../common/src/auth/jwt.service';
+import { CustomJwtService } from '../../../../common/src/auth/jwt.service';
+import { JwtPayload, TokenPair } from '../../../../common/src/types';
 import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { RegisterAdminDto } from '../dto/register-admin.dto';
 import { AdminLoginDto } from '../dto/admin-login.dto';

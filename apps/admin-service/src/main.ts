@@ -23,4 +23,5 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`👑 Admin Service running on port ${port}`);
 }
-bootstrap();
+
+void bootstrap();

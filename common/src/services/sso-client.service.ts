@@ -134,7 +134,7 @@ export class SsoClientService {
   async verifyOtp(
     phone: string,
     otp: string,
-    deviceId: string,
+    deviceId?: string,
     fcmToken?: string,
     referralCode?: string,
   ): Promise<SsoTokenResponse> {

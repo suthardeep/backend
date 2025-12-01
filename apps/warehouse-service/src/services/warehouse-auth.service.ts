@@ -9,11 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { WarehouseUser } from '../entities/warehouse-user.entity';
 import { Warehouse } from '../entities/warehouse.entity';
-import {
-  CustomJwtService,
-  JwtPayload,
-  TokenPair,
-} from '../../../../common/src/auth/jwt.service';
+import { CustomJwtService } from '../../../../common/src/auth/jwt.service';
+import { JwtPayload, TokenPair } from '../../../../common/src/types';
 import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { CreateWarehouseUserDto } from '../dto/create-warehouse-user.dto';
 import { WarehouseLoginDto } from '../dto/warehouse-login.dto';
@@ -44,17 +41,19 @@ export class WarehouseAuthService {
       );
     }
 
-    // Verify warehouse exists
-    const warehouse = await this.warehouseRepository.findOne({
-      where: { id: createDto.warehouseId },
-    });
+    // Verify warehouse exists (only if warehouseId is provided)
+    if (createDto.warehouseId) {
+      const warehouse = await this.warehouseRepository.findOne({
+        where: { id: createDto.warehouseId },
+      });
 
-    if (!warehouse) {
-      throw new NotFoundException('Warehouse not found');
-    }
+      if (!warehouse) {
+        throw new NotFoundException('Warehouse not found');
+      }
 
-    if (!warehouse.isActive) {
-      throw new ForbiddenException('Warehouse is inactive');
+      if (!warehouse.isActive) {
+        throw new ForbiddenException('Warehouse is inactive');
+      }
     }
 
     // Validate password strength
@@ -72,7 +71,7 @@ export class WarehouseAuthService {
       passwordHash: passwordHash,
       fullName: createDto.fullName,
       role: createDto.role,
-      warehouseId: createDto.warehouseId,
+      warehouseId: createDto.warehouseId || undefined,
       createdByAdminId: adminId,
       isActive: true,
     });

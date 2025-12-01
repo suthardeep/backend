@@ -21,7 +21,8 @@ async function bootstrap() {
 
   const port = process.env.GATEWAY_PORT || 3000;
   await app.listen(port);
-  console.log(`🚪 API Gateway running on port ${port}`);
-  console.log(`📚 API Documentation: http://localhost:${port}/api/docs`);
+  console.log(`API Gateway running on port ${port}`);
+  console.log(`API Documentation: http://localhost:${port}/api/docs`);
 }
-bootstrap();
+
+void bootstrap();

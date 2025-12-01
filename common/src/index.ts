@@ -6,7 +6,6 @@ export * from './filters/http-exception.filter';
 export * from './guards/jwt-auth.guard';
 export * from './guards/sso-jwt-auth.guard';
 export * from './guards/vendor-staff.guard';
-export * from './interceptors/response.interceptor';
 export * from './services/sso-client.service';
 export * from './strategies/jwt.strategy';
 export * from './strategies/sso-jwt.strategy';

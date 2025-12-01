@@ -35,7 +35,7 @@ export class WarehouseUser {
   })
   role: WarehouseUserRole;
 
-  @Column()
+  @Column({ nullable: true })
   warehouseId: string;
 
   @ManyToOne(() => Warehouse, (warehouse) => warehouse.warehouseUsers)

@@ -296,6 +296,13 @@ export class VendorProfileService {
         isNewProfile: !hasVendorProfile,
         hasVendorProfile,
         onboarding: onboardingStatus,
+        // Include rejection tracking info
+        rejectionStep: vendorProfile?.rejectionStep || null,
+        rejectionReason: vendorProfile?.rejectionReason || null,
+        rejectionHistory: vendorProfile?.rejectionHistory || null,
+        lastRejectionAt: vendorProfile?.lastRejectionAt || null,
+        isCompleted: vendorProfile?.isCompleted || false,
+        onboardingStep: vendorProfile?.onboardingStep || 1,
         createdAt: vendorProfile?.createdAt || new Date(),
         updatedAt: vendorProfile?.updatedAt || new Date(),
       };

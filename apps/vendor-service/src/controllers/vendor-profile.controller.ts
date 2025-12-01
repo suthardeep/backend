@@ -12,6 +12,7 @@ import {
   HttpStatus,
   UseGuards,
   Request,
+  UseFilters,
 } from '@nestjs/common';
 import { Request as ExpressRequest } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -26,6 +27,7 @@ import {
   ApiBody,
 } from '@nestjs/swagger';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { VendorProfileService } from '../services/vendor-profile.service';
 import { DocumentService } from '../services/document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
@@ -41,6 +43,7 @@ import * as jwt from 'jsonwebtoken';
 
 @ApiTags('Vendor Profile')
 @Controller('vendor')
+@UseFilters(HttpExceptionFilter)
 export class VendorProfileController {
   constructor(
     private readonly vendorProfileService: VendorProfileService,
@@ -69,7 +72,7 @@ export class VendorProfileController {
   async getVendorProfile(
     @Request() req: ExpressRequest & { user: any },
     @Headers('authorization') authHeader: string,
-  ) {
+  ): Promise<any> {
     try {
       const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
 
@@ -109,7 +112,7 @@ export class VendorProfileController {
   async createVendorProfile(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateVendorProfileDto,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -166,7 +169,7 @@ export class VendorProfileController {
   async createBusinessDetails(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateBusinessDetailsDto,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -225,7 +228,7 @@ export class VendorProfileController {
   async createLegalInfo(
     @Headers('authorization') authHeader: string,
     @Body() dto: CreateLegalInfoDto,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -287,7 +290,7 @@ export class VendorProfileController {
     @Headers('authorization') authHeader: string,
     @Body() dto: UploadDocumentDto,
     @UploadedFile() file: Express.Multer.File,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -365,7 +368,9 @@ export class VendorProfileController {
     status: 401,
     description: 'Unauthorized - authorization header required',
   })
-  async getDocuments(@Headers('authorization') authHeader: string) {
+  async getDocuments(
+    @Headers('authorization') authHeader: string,
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -438,7 +443,7 @@ export class VendorProfileController {
   async deleteDocument(
     @Headers('authorization') authHeader: string,
     @Param('id') documentId: string,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -500,7 +505,7 @@ export class VendorProfileController {
   async submitForVerification(
     @Headers('authorization') authHeader: string,
     @Body() dto: SubmitVerificationDto,
-  ) {
+  ): Promise<any> {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }

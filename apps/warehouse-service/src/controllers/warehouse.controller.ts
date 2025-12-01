@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
   HttpStatus,
+  UseFilters,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,11 +22,13 @@ import { CreateWarehouseDto } from '../dto/create-warehouse.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 
 @ApiTags('Warehouse Management')
 @Controller('warehouse')
+@UseFilters(HttpExceptionFilter)
 export class WarehouseController {
   constructor(private readonly warehouseService: WarehouseService) {}
 
@@ -53,7 +56,7 @@ export class WarehouseController {
   async createWarehouse(
     @Body() createDto: CreateWarehouseDto,
     @Request() req: AuthenticatedRequest,
-  ) {
+  ): Promise<ApiResponseDto<unknown>> {
     const warehouse = await this.warehouseService.createWarehouse(
       createDto,
       req.user.sub,
@@ -82,7 +85,9 @@ export class WarehouseController {
     description: 'Warehouse not found',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getWarehouse(@Param('id') id: string) {
+  async getWarehouse(
+    @Param('id') id: string,
+  ): Promise<ApiResponseDto<unknown>> {
     const warehouse = await this.warehouseService.getWarehouse(id);
     return ResponseUtil.success(
       warehouse,
@@ -107,7 +112,7 @@ export class WarehouseController {
     description: 'Unauthorized - admin access required',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getAllWarehouses() {
+  async getAllWarehouses(): Promise<ApiResponseDto<unknown>> {
     const warehouses = await this.warehouseService.getAllWarehouses();
     return ResponseUtil.success(
       warehouses,

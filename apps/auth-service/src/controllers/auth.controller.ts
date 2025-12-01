@@ -6,9 +6,17 @@ import {
   Headers,
   BadRequestException,
   HttpStatus,
+  UseFilters,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+} from '@nestjs/swagger';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
+import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 import { AuthService } from '../services/auth.service';
 import { AuthProfileService } from '../services/auth-profile.service';
 import { SendOtpDto } from '../dto/send-otp.dto';
@@ -17,6 +25,7 @@ import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 
 @ApiTags('Authentication')
 @Controller('auth')
+@UseFilters(HttpExceptionFilter)
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
@@ -27,7 +36,16 @@ export class AuthController {
   @ApiOperation({
     summary: 'Send OTP to phone number for aavak-retail platform',
   })
-  async sendOtp(@Body() dto: SendOtpDto) {
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'OTP sent successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid phone number format',
+  })
+  async sendOtp(@Body() dto: SendOtpDto): Promise<ApiResponseDto<unknown>> {
+    console.log('🔍 [SEND OTP] Request started for phone:', dto.phone);
     const result = await this.authService.sendOtp(dto);
     return ResponseUtil.success(
       result,
@@ -38,7 +56,19 @@ export class AuthController {
 
   @Post('verify-otp')
   @ApiOperation({ summary: 'Verify OTP and get JWT tokens' })
-  async verifyOtp(@Body() dto: VerifyOtpDto) {
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'OTP verified successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid OTP',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'OTP expired',
+  })
+  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<ApiResponseDto<unknown>> {
     const result = await this.authService.verifyOtp(dto);
     return ResponseUtil.success(
       result,
@@ -49,10 +79,18 @@ export class AuthController {
 
   @Post('refresh-token')
   @ApiOperation({ summary: 'Refresh access token using refresh token' })
-  async refreshToken(@Body() dto: RefreshTokenDto) {
-    const result = await this.authService.refreshToken(
-      dto.refreshToken,
-    );
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Token refreshed successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Invalid refresh token',
+  })
+  async refreshToken(
+    @Body() dto: RefreshTokenDto,
+  ): Promise<ApiResponseDto<unknown>> {
+    const result = await this.authService.refreshToken(dto.refreshToken);
     return ResponseUtil.success(
       result,
       'Token refreshed successfully',
@@ -65,7 +103,25 @@ export class AuthController {
   @ApiOperation({
     summary: 'Get auth profile with Keycloak data only (JWT Protected)',
   })
-  async getAuthProfile(@Headers('authorization') authHeader: string) {
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Auth profile retrieved successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Missing authorization header',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Invalid token',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Profile not found',
+  })
+  async getAuthProfile(
+    @Headers('authorization') authHeader: string,
+  ): Promise<ApiResponseDto<unknown>> {
     console.log('🔍 [AUTH PROFILE] Request started');
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -75,11 +131,10 @@ export class AuthController {
     try {
       console.log('[AUTH PROFILE] Getting profile from aavak-sso directly');
 
-      // Directly call SSO service profile endpoint (it will validate the token)
-      const profile = await this.authService.getUserProfileFromSso(
-        '', // userId not needed since SSO will extract from token
+      const profile = (await this.authService.getUserProfileFromSso(
+        '',
         authHeader,
-      );
+      )) as Record<string, unknown>;
 
       if (!profile) {
         throw new BadRequestException('Profile not found in SSO');

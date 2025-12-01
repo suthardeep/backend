@@ -1,4 +1,11 @@
-import { IsEmail, IsString, MinLength, IsEnum, IsUUID } from 'class-validator';
+import {
+  IsEmail,
+  IsString,
+  MinLength,
+  IsEnum,
+  IsUUID,
+  IsOptional,
+} from 'class-validator';
 import { WarehouseUserRole } from '../entities/warehouse-user.entity';
 
 export class CreateWarehouseUserDto {
@@ -13,8 +20,9 @@ export class CreateWarehouseUserDto {
   @MinLength(2)
   fullName: string;
 
+  @IsOptional()
   @IsUUID()
-  warehouseId: string;
+  warehouseId?: string;
 
   @IsEnum(WarehouseUserRole)
   role: WarehouseUserRole;

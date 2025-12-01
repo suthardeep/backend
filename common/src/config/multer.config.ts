@@ -11,7 +11,6 @@ export const multerConfig = {
       file: Express.Multer.File,
       cb: (error: Error | null, filename: string) => void,
     ) => {
-      // Generate unique filename with timestamp and random string
       const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
       const extension = extname(file.originalname);
       const filename = `${file.fieldname}-${uniqueSuffix}${extension}`;
@@ -23,7 +22,6 @@ export const multerConfig = {
     file: Express.Multer.File,
     cb: (error: Error | null, acceptFile: boolean) => void,
   ) => {
-    // Validate file types
     const allowedMimeTypes = [
       'application/pdf',
       'image/jpeg',

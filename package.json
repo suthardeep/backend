@@ -20,6 +20,8 @@
     "build:admin": "nest build admin-service",
     "build:warehouse": "nest build warehouse-service",
     "build:gateway": "nest build api-gateway",
+    "build:category": "nest build category-service",
+    "start:dev:common": "nest start common --watch",
     "start:dev:vendor": "nest start vendor-service --watch",
     "start:dev:customer": "nest start customer-service --watch",
     "start:dev:auth": "nest start auth-service --watch",

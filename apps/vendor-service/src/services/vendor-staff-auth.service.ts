@@ -9,11 +9,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VendorStaff } from '../entities/vendor-staff.entity';
 import { Vendor } from '../entities/vendor.entity';
-import {
-  CustomJwtService,
-  JwtPayload,
-  TokenPair,
-} from '../../../../common/src/auth/jwt.service';
+import { CustomJwtService } from '../../../../common/src/auth/jwt.service';
+import { JwtPayload, TokenPair } from '../../../../common/src/types';
 import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';

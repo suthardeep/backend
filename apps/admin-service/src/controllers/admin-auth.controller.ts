@@ -6,6 +6,8 @@ import {
   UseGuards,
   Request,
   HttpStatus,
+  UseFilters,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,11 +23,12 @@ import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
-import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 
 @ApiTags('Admin Authentication')
 @Controller('admin/auth')
+@UseFilters(HttpExceptionFilter)
 export class AdminAuthController {
   constructor(private readonly adminAuthService: AdminAuthService) {}
 
@@ -38,7 +41,6 @@ export class AdminAuthController {
   @ApiResponse({
     status: 201,
     description: 'Admin registered successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -54,9 +56,17 @@ export class AdminAuthController {
       },
     },
   })
-  async register(@Body() registerDto: RegisterAdminDto) {
-    const tokens = await this.adminAuthService.register(registerDto);
-    return ResponseUtil.created(tokens, 'Admin registered successfully');
+  async register(
+    @Body() registerDto: RegisterAdminDto,
+  ): Promise<any> {
+    try {
+      const tokens = await this.adminAuthService.register(registerDto);
+      return ResponseUtil.created(tokens, 'Admin registered successfully');
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(errorMessage);
+    }
   }
 
   @Post('login')
@@ -68,7 +78,6 @@ export class AdminAuthController {
   @ApiResponse({
     status: 200,
     description: 'Admin login successful',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -81,13 +90,21 @@ export class AdminAuthController {
       },
     },
   })
-  async login(@Body() loginDto: AdminLoginDto) {
-    const tokens = await this.adminAuthService.login(loginDto);
-    return ResponseUtil.success(
-      tokens,
-      'Admin login successful',
-      HttpStatus.OK,
-    );
+  async login(
+    @Body() loginDto: AdminLoginDto,
+  ): Promise<any> {
+    try {
+      const tokens = await this.adminAuthService.login(loginDto);
+      return ResponseUtil.success(
+        tokens,
+        'Admin login successful',
+        HttpStatus.OK,
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(errorMessage);
+    }
   }
 
   @Post('refresh-token')
@@ -100,7 +117,6 @@ export class AdminAuthController {
   @ApiResponse({
     status: 200,
     description: 'Token refreshed successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -110,7 +126,7 @@ export class AdminAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ) {
+  ): Promise<any> {
     const { accessToken } = await this.adminAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -131,14 +147,15 @@ export class AdminAuthController {
   @ApiResponse({
     status: 200,
     description: 'Profile retrieved successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getProfile(@Request() req: AuthenticatedRequest) {
+  async getProfile(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<any> {
     const profile = await this.adminAuthService.getProfile(req.user.sub);
     return ResponseUtil.success(
       profile,
@@ -165,7 +182,7 @@ export class AdminAuthController {
     },
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  logout() {
+  logout(): any {
     // For JWT, logout is typically handled client-side by removing the token
     // Can implement token blacklisting here if needed
     return ResponseUtil.success(null, 'Admin logout successful', HttpStatus.OK);

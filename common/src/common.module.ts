@@ -5,6 +5,7 @@ import { PassportModule } from '@nestjs/passport';
 import { CustomJwtService } from './auth/jwt.service';
 import { SsoClientService } from './services/sso-client.service';
 import { SsoJwtStrategy } from './strategies/sso-jwt.strategy';
+import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Global()
 @Module({
@@ -19,7 +20,7 @@ import { SsoJwtStrategy } from './strategies/sso-jwt.strategy';
       }),
     }),
   ],
-  providers: [CustomJwtService, SsoClientService, SsoJwtStrategy],
-  exports: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtModule],
+  providers: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy],
+  exports: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtModule],
 })
 export class CommonModule {}

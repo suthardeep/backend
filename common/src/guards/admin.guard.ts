@@ -4,7 +4,7 @@ import {
   ExecutionContext,
   ForbiddenException,
 } from '@nestjs/common';
-import { JwtPayload } from '../auth/jwt.service';
+import { JwtPayload } from '../types';
 
 @Injectable()
 export class AdminGuard implements CanActivate {

@@ -1,62 +1,69 @@
 import { HttpStatus } from '@nestjs/common';
-import {
-  ApiResponseDto,
-  PaginatedApiResponseDto,
-  PaginationMetaDto,
-} from '../dto/api-response.dto';
+import { PaginationMetaDto } from '../dto/api-response.dto';
 
+/**
+ * ResponseUtil - Helper for creating controller responses
+ * Returns raw objects that will be wrapped by TransformInterceptor
+ * Following foodboss pattern
+ */
 export class ResponseUtil {
   /**
-   * Create a standardized success response
+   * Create a success response with data
+   * Returns raw object for interceptor to wrap
    */
-  static success<T>(
+  static success<T = any>(
     data: T,
     message?: string | string[],
-    statusCode: HttpStatus = HttpStatus.OK,
-  ): ApiResponseDto<T> {
-    return new ApiResponseDto(
-      statusCode,
-      data,
-      message || ResponseUtil.getDefaultSuccessMessage(statusCode),
-    );
+    statusCode?: HttpStatus,
+  ): any {
+    // Return simple object - interceptor will wrap it
+    return typeof data === 'object' && data !== null
+      ? { message: message || 'Operation completed successfully', ...data }
+      : { message: message || 'Operation completed successfully', result: data };
   }
 
   /**
-   * Create a standardized created response
+   * Create a created response
+   * Returns raw object for interceptor to wrap
    */
-  static created<T>(data: T, message?: string | string[]): ApiResponseDto<T> {
-    return new ApiResponseDto(
-      HttpStatus.CREATED,
-      data,
-      message || 'Resource created successfully',
-    );
+  static created<T = any>(
+    data: T,
+    message?: string | string[],
+  ): any {
+    return typeof data === 'object' && data !== null
+      ? { message: message || 'Resource created successfully', ...data }
+      : { message: message || 'Resource created successfully', result: data };
   }
 
   /**
-   * Create a standardized error response
+   * Create an error response (rarely used - exceptions are preferred)
+   * Returns raw object for interceptor to wrap
    */
   static error(
     message: string | string[],
-    statusCode: HttpStatus = HttpStatus.BAD_REQUEST,
-    data: any = null,
-  ): ApiResponseDto<any> {
-    return new ApiResponseDto(statusCode, data, message);
+    statusCode?: HttpStatus,
+    data: Record<string, unknown> | null = null,
+  ): Record<string, unknown> {
+    return {
+      message,
+      error: data,
+    };
   }
 
   /**
    * Create a paginated response
+   * Returns raw object with data and meta for interceptor to wrap
    */
   static paginated<T>(
     data: T[],
     meta: PaginationMetaDto,
     message?: string | string[],
-  ): PaginatedApiResponseDto<T> {
-    return new PaginatedApiResponseDto(
-      HttpStatus.OK,
+  ): Record<string, unknown> {
+    return {
+      message: message || 'Resources retrieved successfully',
       data,
       meta,
-      message || 'Resources retrieved successfully',
-    );
+    };
   }
 
   /**
@@ -82,18 +89,5 @@ export class ResponseUtil {
       hasNextPage: currentPage < totalPages,
       hasPrevPage: currentPage > 1,
     };
-  }
-
-  private static getDefaultSuccessMessage(statusCode: HttpStatus): string {
-    switch (statusCode) {
-      case HttpStatus.CREATED:
-        return 'Resource created successfully';
-      case HttpStatus.OK:
-        return 'Operation completed successfully';
-      case HttpStatus.NO_CONTENT:
-        return 'Resource deleted successfully';
-      default:
-        return 'Operation completed successfully';
-    }
   }
 }

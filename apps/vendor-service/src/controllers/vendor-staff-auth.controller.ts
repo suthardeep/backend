@@ -6,6 +6,8 @@ import {
   UseGuards,
   Request,
   HttpStatus,
+  UseFilters,
+  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -21,11 +23,12 @@ import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { VendorStaffGuard } from '../../../../common/src/guards/vendor-staff.guard';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
-import { ApiResponseDto } from '../../../../common/src/dto/api-response.dto';
 
 @ApiTags('Vendor Staff Authentication')
 @Controller('vendor/staff/auth')
+@UseFilters(HttpExceptionFilter)
 export class VendorStaffAuthController {
   constructor(
     private readonly vendorStaffAuthService: VendorStaffAuthService,
@@ -41,7 +44,6 @@ export class VendorStaffAuthController {
   @ApiResponse({
     status: 201,
     description: 'Vendor staff registered successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -55,13 +57,22 @@ export class VendorStaffAuthController {
   async register(
     @Body() createDto: CreateVendorStaffDto,
     @Request() req: AuthenticatedRequest,
-  ) {
-    const tokens = await this.vendorStaffAuthService.register(
-      createDto,
-      req.user.sub,
-    );
+  ): Promise<any> {
+    try {
+      const tokens = await this.vendorStaffAuthService.register(
+        createDto,
+        req.user.sub,
+      );
 
-    return ResponseUtil.created(tokens, 'Vendor staff registered successfully');
+      return ResponseUtil.created(
+        tokens,
+        'Vendor staff registered successfully',
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(errorMessage);
+    }
   }
 
   @Post('login')
@@ -73,19 +84,26 @@ export class VendorStaffAuthController {
   @ApiResponse({
     status: 200,
     description: 'Vendor staff login successful',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid credentials',
   })
-  async login(@Body() loginDto: VendorStaffLoginDto) {
-    const tokens = await this.vendorStaffAuthService.login(loginDto);
-    return ResponseUtil.success(
-      tokens,
-      'Vendor staff login successful',
-      HttpStatus.OK,
-    );
+  async login(
+    @Body() loginDto: VendorStaffLoginDto,
+  ): Promise<any> {
+    try {
+      const tokens = await this.vendorStaffAuthService.login(loginDto);
+      return ResponseUtil.success(
+        tokens,
+        'Vendor staff login successful',
+        HttpStatus.OK,
+      );
+    } catch (error: unknown) {
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      throw new BadRequestException(errorMessage);
+    }
   }
 
   @Post('refresh-token')
@@ -98,7 +116,6 @@ export class VendorStaffAuthController {
   @ApiResponse({
     status: 200,
     description: 'Vendor staff token refreshed successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -108,7 +125,7 @@ export class VendorStaffAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ) {
+  ): Promise<any> {
     const { accessToken } = await this.vendorStaffAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -129,14 +146,15 @@ export class VendorStaffAuthController {
   @ApiResponse({
     status: 200,
     description: 'Vendor staff profile retrieved successfully',
-    type: ApiResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  async getProfile(@Request() req: AuthenticatedRequest) {
+  async getProfile(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<any> {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
     return ResponseUtil.success(
       profile,
@@ -163,7 +181,7 @@ export class VendorStaffAuthController {
     },
   })
   @UseGuards(JwtAuthGuard, VendorStaffGuard)
-  logout() {
+  logout(): any {
     return ResponseUtil.success(
       null,
       'Vendor staff logout successful',

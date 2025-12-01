@@ -71,10 +71,17 @@ export class CustomerService {
       return {
         id: customer.id,
         aavakUserId: keycloakUserId,
-        phone: ssoUserData.phone,
+        phone: (ssoUserData as Record<string, unknown>)?.phone as
+          | string
+          | undefined,
         email: customer.email,
         fullName: customer.fullName,
-        platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
+        platforms:
+          (
+            (ssoUserData as Record<string, unknown>)?.platforms as
+              | Array<Record<string, unknown>>
+              | undefined
+          )?.map((p: Record<string, unknown>) => p.platform as string) || [],
         phoneVerified: true,
         emailVerified: false,
         isNewProfile: false,
@@ -115,19 +122,34 @@ export class CustomerService {
       const hasCustomerProfile = !!customerProfile;
 
       // Combine SSO data + customer profile data
+      const typedSsoData = ssoUserData as Record<string, unknown> | undefined;
       return {
         id: customerProfile?.id || null,
         aavakUserId: keycloakUserId,
-        phone: ssoUserData?.phone || null,
+        phone: (typedSsoData?.phone as string | undefined) || null,
         email: customerProfile?.email || null,
         fullName: customerProfile?.fullName || null,
-        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        platforms:
+          (
+            typedSsoData?.platforms as
+              | Array<Record<string, unknown>>
+              | undefined
+          )?.map((p: Record<string, unknown>) => p.platform as string) || [],
         phoneVerified: !!ssoUserData,
         emailVerified: false,
         isActive: true,
-        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        deviceId:
+          ((
+            typedSsoData?.devices as Array<Record<string, unknown>> | undefined
+          )?.[0]?.deviceId as string | undefined) || null,
+        fcmToken:
+          ((
+            typedSsoData?.devices as Array<Record<string, unknown>> | undefined
+          )?.[0]?.fcmToken as string | undefined) || null,
+        hashToken:
+          ((
+            typedSsoData?.devices as Array<Record<string, unknown>> | undefined
+          )?.[0]?.hashToken as string | undefined) || null,
         isNewProfile: !hasCustomerProfile,
         hasCustomerProfile,
         createdAt: customerProfile?.createdAt || new Date(),

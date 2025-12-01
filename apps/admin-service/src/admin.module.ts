@@ -16,7 +16,7 @@ import { AdminUser } from './entities/admin-user.entity';
   imports: [
     ConfigModule.forRoot(),
     TypeOrmModule.forFeature([AdminUser]),
-    CommonModule
+    CommonModule,
   ],
   controllers: [AdminAuthController],
   providers: [AdminAuthService],
