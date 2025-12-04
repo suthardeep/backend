@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { VendorModule } from './vendor.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { removeAuthorizationHeaders } from '../../../common/src/utils/swagger.utils';
 
 async function bootstrap() {
   const app = await NestFactory.create(VendorModule);
@@ -17,6 +18,7 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
+  removeAuthorizationHeaders(document);
   SwaggerModule.setup('api/vendor/docs', app, document);
 
   const port = process.env.VENDOR_PORT || 3002;

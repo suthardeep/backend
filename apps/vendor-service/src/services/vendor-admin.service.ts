@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Vendor } from '../entities/vendor.entity';
+import { VendorDetails } from '../entities/vendor-details.entity';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
 
 @Injectable()
@@ -13,6 +14,9 @@ export class VendorAdminService {
   constructor(
     @InjectRepository(Vendor)
     private vendorRepository: Repository<Vendor>,
+
+    @InjectRepository(VendorDetails)
+    private vendorDetailsRepository: Repository<VendorDetails>,
   ) {}
 
   async getVendors(filters?: {
@@ -24,16 +28,18 @@ export class VendorAdminService {
     take?: number;
   }) {
     try {
-      const query = this.vendorRepository.createQueryBuilder('vendor');
+      const query = this.vendorRepository
+        .createQueryBuilder('vendor')
+        .leftJoinAndSelect('vendor.details', 'details');
 
       if (filters?.verificationStatus) {
-        query.andWhere('vendor.verificationStatus = :status', {
+        query.andWhere('details.verificationStatus = :status', {
           status: filters.verificationStatus,
         });
       }
 
       if (filters?.onboardingStep) {
-        query.andWhere('vendor.onboardingStep = :step', {
+        query.andWhere('details.onboardingStep = :step', {
           step: filters.onboardingStep,
         });
       }
@@ -45,7 +51,7 @@ export class VendorAdminService {
       }
 
       if (filters?.businessName) {
-        query.andWhere('vendor.businessName LIKE :businessName', {
+        query.andWhere('details.businessName LIKE :businessName', {
           businessName: `%${filters.businessName}%`,
         });
       }
@@ -77,7 +83,7 @@ export class VendorAdminService {
   async getVendorById(vendorId: string): Promise<Vendor> {
     const vendor = await this.vendorRepository.findOne({
       where: { id: vendorId },
-      relations: ['documents'],
+      relations: ['documents', 'details'],
     });
 
     if (!vendor) {
@@ -90,42 +96,48 @@ export class VendorAdminService {
   async approveVendor(vendorId: string): Promise<Vendor> {
     const vendor = await this.getVendorById(vendorId);
 
+    if (!vendor.details) {
+      throw new BadRequestException(
+        'Vendor details not found. Cannot approve.',
+      );
+    }
+
     // Validate vendor can be approved
-    if (vendor.verificationStatus === 'verified') {
+    if (vendor.details.verificationStatus === 'verified') {
       throw new BadRequestException('Vendor is already verified');
     }
 
-    if (vendor.verificationStatus === 'rejected') {
+    if (vendor.details.verificationStatus === 'rejected') {
       throw new BadRequestException(
         'Rejected vendor cannot be approved directly',
       );
     }
 
-    if (vendor.verificationStatus !== 'under_review') {
+    if (vendor.details.verificationStatus !== 'under_review') {
       throw new BadRequestException(
         'Only vendors under review can be approved',
       );
     }
 
     // Validate onboarding completion
-    if (vendor.onboardingStep < 5) {
+    if (vendor.details.onboardingStep < 5) {
       throw new BadRequestException(
         'Vendor onboarding not complete. Cannot approve.',
       );
     }
 
     // Update vendor status
-    vendor.verificationStatus = 'verified';
-    vendor.isCompleted = true;
+    vendor.details.verificationStatus = 'verified';
+    vendor.details.isCompleted = true;
 
     // Clear any previous rejection data
-    vendor.rejectionStep = undefined;
-    vendor.rejectionReason = undefined;
-    vendor.lastRejectionAt = undefined;
+    vendor.details.rejectionStep = undefined;
+    vendor.details.rejectionReason = undefined;
+    vendor.details.lastRejectionAt = undefined;
 
-    const approvedVendor = await this.vendorRepository.save(vendor);
+    await this.vendorDetailsRepository.save(vendor.details);
 
-    return approvedVendor;
+    return vendor;
   }
 
   async rejectVendor(
@@ -134,12 +146,16 @@ export class VendorAdminService {
   ): Promise<Vendor> {
     const vendor = await this.getVendorById(rejectDto.vendorId);
 
+    if (!vendor.details) {
+      throw new BadRequestException('Vendor details not found. Cannot reject.');
+    }
+
     // Validate vendor can be rejected
-    if (vendor.verificationStatus === 'verified') {
+    if (vendor.details.verificationStatus === 'verified') {
       throw new BadRequestException('Verified vendor cannot be rejected');
     }
 
-    if (vendor.verificationStatus !== 'under_review') {
+    if (vendor.details.verificationStatus !== 'under_review') {
       throw new BadRequestException(
         'Only vendors under review can be rejected',
       );
@@ -159,25 +175,25 @@ export class VendorAdminService {
     };
 
     // Initialize rejection history if not present
-    if (!vendor.rejectionHistory) {
-      vendor.rejectionHistory = [];
+    if (!vendor.details.rejectionHistory) {
+      vendor.details.rejectionHistory = [];
     }
 
     // Add to rejection history
-    vendor.rejectionHistory.push(rejectionReason);
+    vendor.details.rejectionHistory.push(rejectionReason);
 
     // Update vendor status
-    vendor.verificationStatus = 'rejected';
-    vendor.rejectionStep = rejectDto.rejectionStep;
-    vendor.rejectionReason = rejectionReason;
-    vendor.lastRejectionAt = new Date();
+    vendor.details.verificationStatus = 'rejected';
+    vendor.details.rejectionStep = rejectDto.rejectionStep;
+    vendor.details.rejectionReason = rejectionReason;
+    vendor.details.lastRejectionAt = new Date();
 
     // Revert onboarding step to the rejected step so vendor knows where to fix
-    vendor.onboardingStep = rejectDto.rejectionStep;
+    vendor.details.onboardingStep = rejectDto.rejectionStep;
 
-    const rejectedVendor = await this.vendorRepository.save(vendor);
+    await this.vendorDetailsRepository.save(vendor.details);
 
-    return rejectedVendor;
+    return vendor;
   }
 
   async resubmitAfterRejection(
@@ -185,30 +201,42 @@ export class VendorAdminService {
   ): Promise<{ message: string }> {
     const vendor = await this.vendorRepository.findOne({
       where: { keycloakUserId },
+      relations: ['details'],
     });
 
     if (!vendor) {
       throw new NotFoundException('Vendor not found');
     }
 
-    if (vendor.verificationStatus !== 'rejected') {
+    if (!vendor.details) {
+      throw new BadRequestException(
+        'Vendor details not found. Please contact support.',
+      );
+    }
+
+    if (vendor.details.verificationStatus !== 'rejected') {
       throw new BadRequestException('Vendor is not in rejected state');
     }
 
     // Update status back to pending for resubmission
-    vendor.verificationStatus = 'pending';
-    vendor.submittedForVerificationAt = undefined;
+    vendor.details.verificationStatus = 'pending';
+    vendor.details.submittedForVerificationAt = undefined;
 
     // Mark the rejection as resolved in history
-    if (vendor.rejectionHistory && vendor.rejectionHistory.length > 0) {
+    if (
+      vendor.details.rejectionHistory &&
+      vendor.details.rejectionHistory.length > 0
+    ) {
       const lastRejection =
-        vendor.rejectionHistory[vendor.rejectionHistory.length - 1];
+        vendor.details.rejectionHistory[
+          vendor.details.rejectionHistory.length - 1
+        ];
       if (lastRejection) {
         lastRejection.resolvedAt = new Date();
       }
     }
 
-    await this.vendorRepository.save(vendor);
+    await this.vendorDetailsRepository.save(vendor.details);
 
     return {
       message:
@@ -217,9 +245,13 @@ export class VendorAdminService {
   }
 
   async getVendorsByStatus(verificationStatus: string): Promise<Vendor[]> {
-    return this.vendorRepository.find({
-      where: { verificationStatus },
-      order: { submittedForVerificationAt: 'DESC' },
-    });
+    return this.vendorRepository
+      .createQueryBuilder('vendor')
+      .leftJoinAndSelect('vendor.details', 'details')
+      .where('details.verificationStatus = :verificationStatus', {
+        verificationStatus,
+      })
+      .orderBy('details.submittedForVerificationAt', 'DESC')
+      .getMany();
   }
 }

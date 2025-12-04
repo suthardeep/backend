@@ -7,6 +7,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Vendor } from './vendor.entity';
+import { VendorDetails } from './vendor-details.entity';
 
 export enum DocumentType {
   GST_CERTIFICATE = 'gst_certificate',
@@ -25,9 +26,18 @@ export class VendorDocument {
   @Column()
   vendorId: string;
 
+  @Column()
+  vendorDetailsId: string;
+
   @ManyToOne(() => Vendor, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'vendorId' })
   vendor: Vendor;
+
+  @ManyToOne(() => VendorDetails, (details) => details.documents, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'vendorDetailsId' })
+  vendorDetails: VendorDetails;
 
   @Column({
     type: 'enum',

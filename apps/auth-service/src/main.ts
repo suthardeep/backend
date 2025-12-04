@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AuthModule } from './auth.module';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { removeAuthorizationHeaders } from '../../../common/src/utils/swagger.utils';
 
 async function bootstrap() {
   const app = await NestFactory.create(AuthModule);
@@ -17,6 +18,8 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
+  // Remove auto-generated 'authorization' header parameters so Swagger uses the global Bearer authorize lock
+  removeAuthorizationHeaders(document);
   SwaggerModule.setup('api/auth/docs', app, document);
 
   const port = process.env.AUTH_PORT || 3005;

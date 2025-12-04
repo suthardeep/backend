@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { HttpModule } from '@nestjs/axios';
 import { CommonModule } from '../../../common/src/common.module';
+import { MediaModule } from '../../../apps/media/src/media.module';
 
 // Controllers
 import { VendorProfileController } from './controllers/vendor-profile.controller';
@@ -18,6 +19,7 @@ import { VendorAdminService } from './services/vendor-admin.service';
 
 // Entities
 import { Vendor } from './entities/vendor.entity';
+import { VendorDetails } from './entities/vendor-details.entity';
 import { VendorStaff } from './entities/vendor-staff.entity';
 import { VendorDocument } from './entities/vendor-document.entity';
 
@@ -25,8 +27,14 @@ import { VendorDocument } from './entities/vendor-document.entity';
   imports: [
     ConfigModule.forRoot(),
     HttpModule, // For SSO client
-    TypeOrmModule.forFeature([Vendor, VendorStaff, VendorDocument]),
+    TypeOrmModule.forFeature([
+      Vendor,
+      VendorDetails,
+      VendorStaff,
+      VendorDocument,
+    ]),
     CommonModule, // Provides CustomJwtService and SsoClientService
+    MediaModule, // Provides MediaService for document validation
   ],
   controllers: [
     VendorProfileController,
