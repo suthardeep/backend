@@ -108,11 +108,19 @@ export class SsoClientService {
     deviceId?: string,
   ): Promise<{ message: string; expiresIn: number }> {
     try {
-      const response = await axios.post(`${this.ssoBaseUrl}/auth/otp/send`, {
+      const payload: Record<string, unknown> = {
         phone,
         platform: this.currentPlatform,
-        deviceId,
-      });
+      };
+
+      if (deviceId !== undefined && deviceId !== null) {
+        payload.deviceId = String(deviceId);
+      }
+
+      const response = await axios.post(
+        `${this.ssoBaseUrl}/auth/otp/send`,
+        payload,
+      );
 
       const ssoResponse = response.data as SsoApiResponse<SsoSendOtpData>;
       this.logger.log(`OTP sent to ${phone} via SSO service`);
@@ -139,14 +147,28 @@ export class SsoClientService {
     referralCode?: string,
   ): Promise<SsoTokenResponse> {
     try {
-      const response = await axios.post(`${this.ssoBaseUrl}/auth/otp/verify`, {
+      const payload: Record<string, unknown> = {
         phone,
         otp,
         platform: this.currentPlatform,
-        deviceId,
-        fcmToken,
-        referralCode,
-      });
+      };
+
+      if (deviceId !== undefined && deviceId !== null) {
+        payload.deviceId = String(deviceId);
+      }
+
+      if (fcmToken !== undefined && fcmToken !== null) {
+        payload.fcmToken = String(fcmToken);
+      }
+
+      if (referralCode !== undefined && referralCode !== null) {
+        payload.referralCode = String(referralCode);
+      }
+
+      const response = await axios.post(
+        `${this.ssoBaseUrl}/auth/otp/verify`,
+        payload,
+      );
 
       const ssoResponse = response.data as SsoApiResponse<SsoAuthTokensData>;
       this.logger.log(`OTP verified for ${phone} via SSO service`);
@@ -171,11 +193,16 @@ export class SsoClientService {
     fcmToken?: string,
   ): Promise<SsoTokenResponse> {
     try {
-      const response = await axios.post(`${this.ssoBaseUrl}/auth/refresh`, {
+      const payload: Record<string, unknown> = {
         refreshToken,
-        deviceId,
-        fcmToken,
-      });
+        deviceId: String(deviceId),
+      };
+
+      if (fcmToken !== undefined && fcmToken !== null) {
+        payload.fcmToken = String(fcmToken);
+      }
+
+      const response = await axios.post(`${this.ssoBaseUrl}/auth/refresh`, payload);
 
       const ssoResponse = response.data as SsoApiResponse<SsoRefreshTokenData>;
       this.logger.log(`Token refreshed via SSO service`);
@@ -200,15 +227,17 @@ export class SsoClientService {
     deviceId?: string,
   ): Promise<SsoTokenResponse> {
     try {
-      const response = await axios.post(
-        `${this.ssoBaseUrl}/auth/cross-app-login`,
-        {
-          sourceApp,
-          targetApp,
-          hashToken,
-          deviceId,
-        },
-      );
+      const payload: Record<string, unknown> = {
+        sourceApp,
+        targetApp,
+        hashToken,
+      };
+
+      if (deviceId !== undefined && deviceId !== null) {
+        payload.deviceId = String(deviceId);
+      }
+
+      const response = await axios.post(`${this.ssoBaseUrl}/auth/cross-app-login`, payload);
 
       const ssoResponse = response.data as SsoApiResponse<SsoAuthTokensData>;
       this.logger.log(
