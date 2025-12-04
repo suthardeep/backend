@@ -30,16 +30,21 @@ export class VendorStaffAuthService {
     createDto: CreateVendorStaffDto,
     vendorKeycloakUserId: string,
   ): Promise<TokenPair> {
-    // Find vendor by keycloak user ID
+    // Find vendor by keycloak user ID with details
     const vendor = await this.vendorRepository.findOne({
       where: { keycloakUserId: vendorKeycloakUserId },
+      relations: ['details'],
     });
 
     if (!vendor) {
       throw new NotFoundException('Vendor not found');
     }
 
-    if (!vendor.isActive) {
+    if (!vendor.details) {
+      throw new ForbiddenException('Vendor details not found');
+    }
+
+    if (!vendor.details.isActive) {
       throw new ForbiddenException('Vendor account is inactive');
     }
 
@@ -92,7 +97,7 @@ export class VendorStaffAuthService {
     // Find vendor staff by email
     const staff = await this.vendorStaffRepository.findOne({
       where: { email: loginDto.email },
-      relations: ['vendor'],
+      relations: ['vendor', 'vendor.details'],
     });
 
     if (!staff) {
@@ -106,8 +111,15 @@ export class VendorStaffAuthService {
       );
     }
 
+    // Check if vendor details exist
+    if (!staff.vendor.details) {
+      throw new UnauthorizedException(
+        'Vendor details not found. Please contact support.',
+      );
+    }
+
     // Check if vendor is active
-    if (!staff.vendor.isActive) {
+    if (!staff.vendor.details.isActive) {
       throw new UnauthorizedException(
         'Vendor is inactive. Please contact support.',
       );
@@ -141,7 +153,7 @@ export class VendorStaffAuthService {
     // Find vendor staff
     const staff = await this.vendorStaffRepository.findOne({
       where: { id: userId },
-      relations: ['vendor'],
+      relations: ['vendor', 'vendor.details'],
     });
 
     if (!staff) {
@@ -152,7 +164,11 @@ export class VendorStaffAuthService {
       throw new UnauthorizedException('Account is inactive');
     }
 
-    if (!staff.vendor.isActive) {
+    if (!staff.vendor.details) {
+      throw new UnauthorizedException('Vendor details not found');
+    }
+
+    if (!staff.vendor.details.isActive) {
       throw new UnauthorizedException('Vendor is inactive');
     }
 
@@ -177,7 +193,7 @@ export class VendorStaffAuthService {
   async getProfile(userId: string): Promise<VendorStaffProfileResponseDto> {
     const staff = await this.vendorStaffRepository.findOne({
       where: { id: userId },
-      relations: ['vendor'],
+      relations: ['vendor', 'vendor.details'],
     });
 
     if (!staff) {
@@ -192,7 +208,7 @@ export class VendorStaffAuthService {
       vendorId: staff.vendorId,
       vendor: {
         id: staff.vendor.id,
-        businessName: staff.vendor.businessName,
+        businessName: staff.vendor.details?.businessName,
         email: staff.vendor.email,
       },
       isActive: staff.isActive,

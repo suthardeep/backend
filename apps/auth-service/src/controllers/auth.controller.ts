@@ -14,6 +14,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
+  ApiBody,
 } from '@nestjs/swagger';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
@@ -33,6 +34,13 @@ export class AuthController {
   ) {}
 
   @Post('send-otp')
+  @ApiBody({
+    schema: {
+      example: {
+        phone: '+919999999999',
+      },
+    },
+  })
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Send OTP to phone number for aavak-retail platform',
@@ -51,6 +59,14 @@ export class AuthController {
   }
 
   @Post('verify-otp')
+  @ApiBody({
+    schema: {
+      example: {
+        phone: '+919876543210',
+        otp: '123456',
+      },
+    },
+  })
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Verify OTP and get JWT tokens' })
   @ApiResponse({

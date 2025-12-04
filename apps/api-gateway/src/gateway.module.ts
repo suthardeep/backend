@@ -12,6 +12,7 @@ import { VendorModule } from '../../vendor-service/src/vendor.module';
 import { AdminModule } from '../../admin-service/src/admin.module';
 import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
 import { CategoryModule } from '../../category-service/src/category.module';
+import { MediaModule } from '../../media/src/media.module';
 
 // Global providers
 import { APP_FILTER } from '@nestjs/core';
@@ -37,6 +38,7 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
     AdminModule,
     WarehouseModule,
     CategoryModule,
+    MediaModule,
   ],
   providers: [
     {

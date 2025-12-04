@@ -83,6 +83,7 @@ export class DocumentService {
       DocumentType.GST_CERTIFICATE,
       DocumentType.PAN_CARD,
       DocumentType.BUSINESS_LICENSE,
+      DocumentType.BANK_STATEMENT, // Cancelled cheque or bank proof
     ];
 
     const uploadedDocuments = await this.getDocumentsByVendorId(vendorId);

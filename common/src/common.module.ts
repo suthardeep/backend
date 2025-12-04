@@ -6,6 +6,10 @@ import { CustomJwtService } from './auth/jwt.service';
 import { SsoClientService } from './services/sso-client.service';
 import { SsoJwtStrategy } from './strategies/sso-jwt.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { SsoJwtAuthGuard } from './guards/sso-jwt-auth.guard';
+import { AdminGuard } from './guards/admin.guard';
+import { FlexibleAuthGuard } from './guards/flexible-auth.guard';
 
 @Global()
 @Module({
@@ -20,7 +24,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       }),
     }),
   ],
-  providers: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy],
-  exports: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtModule],
+  providers: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
+  exports: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtModule, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
 })
 export class CommonModule {}

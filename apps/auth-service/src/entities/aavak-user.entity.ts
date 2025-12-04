@@ -42,7 +42,7 @@ export class AavakUser {
   @Column({ nullable: true })
   fcmToken?: string;
 
-  @Column({ nullable: true })
+  @Column({ nullable: true, length: 512 })
   hashToken?: string;
 
   @CreateDateColumn()
