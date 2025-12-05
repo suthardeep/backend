@@ -1,7 +1,7 @@
 import { IsString, IsOptional, IsEnum } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
-export enum BrandOwnerType {
+export enum NatureOfBusiness {
   BRAND_OWNER = 'brandowner',
   MANUFACTURER = 'manufacturer',
   IMPORTER = 'importer',
@@ -12,21 +12,17 @@ export class CreateBrandDetailsDto {
   @IsString()
   brandName: string;
 
-  @ApiProperty({ example: 'Electronics' })
-  @IsString()
-  natureOfBusiness: string;
-
   @ApiProperty({
-    enum: BrandOwnerType,
-    example: BrandOwnerType.BRAND_OWNER,
-    description: 'Type of brand ownership',
+    enum: NatureOfBusiness,
+    example: NatureOfBusiness.BRAND_OWNER,
+    description: 'Nature of business',
   })
-  @IsEnum(BrandOwnerType)
-  brandOwnerType: BrandOwnerType;
+  @IsEnum(NatureOfBusiness)
+  natureOfBusiness: NatureOfBusiness;
 
-  @ApiProperty({ example: 'Electronics & Gadgets' })
-  @IsString()
-  selectedCategory: string;
+  @ApiProperty({ example: ['Electronics & Gadgets', 'Home & Kitchen'] })
+  @IsString({ each: true })
+  selectedCategories: string[];
 
   @ApiProperty({ required: false, example: 'https://mybrand.com' })
   @IsOptional()
@@ -40,10 +36,10 @@ export class CreateBrandDetailsDto {
 
   @ApiProperty({
     required: false,
-    example: 'uuid-string-here',
-    description: 'Brand document ID from media service (optional)',
+    example: ['uuid-string-here', 'uuid-string-here-2'],
+    description: 'Brand document IDs from media service (optional)',
   })
   @IsOptional()
-  @IsString()
-  brandDocumentId?: string;
+  @IsString({ each: true })
+  brandDocumentIds?: string[];
 }

@@ -52,11 +52,8 @@ export class VendorDetails {
   @Column({ nullable: true })
   natureOfBusiness?: string;
 
-  @Column({ nullable: true })
-  brandOwnerType?: string;
-
-  @Column({ nullable: true })
-  selectedCategory?: string;
+  @Column({ type: 'json', nullable: true })
+  selectedCategories?: string[];
 
   @Column({ nullable: true })
   website?: string;
@@ -76,7 +73,13 @@ export class VendorDetails {
 
   // Document References
   @Column({ nullable: true })
-  panCardDocumentId?: string;
+  panCardDocumentId?: string; // Business PAN card
+
+  @Column({ nullable: true })
+  authorizedPersonPanCardId?: string; // Authorized person PAN card
+
+  @Column({ nullable: true })
+  authorizedPersonAadharCardId?: string; // Authorized person Aadhar card
 
   @Column({ nullable: true })
   businessCertificateId?: string;
@@ -84,8 +87,8 @@ export class VendorDetails {
   @Column({ nullable: true })
   gstCertificateId?: string;
 
-  @Column({ nullable: true })
-  brandDocumentId?: string;
+  @Column({ type: 'json', nullable: true })
+  brandDocumentIds?: string[];
 
   @Column({ nullable: true })
   bankProofDocumentId?: string;
@@ -141,6 +144,16 @@ export class VendorDetails {
     city: string;
     state: string;
     pincode: string;
+  };
+
+  // Authorized Person Details
+  @Column({ type: 'json', nullable: true })
+  authorisedPersonDetails?: {
+    name: string;
+    mobileNumber: string;
+    email: string;
+    panCard: string;
+    aadharCard: string;
   };
 
   @OneToMany(() => VendorDocument, (document) => document.vendorDetails)

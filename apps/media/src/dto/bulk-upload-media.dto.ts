@@ -1,14 +1,16 @@
 // apps/media/src/dto/bulk-upload-media.dto.ts
 import {
   IsOptional,
-  IsString,
+  IsEnum,
   IsObject,
   IsArray,
   ValidateNested,
+  IsString,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { metadataTransform } from '../../../../common/src/utils/transform.utils';
+import { MediaGroup } from '../../../../common/src/enums/media-group.enum';
 
 export class PerFileMetadata {
   @ApiProperty({ description: 'Original filename to match metadata' })
@@ -23,20 +25,18 @@ export class PerFileMetadata {
 
 export class BulkUploadMediaDto {
   @ApiProperty({
-    required: false,
-    description: 'Logical group for all media files',
+    required: true,
+    enum: Object.values(MediaGroup),
+    description:
+      'Media group for all files. Validates against user permissions.',
+    example: MediaGroup.VENDOR_DOCUMENTS,
   })
-  @IsOptional()
-  @IsString()
-  group?: string;
+  @IsEnum(MediaGroup, {
+    message: `Group must be one of: ${Object.values(MediaGroup).join(', ')}`,
+  })
+  group: MediaGroup;
 
-  @ApiProperty({
-    required: false,
-    description: 'Linked entity ID (product/vendor) for all files',
-  })
-  @IsOptional()
-  @IsString()
-  associatedEntityId?: string;
+  // Note: associatedEntityId removed - will be set during form submission
 
   @ApiProperty({
     required: false,

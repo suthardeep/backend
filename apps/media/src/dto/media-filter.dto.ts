@@ -46,11 +46,46 @@ export class MediaFilterDto {
 
   @ApiProperty({
     required: false,
-    description: 'Filter by uploader user ID',
+    description:
+      'Filter by uploader entity ID (vendor ID, customer ID, or admin ID)',
   })
   @IsOptional()
   @IsString()
   uploadedBy?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: ['vendor', 'customer', 'admin'],
+    description: 'Filter by uploader type',
+  })
+  @IsOptional()
+  @IsEnum(['vendor', 'customer', 'admin'])
+  uploaderType?: 'vendor' | 'customer' | 'admin';
+
+  @ApiProperty({
+    required: false,
+    description: 'Filter by vendor ID (convenience filter for vendor uploads)',
+  })
+  @IsOptional()
+  @IsString()
+  vendorId?: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Filter by customer ID (convenience filter for customer uploads)',
+  })
+  @IsOptional()
+  @IsString()
+  customerId?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'Filter by SSO user ID (for audit/tracing purposes)',
+  })
+  @IsOptional()
+  @IsString()
+  ssoUserId?: string;
 
   @ApiProperty({
     required: false,

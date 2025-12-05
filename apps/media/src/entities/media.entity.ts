@@ -14,7 +14,9 @@ export { MediaType, MediaStatus };
 @Entity('media_files')
 @Index(['group', 'associatedEntityId'])
 @Index(['uploadedBy', 'createdAt'])
+@Index(['uploaderType', 'createdAt'])
 @Index(['status'])
+@Index(['ssoUserId'])
 export class MediaFile {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -48,7 +50,17 @@ export class MediaFile {
   associatedEntityId: string | null; // vendor ID, product ID
 
   @Column({ type: 'varchar', length: 36 })
-  uploadedBy: string; // user ID from SSO
+  uploadedBy: string; // Business entity ID (vendor.id, customer.id, admin.id)
+
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  ssoUserId: string | null; // SSO user reference for traceability
+
+  @Column({
+    type: 'enum',
+    enum: ['vendor', 'customer', 'admin'],
+    default: 'admin',
+  })
+  uploaderType: 'vendor' | 'customer' | 'admin'; // User type for easy filtering
 
   @Column({
     type: 'enum',

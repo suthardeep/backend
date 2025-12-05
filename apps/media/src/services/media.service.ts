@@ -23,6 +23,10 @@ import {
   hasIncludesMethod,
   hasJoinMethod,
 } from '../../../../common/src/utils/error.utils';
+import { UserContextService } from '../../../../common/src/services/user-context.service';
+import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
+import { UpdateMediaDto } from '../dto/update-media.dto';
+import { MediaGroup } from '../../../../common/src/enums/media-group.enum';
 
 @Injectable()
 export class MediaService {
@@ -30,12 +34,13 @@ export class MediaService {
     @InjectRepository(MediaFile)
     private readonly mediaRepo: Repository<MediaFile>,
     private readonly s3Service: S3Service,
+    private readonly userContextService: UserContextService,
   ) {}
 
   async uploadFile(
     file: Express.Multer.File,
     uploadDto: UploadMediaDto,
-    userId: string,
+    req: AuthenticatedRequest,
   ): Promise<MediaFile> {
     if (!file) {
       throw new BadRequestException('File is required');
@@ -43,13 +48,32 @@ export class MediaService {
 
     this.validateFile(file);
 
-    const group = uploadDto.group || 'general';
+    // Resolve user context from authentication
+    const userContext = await this.userContextService.resolveUserContext(req);
+
+    // Validate user permission for the specified group
+    this.userContextService.validateGroupPermission(
+      userContext,
+      uploadDto.group,
+    );
 
     // Additional validation for vendor documents
-    this.validateVendorDocument(group, file, uploadDto.metadata);
-    const key = this.s3Service.generateKey(group, file.originalname);
+    this.validateVendorDocument(uploadDto.group, file, uploadDto.metadata);
 
+    // Generate structured S3 key based on group and user context
+    const key = this.s3Service.generateStructuredKey(
+      uploadDto.group,
+      userContext.entityId,
+      file.originalname,
+    );
     const s3Url = await this.s3Service.uploadFile(file, key);
+
+    // Generate auto-metadata merged with user-provided metadata
+    const autoMetadata = this.userContextService.generateAutoMetadata(
+      userContext,
+      req,
+      uploadDto.metadata,
+    );
 
     const media = this.mediaRepo.create({
       originalName: file.originalname,
@@ -58,11 +82,13 @@ export class MediaService {
       mimeType: file.mimetype,
       fileSize: file.size,
       type: this.getMediaType(file.mimetype),
-      group,
-      associatedEntityId: uploadDto.associatedEntityId,
-      uploadedBy: userId,
+      group: uploadDto.group,
+      associatedEntityId: null, // Will be set during onboarding step submission
+      uploadedBy: userContext.uploadedBy,
+      ssoUserId: userContext.ssoUserId,
+      uploaderType: userContext.entityType,
       status: MediaStatus.ACTIVE,
-      metadata: uploadDto.metadata ? JSON.stringify(uploadDto.metadata) : null,
+      metadata: JSON.stringify(autoMetadata),
     });
 
     return this.mediaRepo.save(media);
@@ -71,7 +97,7 @@ export class MediaService {
   async uploadMultipleFiles(
     files: Express.Multer.File[],
     uploadDto: BulkUploadMediaDto,
-    userId: string,
+    req: AuthenticatedRequest,
   ): Promise<BulkUploadResponseDto> {
     if (!files || files.length === 0) {
       throw new BadRequestException('At least one file is required');
@@ -108,7 +134,6 @@ export class MediaService {
         // Create a temporary upload DTO for this file
         const fileUploadDto: UploadMediaDto = {
           group: uploadDto.group,
-          associatedEntityId: uploadDto.associatedEntityId,
           metadata:
             Object.keys(combinedMetadata).length > 0
               ? combinedMetadata
@@ -116,7 +141,7 @@ export class MediaService {
         };
 
         // Use existing uploadFile method for consistency
-        const media = await this.uploadFile(file, fileUploadDto, userId);
+        const media = await this.uploadFile(file, fileUploadDto, req);
 
         // Populate success result
         result.id = media.id;
@@ -183,6 +208,10 @@ export class MediaService {
       type,
       associatedEntityId,
       uploadedBy,
+      uploaderType,
+      vendorId,
+      customerId,
+      ssoUserId,
       status = MediaStatus.ACTIVE,
     } = filterDto;
 
@@ -206,6 +235,36 @@ export class MediaService {
 
     if (uploadedBy) {
       queryBuilder.andWhere('media.uploadedBy = :uploadedBy', { uploadedBy });
+    }
+
+    if (uploaderType) {
+      queryBuilder.andWhere('media.uploaderType = :uploaderType', {
+        uploaderType,
+      });
+    }
+
+    if (vendorId) {
+      queryBuilder.andWhere(
+        'media.uploaderType = :vendorType AND media.uploadedBy = :vendorId',
+        {
+          vendorType: 'vendor',
+          vendorId,
+        },
+      );
+    }
+
+    if (customerId) {
+      queryBuilder.andWhere(
+        'media.uploaderType = :customerType AND media.uploadedBy = :customerId',
+        {
+          customerType: 'customer',
+          customerId,
+        },
+      );
+    }
+
+    if (ssoUserId) {
+      queryBuilder.andWhere('media.ssoUserId = :ssoUserId', { ssoUserId });
     }
 
     const [data, total] = await queryBuilder
@@ -338,18 +397,21 @@ export class MediaService {
   }
 
   validateVendorDocument(
-    group: string,
+    group: MediaGroup,
     file: Express.Multer.File,
     metadata?: Record<string, unknown>,
   ): void {
+    // Updated validation for new group structure
     const allowedTypes: Record<string, string[]> = {
-      'vendor-business-docs': ['application/pdf', 'image/jpeg', 'image/png'],
-      'vendor-brand-docs': ['application/pdf', 'image/jpeg', 'image/png'],
-      'vendor-bank-docs': ['application/pdf', 'image/jpeg', 'image/png'],
-      'vendor-profile-docs': ['image/jpeg', 'image/png', 'image/webp'],
+      [MediaGroup.VENDOR_DOCUMENTS]: [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+      ],
     };
 
-    if (group && group.startsWith('vendor-') && allowedTypes[group]) {
+    if (allowedTypes[group]) {
       const allowedForGroup = allowedTypes[group];
       if (
         hasIncludesMethod(allowedForGroup) &&
@@ -396,6 +458,34 @@ export class MediaService {
   }
 
   private mapToResponseDto(media: MediaFile): MediaResponseDto {
+    // Filter metadata to only include document-related fields, exclude sensitive tracking data
+    let filteredMetadata: string | null = null;
+    if (media.metadata) {
+      try {
+        const parsedMetadata = JSON.parse(media.metadata);
+        // Only include document-related metadata, exclude sensitive tracking data
+        const allowedKeys = ['documentType', 'step', 'description', 'category'];
+        const filteredObj = Object.keys(parsedMetadata)
+          .filter((key) => allowedKeys.includes(key))
+          .reduce(
+            (obj, key) => {
+              obj[key] = parsedMetadata[key];
+              return obj;
+            },
+            {} as Record<string, any>,
+          );
+
+        // Convert back to JSON string if there are any allowed keys, otherwise null
+        filteredMetadata =
+          Object.keys(filteredObj).length > 0
+            ? JSON.stringify(filteredObj)
+            : null;
+      } catch {
+        // If metadata parsing fails, don't include it in response
+        filteredMetadata = null;
+      }
+    }
+
     return {
       id: media.id,
       originalName: media.originalName,
@@ -408,10 +498,60 @@ export class MediaService {
       associatedEntityId: media.associatedEntityId,
       uploadedBy: media.uploadedBy,
       status: media.status,
-      metadata: media.metadata,
+      metadata: filteredMetadata,
       createdAt: media.createdAt,
       updatedAt: media.updatedAt,
     };
+  }
+
+  async updateMedia(
+    id: string,
+    updateDto: UpdateMediaDto,
+  ): Promise<MediaResponseDto> {
+    const media = await this.mediaRepo.findOne({ where: { id } });
+
+    if (!media) {
+      throw new NotFoundException(`Media file with ID ${id} not found`);
+    }
+
+    // Update fields if provided
+    if (updateDto.associatedEntityId !== undefined) {
+      media.associatedEntityId = updateDto.associatedEntityId;
+    }
+
+    if (updateDto.group !== undefined) {
+      media.group = updateDto.group;
+    }
+
+    if (updateDto.metadata !== undefined) {
+      // Merge new metadata with existing metadata
+      const existingMetadata = media.metadata ? JSON.parse(media.metadata) : {};
+      const mergedMetadata = { ...existingMetadata, ...updateDto.metadata };
+      media.metadata = JSON.stringify(mergedMetadata);
+    }
+
+    const updatedMedia = await this.mediaRepo.save(media);
+    return this.mapToResponseDto(updatedMedia);
+  }
+
+  async bindMultipleMedia(
+    mediaIds: string[],
+    associatedEntityId: string,
+    group?: string,
+  ): Promise<string[]> {
+    const updateResult = await this.mediaRepo.update(
+      { id: In(mediaIds) },
+      {
+        associatedEntityId,
+        ...(group && { group }),
+      },
+    );
+
+    if (updateResult.affected === 0) {
+      throw new NotFoundException('No media files found with the provided IDs');
+    }
+
+    return mediaIds;
   }
 
   private getMediaType(mimeType: string): MediaType {

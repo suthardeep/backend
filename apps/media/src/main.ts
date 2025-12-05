@@ -9,8 +9,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api/v1/media');
   app.useGlobalPipes(
     new ValidationPipe({
-      transform: true, 
-      whitelist: true, 
+      transform: true,
+      whitelist: true,
       forbidNonWhitelisted: true,
     }),
   );

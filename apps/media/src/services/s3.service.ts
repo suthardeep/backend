@@ -10,6 +10,10 @@ import {
   getErrorMessage,
   getErrorStack,
 } from '../../../../common/src/utils/error.utils';
+import {
+  MediaGroup,
+  MediaGroupHelper,
+} from '../../../../common/src/enums/media-group.enum';
 
 @Injectable()
 export class S3Service {
@@ -104,5 +108,16 @@ export class S3Service {
     const sanitized = originalName.replace(/[^a-zA-Z0-9.-]/g, '_');
 
     return `${group}/${timestamp}_${randomId}_${sanitized}`;
+  }
+
+  /**
+   * Generate structured S3 key based on MediaGroup and user context
+   */
+  generateStructuredKey(
+    group: MediaGroup,
+    userEntityId: string,
+    originalName: string,
+  ): string {
+    return MediaGroupHelper.generateS3Path(group, userEntityId, originalName);
   }
 }

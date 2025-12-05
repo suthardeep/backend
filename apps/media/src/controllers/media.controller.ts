@@ -4,6 +4,7 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
   UseInterceptors,
   UploadedFile,
   UploadedFiles,
@@ -34,6 +35,7 @@ import {
   MediaUploadResponseDto,
 } from '../dto/media-response.dto';
 import { BulkUploadResponseDto } from '../dto/bulk-upload-response.dto';
+import { UpdateMediaDto } from '../dto/update-media.dto';
 // Import JwtAuthGuard to support both admin and vendor tokens
 import { FlexibleAuthGuard } from '../../../../common/src/guards/flexible-auth.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
@@ -48,19 +50,37 @@ export class MediaController {
   constructor(private readonly mediaService: MediaService) {}
 
   @Post('upload')
-  @ApiOperation({ summary: 'Upload a media file to S3' })
+  @ApiOperation({
+    summary: 'Upload media file with organized storage',
+    description:
+      'Upload files to organized S3 structure. Only requires file + group. Entity binding handled during form submission.',
+  })
   @ApiResponse({ type: MediaUploadResponseDto })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    description: 'Single file upload',
+    description: 'Simple file upload with group validation',
     schema: {
       type: 'object',
       properties: {
-        file: { type: 'string', format: 'binary' },
-        group: { type: 'string' },
-        associatedEntityId: { type: 'string' },
-        metadata: { type: 'object' },
+        file: {
+          type: 'string',
+          format: 'binary',
+          description: 'The file to upload (required)',
+        },
+        group: {
+          type: 'string',
+          enum: ['vendor-documents'],
+          description:
+            'Media group (required, validated against user permissions)',
+          example: 'vendor-documents',
+        },
+        metadata: {
+          type: 'object',
+          description: 'Optional: Document metadata',
+          example: { documentType: 'pan_card', step: 'personal_details' },
+        },
       },
+      required: ['file', 'group'],
     },
   })
   @UseInterceptors(
@@ -72,8 +92,7 @@ export class MediaController {
     @Body() body: UploadMediaDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<MediaUploadResponseDto> {
-    const userId = req.user?.sub || req.user?.id || '';
-    const media = await this.mediaService.uploadFile(file, body, userId);
+    const media = await this.mediaService.uploadFile(file, body, req);
 
     return {
       id: media.id,
@@ -112,8 +131,7 @@ export class MediaController {
     @Body() body: BulkUploadMediaDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<BulkUploadResponseDto> {
-    const userId = req.user?.sub || req.user?.id || '';
-    return this.mediaService.uploadMultipleFiles(files, body, userId);
+    return this.mediaService.uploadMultipleFiles(files, body, req);
   }
 
   @Get('list')
@@ -222,4 +240,55 @@ export class MediaController {
     };
   }
 
+  @Patch(':id')
+  @ApiOperation({
+    summary: 'Update media file entity association and metadata',
+    description:
+      'Allows binding media files to entities after upload, useful for temp uploads or updating associations',
+  })
+  @ApiResponse({ type: MediaResponseDto })
+  @UseInterceptors(TransformInterceptor)
+  async updateMedia(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateDto: UpdateMediaDto,
+  ): Promise<MediaResponseDto> {
+    return this.mediaService.updateMedia(id, updateDto);
+  }
+
+  @Post('bind-multiple')
+  @ApiOperation({
+    summary: 'Bind multiple media files to an entity',
+    description:
+      'Batch operation to associate multiple temp uploads with a specific entity',
+  })
+  @ApiResponse({
+    schema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string' },
+        updatedCount: { type: 'number' },
+        updatedIds: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  })
+  @UseInterceptors(TransformInterceptor)
+  async bindMultipleMedia(
+    @Body()
+    body: {
+      mediaIds: string[];
+      associatedEntityId: string;
+      group?: string;
+    },
+  ): Promise<{ message: string; updatedCount: number; updatedIds: string[] }> {
+    const result = await this.mediaService.bindMultipleMedia(
+      body.mediaIds,
+      body.associatedEntityId,
+      body.group,
+    );
+    return {
+      message: 'Media files bound successfully',
+      updatedCount: result.length,
+      updatedIds: result,
+    };
+  }
 }

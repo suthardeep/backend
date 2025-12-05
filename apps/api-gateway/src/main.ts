@@ -18,7 +18,7 @@ async function bootstrap() {
     .addBearerAuth()
     .build();
   const document = SwaggerModule.createDocument(app, config);
-  // Remove auto-generated 'authorization' header parameters so Swagger uses the global Bearer authorize lock
+
   removeAuthorizationHeaders(document);
   SwaggerModule.setup('api/docs', app, document);
 

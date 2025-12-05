@@ -22,6 +22,9 @@ export interface OnboardingStep {
   required: boolean;
   missingRequirements: string[];
   completedAt?: Date;
+  documents?: {
+    [key: string]: string | string[] | undefined;
+  };
 }
 
 @Injectable()
@@ -156,21 +159,24 @@ export class VendorProfileService {
         );
       }
 
-      // Validate optional brand document
-      if (brandData.brandDocumentId) {
-        await this.validateMediaDocuments(vendor.id, [
-          brandData.brandDocumentId,
-        ]);
+      // Validate optional brand documents
+      if (brandData.brandDocumentIds && brandData.brandDocumentIds.length > 0) {
+        // First bind the documents to vendor
+        await this.bindDocumentsToVendor(vendor.id, brandData.brandDocumentIds);
+        // Then validate
+        await this.validateMediaDocuments(
+          vendor.id,
+          brandData.brandDocumentIds,
+        );
       }
 
       // Update brand details (Step 3)
       vendor.details.brandName = brandData.brandName;
       vendor.details.natureOfBusiness = brandData.natureOfBusiness;
-      vendor.details.brandOwnerType = brandData.brandOwnerType;
-      vendor.details.selectedCategory = brandData.selectedCategory;
+      vendor.details.selectedCategories = brandData.selectedCategories;
       vendor.details.website = brandData.website;
       vendor.details.socialMedia = brandData.socialMedia;
-      vendor.details.brandDocumentId = brandData.brandDocumentId;
+      vendor.details.brandDocumentIds = brandData.brandDocumentIds;
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
         3,
@@ -204,8 +210,7 @@ export class VendorProfileService {
         panNumber: vendor.details.panNumber,
         brandName: vendor.details.brandName,
         natureOfBusiness: vendor.details.natureOfBusiness,
-        brandOwnerType: vendor.details.brandOwnerType,
-        selectedCategory: vendor.details.selectedCategory,
+        selectedCategories: vendor.details.selectedCategories,
         website: vendor.details.website,
         socialMedia: vendor.details.socialMedia,
         businessAddress: vendor.details.businessAddress,
@@ -254,6 +259,11 @@ export class VendorProfileService {
       }
 
       // Validate required bank proof document
+      // First bind the document to vendor
+      await this.bindDocumentsToVendor(vendor.id, [
+        bankData.bankProofDocumentId,
+      ]);
+      // Then validate
       await this.validateMediaDocuments(vendor.id, [
         bankData.bankProofDocumentId,
       ]);
@@ -296,8 +306,7 @@ export class VendorProfileService {
         panNumber: vendor.details.panNumber,
         brandName: vendor.details.brandName,
         natureOfBusiness: vendor.details.natureOfBusiness,
-        brandOwnerType: vendor.details.brandOwnerType,
-        selectedCategory: vendor.details.selectedCategory,
+        selectedCategories: vendor.details.selectedCategories,
         website: vendor.details.website,
         socialMedia: vendor.details.socialMedia,
         accountNumber: vendor.details.accountNumber,
@@ -349,20 +358,34 @@ export class VendorProfileService {
       }
 
       // Update business details (Step 2)
-      vendor.details.businessName = businessData.businessName;
-      vendor.details.businessAddress = businessData.businessAddress;
+      vendor.details.businessName = businessData.businessDetails.name;
+      vendor.details.businessAddress = {
+        street: businessData.businessDetails.addressLine1,
+        addressLine2: businessData.businessDetails.addressLine2,
+        city: businessData.businessDetails.city,
+        state: businessData.businessDetails.state,
+        pincode: businessData.businessDetails.pinCode,
+      };
+      vendor.details.authorisedPersonDetails =
+        businessData.authorisedPersonDetails;
       vendor.details.selfDeclared = businessData.selfDeclared;
 
       // Validate required documents
       const documentIds = [
-        businessData.panCardDocumentId,
-        businessData.businessCertificateId,
+        businessData.businessDetails.panCard,
+        businessData.businessDetails.registrationCertificate,
+        businessData.authorisedPersonDetails.panCard,
+        businessData.authorisedPersonDetails.aadharCard,
       ];
 
       if (businessData.gstNumber && businessData.gstCertificateId) {
         documentIds.push(businessData.gstCertificateId);
       }
 
+      // First, bind the documents to the vendor
+      await this.bindDocumentsToVendor(vendor.id, documentIds);
+
+      // Then validate that the documents are properly bound
       await this.validateMediaDocuments(vendor.id, documentIds);
 
       // Handle GST conditional logic
@@ -378,8 +401,13 @@ export class VendorProfileService {
       }
 
       // Save document IDs
-      vendor.details.panCardDocumentId = businessData.panCardDocumentId;
-      vendor.details.businessCertificateId = businessData.businessCertificateId;
+      vendor.details.panCardDocumentId = businessData.businessDetails.panCard;
+      vendor.details.businessCertificateId =
+        businessData.businessDetails.registrationCertificate;
+      vendor.details.authorizedPersonPanCardId =
+        businessData.authorisedPersonDetails.panCard;
+      vendor.details.authorizedPersonAadharCardId =
+        businessData.authorisedPersonDetails.aadharCard;
 
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
@@ -595,6 +623,96 @@ export class VendorProfileService {
     }
   }
 
+  private async getDocumentUrlsForStep(
+    vendor: Vendor | null,
+    stepNumber: number,
+  ): Promise<Record<string, string | string[] | undefined>> {
+    if (!vendor?.details || vendor.details.verificationStatus === 'verified') {
+      return {};
+    }
+
+    const documents: Record<string, string | string[] | undefined> = {};
+
+    try {
+      switch (stepNumber) {
+        case 2: // Business Details step
+          // Business PAN card
+          if (vendor.details.panCardDocumentId) {
+            const businessPanMedia = await this.mediaService.getMediaById(
+              vendor.details.panCardDocumentId,
+            );
+            documents.businessPanCardUrl = businessPanMedia.s3Url;
+          }
+
+          // Business registration certificate
+          if (vendor.details.businessCertificateId) {
+            const certMedia = await this.mediaService.getMediaById(
+              vendor.details.businessCertificateId,
+            );
+            documents.businessCertificateUrl = certMedia.s3Url;
+          }
+
+          // Authorized person PAN card
+          if (vendor.details.authorizedPersonPanCardId) {
+            const authorizedPanMedia = await this.mediaService.getMediaById(
+              vendor.details.authorizedPersonPanCardId,
+            );
+            documents.authorizedPersonPanCardUrl = authorizedPanMedia.s3Url;
+          }
+
+          // Authorized person Aadhar card
+          if (vendor.details.authorizedPersonAadharCardId) {
+            const aadharMedia = await this.mediaService.getMediaById(
+              vendor.details.authorizedPersonAadharCardId,
+            );
+            documents.authorizedPersonAadharCardUrl = aadharMedia.s3Url;
+          }
+
+          // GST certificate (if applicable)
+          if (vendor.details.gstCertificateId) {
+            const gstMedia = await this.mediaService.getMediaById(
+              vendor.details.gstCertificateId,
+            );
+            documents.gstCertificateUrl = gstMedia.s3Url;
+          }
+          break;
+
+        case 3: // Brand Details step
+          if (
+            vendor.details.brandDocumentIds &&
+            vendor.details.brandDocumentIds.length > 0
+          ) {
+            const brandUrls: string[] = [];
+            for (const docId of vendor.details.brandDocumentIds) {
+              try {
+                const brandMedia = await this.mediaService.getMediaById(docId);
+                brandUrls.push(brandMedia.s3Url);
+              } catch (error) {
+                console.log(`Failed to get brand document ${docId}:`, error);
+              }
+            }
+            if (brandUrls.length > 0) {
+              documents.brandDocumentUrls = brandUrls;
+            }
+          }
+          break;
+
+        case 4: // Bank Details step
+          if (vendor.details.bankProofDocumentId) {
+            const bankMedia = await this.mediaService.getMediaById(
+              vendor.details.bankProofDocumentId,
+            );
+            documents.bankProofUrl = bankMedia.s3Url;
+          }
+          break;
+      }
+    } catch (error) {
+      console.log(`Failed to get document URLs for step ${stepNumber}:`, error);
+    }
+
+    return documents;
+  }
+
   private async calculateOnboardingStatus(vendor: Vendor | null): Promise<{
     isCompleted: boolean;
     currentStep: number;
@@ -624,7 +742,11 @@ export class VendorProfileService {
       step2Requirements.push('GST number or self-declaration');
     }
     if (!vendor?.details?.panCardDocumentId)
-      step2Requirements.push('PAN card document');
+      step2Requirements.push('Business PAN card document');
+    if (!vendor?.details?.authorizedPersonPanCardId)
+      step2Requirements.push('Authorized person PAN card document');
+    if (!vendor?.details?.authorizedPersonAadharCardId)
+      step2Requirements.push('Authorized person Aadhar card document');
     if (!vendor?.details?.businessCertificateId)
       step2Requirements.push('Business registration certificate');
     if (vendor?.details?.hasGST && !vendor?.details?.gstCertificateId)
@@ -635,9 +757,10 @@ export class VendorProfileService {
     if (!vendor?.details?.brandName) step3Requirements.push('Brand name');
     if (!vendor?.details?.natureOfBusiness)
       step3Requirements.push('Nature of business');
-    if (!vendor?.details?.brandOwnerType)
-      step3Requirements.push('Brand owner type');
-    if (!vendor?.details?.selectedCategory)
+    if (
+      !vendor?.details?.selectedCategories ||
+      vendor?.details?.selectedCategories.length === 0
+    )
       step3Requirements.push('Category selection');
 
     // Step 4: Bank Details
@@ -658,6 +781,11 @@ export class VendorProfileService {
       step5Requirements.push('Awaiting admin approval');
     if (vendor?.details?.verificationStatus === 'rejected')
       step5Requirements.push('Address rejection comments and resubmit');
+
+    // Get document URLs for each step (only for non-approved profiles)
+    const step2Documents = await this.getDocumentUrlsForStep(vendor, 2);
+    const step3Documents = await this.getDocumentUrlsForStep(vendor, 3);
+    const step4Documents = await this.getDocumentUrlsForStep(vendor, 4);
 
     const steps: OnboardingStep[] = [
       {
@@ -685,6 +813,8 @@ export class VendorProfileService {
           vendor?.details?.businessAddress &&
           (vendor?.details?.hasGST || vendor?.details?.selfDeclared) &&
           vendor?.details?.panCardDocumentId &&
+          vendor?.details?.authorizedPersonPanCardId &&
+          vendor?.details?.authorizedPersonAadharCardId &&
           vendor?.details?.businessCertificateId &&
           (!vendor?.details?.hasGST || vendor?.details?.gstCertificateId)
         ),
@@ -693,6 +823,8 @@ export class VendorProfileService {
         completedAt: vendor?.details?.businessName
           ? vendor?.updatedAt
           : undefined,
+        documents:
+          Object.keys(step2Documents).length > 0 ? step2Documents : undefined,
       },
       {
         step: 3,
@@ -701,12 +833,14 @@ export class VendorProfileService {
         completed: !!(
           vendor?.details?.brandName &&
           vendor?.details?.natureOfBusiness &&
-          vendor?.details?.brandOwnerType &&
-          vendor?.details?.selectedCategory
+          vendor?.details?.selectedCategories &&
+          vendor?.details?.selectedCategories.length > 0
         ),
         required: true,
         missingRequirements: step3Requirements,
         completedAt: vendor?.details?.brandName ? vendor?.updatedAt : undefined,
+        documents:
+          Object.keys(step3Documents).length > 0 ? step3Documents : undefined,
       },
       {
         step: 4,
@@ -723,6 +857,8 @@ export class VendorProfileService {
         completedAt: vendor?.details?.accountNumber
           ? vendor?.updatedAt
           : undefined,
+        documents:
+          Object.keys(step4Documents).length > 0 ? step4Documents : undefined,
       },
       {
         step: 5,
@@ -814,6 +950,27 @@ export class VendorProfileService {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  private async bindDocumentsToVendor(
+    vendorId: string,
+    documentIds: string[],
+  ): Promise<void> {
+    // Filter out empty/undefined IDs
+    const validIds = documentIds.filter((id) => id);
+
+    if (validIds.length === 0) {
+      return;
+    }
+
+    try {
+      // Use MediaService to bind documents to vendor
+      await this.mediaService.bindMultipleMedia(validIds, vendorId);
+    } catch (error) {
+      throw new BadRequestException(
+        `Failed to bind documents to vendor: ${error.message}`,
+      );
     }
   }
 }
