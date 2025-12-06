@@ -22,6 +22,7 @@ import { AuthService } from '../services/auth.service';
 import { AuthProfileService } from '../services/auth-profile.service';
 import { SendOtpDto } from '../dto/send-otp.dto';
 import { VerifyOtpDto } from '../dto/verify-otp.dto';
+import { CrossPlatformLoginDto } from '../dto/cross-platform-login.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 
 @ApiTags('Authentication')
@@ -149,5 +150,66 @@ export class AuthController {
       const message = error instanceof Error ? error.message : 'Unknown error';
       throw new BadRequestException('Failed to get auth profile: ' + message);
     }
+  }
+
+  @Post('cross-platform-login')
+  @ApiBody({
+    schema: {
+      example: {
+        hashToken: 'abc123def456ghi789jkl012mno345pqr678stu901vwx234yz567',
+        targetPlatform: 'aavak-invest',
+        deviceId: 'device-12345',
+      },
+    },
+  })
+  @UseInterceptors(TransformInterceptor)
+  @ApiOperation({
+    summary: 'Cross-platform login using hash token from source platform',
+    description: 'Allows users to login to a different platform using their hash token from the current platform. Source platform is automatically detected as the current platform (aavak-retail). Target platform defaults to aavak-invest if not specified.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Cross-platform login successful',
+    schema: {
+      example: {
+        access_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        refresh_token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        token_type: 'Bearer',
+        expires_in: 3600,
+        user: {
+          id: 'user-123',
+          phone: '+919876543210',
+          platforms: [
+            { platform: 'aavak-retail', role: 'user' },
+            { platform: 'aavak-invest', role: 'user' }
+          ],
+        },
+        message: 'Cross-platform login successful',
+      },
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid hash token or platform',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Hash token expired or invalid',
+  })
+  async crossPlatformLogin(@Body() dto: CrossPlatformLoginDto): Promise<unknown> {
+    console.log('🔍 [CROSS PLATFORM LOGIN] Request started for target platform:', dto.targetPlatform || 'aavak-invest');
+
+    // Set default target platform if not provided
+    const targetPlatform = dto.targetPlatform || 'aavak-invest';
+
+    // Source platform is always the current platform (aavak-retail)
+    const sourceApp = 'aavak-retail';
+
+    return await this.authService.crossPlatformLogin({
+      hashToken: dto.hashToken,
+      sourceApp,
+      targetApp: targetPlatform,
+      deviceId: dto.deviceId,
+    });
   }
 }
