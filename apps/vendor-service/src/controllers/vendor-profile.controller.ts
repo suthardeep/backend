@@ -28,6 +28,7 @@ import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
 import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { SubmitVerificationDto } from '../dto/submit-verification.dto';
+import { VendorOnboardingResponse } from '../dto/vendor-profile-response.dto';
 import { SsoJwtPayload } from '../../../../common/src/types/auth.types';
 import { SsoJwtAuthGuard } from '../../../../common/src/guards/sso-jwt-auth.guard';
 import * as jwt from 'jsonwebtoken';
@@ -52,6 +53,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Vendor profile retrieved successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,
@@ -79,6 +81,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 201,
     description: 'Vendor profile created successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,
@@ -125,6 +128,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Business details added successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,
@@ -166,11 +170,14 @@ export class VendorProfileController {
   @ApiBearerAuth()
   @ApiOperation({
     summary: 'Add brand details to vendor profile (Step 3) (JWT Protected)',
+    description:
+      'Add 1 or more brand details. Each brand needs name, nature of business, and categories.',
   })
   @ApiBody({ type: CreateBrandDetailsDto })
   @ApiResponse({
     status: 200,
     description: 'Brand details added successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,
@@ -217,6 +224,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Bank details added successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,
@@ -265,6 +273,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Vendor profile submitted for verification successfully',
+    type: VendorOnboardingResponse,
   })
   @ApiResponse({
     status: 400,

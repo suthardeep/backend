@@ -11,6 +11,14 @@ import {
 import { Vendor } from './vendor.entity';
 import { VendorDocument } from './vendor-document.entity';
 
+export enum NatureOfBusiness {
+  MANUFACTURER = 'manufacturer',
+  DISTRIBUTOR = 'distributor',
+  WHOLESALER = 'wholesaler',
+  RETAILER = 'retailer',
+  SERVICE_PROVIDER = 'service_provider',
+}
+
 @Entity('vendor_details')
 export class VendorDetails {
   @PrimaryGeneratedColumn('uuid')
@@ -45,21 +53,16 @@ export class VendorDetails {
   @Column({ default: false })
   selfDeclared: boolean;
 
-  // Brand Information
-  @Column({ nullable: true })
-  brandName?: string;
-
-  @Column({ nullable: true })
-  natureOfBusiness?: string;
-
+  // Brand Information (supports multiple brands)
   @Column({ type: 'json', nullable: true })
-  selectedCategories?: string[];
-
-  @Column({ nullable: true })
-  website?: string;
-
-  @Column({ nullable: true })
-  socialMedia?: string;
+  brands?: Array<{
+    brandName: string;
+    natureOfBusiness: string;
+    selectedCategories: string[];
+    website?: string;
+    socialMedia?: string;
+    brandDocumentIds?: string[];
+  }>;
 
   // Banking Details
   @Column({ nullable: true })
@@ -86,9 +89,6 @@ export class VendorDetails {
 
   @Column({ nullable: true })
   gstCertificateId?: string;
-
-  @Column({ type: 'json', nullable: true })
-  brandDocumentIds?: string[];
 
   @Column({ nullable: true })
   bankProofDocumentId?: string;

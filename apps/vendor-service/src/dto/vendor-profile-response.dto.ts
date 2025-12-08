@@ -14,6 +14,15 @@ export class RejectionHistoryItemDto {
   resolvedAt?: Date;
 }
 
+export class BrandDetailDto {
+  brandName: string;
+  natureOfBusiness: string;
+  selectedCategories: string[];
+  website?: string;
+  socialMedia?: string;
+  brandDocumentIds?: string[];
+}
+
 export class VendorProfileResponseDto {
   id: string;
   aavakUserId: string;
@@ -24,12 +33,16 @@ export class VendorProfileResponseDto {
   taxId?: string;
   gstNumber?: string;
   panNumber?: string;
+  brands?: BrandDetailDto[];
   businessAddress?: {
     street: string;
     city: string;
     state: string;
     pincode: string;
   };
+  accountNumber?: string;
+  ifscCode?: string;
+  accountHolderName?: string;
   verificationStatus: string;
   platforms?: string[];
   phoneVerified?: boolean;
@@ -66,6 +79,14 @@ export class VendorProfileResponseDto {
     }>;
   };
 
+  submittedForVerificationAt?: Date;
+  verificationNotes?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export class VendorOnboardingResponse {
+  statusCode: number;
+  message: string;
+  data: VendorProfileResponseDto;
 }

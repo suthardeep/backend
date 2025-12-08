@@ -1,6 +1,5 @@
 import {
   IsString,
-  IsObject,
   IsOptional,
   IsBoolean,
   ValidateNested,
