@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { GatewayModule } from './gateway.module';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Express } from 'express';
 
@@ -11,12 +12,17 @@ import { AdminModule } from '../../admin-service/src/admin.module';
 import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
 import { CategoryModule } from '../../category-service/src/category.module';
 import { MediaModule } from '../../media/src/media.module';
+import { getCorsConfig } from '../../../common/src/config/cors.config';
 
 async function bootstrap() {
   const app = await NestFactory.create(GatewayModule);
+  const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(new ValidationPipe());
+
+  // Enable CORS with configuration from env
+  app.enableCors(getCorsConfig(configService));
 
   // Swagger documentation
   const config = new DocumentBuilder()

@@ -2,7 +2,9 @@ export default () => ({
   app: {
     port: parseInt(process.env.PORT || '3000', 10),
     environment: process.env.NODE_ENV || 'development',
-    corsOrigin: process.env.CORS_ORIGIN || '*',
+    corsOrigins: process.env.CORS_ORIGINS
+      ? process.env.CORS_ORIGINS.split(',').map((origin) => origin.trim())
+      : ['*'],
   },
   database: {
     host: process.env.DB_HOST || 'localhost',

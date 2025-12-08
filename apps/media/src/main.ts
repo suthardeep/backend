@@ -1,10 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { MediaModule } from './media.module';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { getCorsConfig } from '../../../common/src/config/cors.config';
 
 async function bootstrap() {
   const app = await NestFactory.create(MediaModule);
+  const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1/media');
   app.useGlobalPipes(
@@ -15,8 +18,8 @@ async function bootstrap() {
     }),
   );
 
-  // Enable CORS for file uploads
-  app.enableCors();
+  // Enable CORS with configuration from env
+  app.enableCors(getCorsConfig(configService));
 
   // Swagger documentation
   const config = new DocumentBuilder()
