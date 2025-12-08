@@ -165,7 +165,8 @@ export class AuthController {
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Cross-platform login using hash token from source platform',
-    description: 'Allows users to login to a different platform using their hash token from the current platform. Source platform is automatically detected as the current platform (aavak-retail). Target platform defaults to aavak-invest if not specified.',
+    description:
+      'Allows users to login to a different platform using their hash token from the current platform. Source platform is automatically detected as the current platform (aavak-retail). Target platform defaults to aavak-invest if not specified.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -181,7 +182,7 @@ export class AuthController {
           phone: '+919876543210',
           platforms: [
             { platform: 'aavak-retail', role: 'user' },
-            { platform: 'aavak-invest', role: 'user' }
+            { platform: 'aavak-invest', role: 'user' },
           ],
         },
         message: 'Cross-platform login successful',
@@ -196,8 +197,13 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'Hash token expired or invalid',
   })
-  async crossPlatformLogin(@Body() dto: CrossPlatformLoginDto): Promise<unknown> {
-    console.log('🔍 [CROSS PLATFORM LOGIN] Request started for target platform:', dto.targetPlatform || 'aavak-invest');
+  async crossPlatformLogin(
+    @Body() dto: CrossPlatformLoginDto,
+  ): Promise<unknown> {
+    console.log(
+      '🔍 [CROSS PLATFORM LOGIN] Request started for target platform:',
+      dto.targetPlatform || 'aavak-invest',
+    );
 
     // Set default target platform if not provided
     const targetPlatform = dto.targetPlatform || 'aavak-invest';

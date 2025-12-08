@@ -1,14 +1,20 @@
 import { NestFactory } from '@nestjs/core';
 import { CustomerModule } from './customer.module';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { getCorsConfig } from '../../../common/src/config/cors.config';
 import { removeAuthorizationHeaders } from '../../../common/src/utils/swagger.utils';
 
 async function bootstrap() {
   const app = await NestFactory.create(CustomerModule);
+  const configService = app.get(ConfigService);
 
   app.setGlobalPrefix('api/v1/customer');
   app.useGlobalPipes(new ValidationPipe());
+
+  // Enable CORS with configuration from env
+  app.enableCors(getCorsConfig(configService));
 
   // Swagger documentation
   const config = new DocumentBuilder()
