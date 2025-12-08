@@ -3,7 +3,7 @@
   "sourceRoot": "apps/api-gateway/src",
   "compilerOptions": {
     "deleteOutDir": true,
-    "webpack": true,
+    "webpack": false,
     "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
   },
   "monorepo": true,
@@ -15,7 +15,8 @@
       "entryFile": "main",
       "sourceRoot": "apps/api-gateway/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json",
+        "webpack": false
       }
     },
     "vendor-service": {
@@ -24,7 +25,8 @@
       "entryFile": "main",
       "sourceRoot": "apps/vendor-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/vendor-service/tsconfig.app.json"
+        "tsConfigPath": "apps/vendor-service/tsconfig.app.json",
+        "webpack": false
       }
     },
     "customer-service": {
@@ -33,7 +35,8 @@
       "entryFile": "main",
       "sourceRoot": "apps/customer-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/customer-service/tsconfig.app.json"
+        "tsConfigPath": "apps/customer-service/tsconfig.app.json",
+        "webpack": false
       }
     },
     "auth-service": {
@@ -42,7 +45,8 @@
       "entryFile": "main",
       "sourceRoot": "apps/auth-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/auth-service/tsconfig.app.json"
+        "tsConfigPath": "apps/auth-service/tsconfig.app.json",
+        "webpack": false
       }
     },
     "admin-service": {
@@ -51,7 +55,8 @@
       "entryFile": "main",
       "sourceRoot": "apps/admin-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/admin-service/tsconfig.app.json"
+        "tsConfigPath": "apps/admin-service/tsconfig.app.json",
+        "webpack": false
       }
     },
     "warehouse-service": {
@@ -60,7 +65,28 @@
       "entryFile": "main",
       "sourceRoot": "apps/warehouse-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/warehouse-service/tsconfig.app.json"
+        "tsConfigPath": "apps/warehouse-service/tsconfig.app.json",
+        "webpack": false
+      }
+    },
+    "media": {
+      "type": "application",
+      "root": "apps/media",
+      "entryFile": "main",
+      "sourceRoot": "apps/media/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/media/tsconfig.app.json",
+        "webpack": false
+      }
+    },
+    "category-service": {
+      "type": "application",
+      "root": "apps/category-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/category-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/category-service/tsconfig.app.json",
+        "webpack": false
       }
     },
     "common": {
@@ -69,7 +95,8 @@
       "entryFile": "index",
       "sourceRoot": "common/src",
       "compilerOptions": {
-        "tsConfigPath": "common/tsconfig.lib.json"
+        "tsConfigPath": "common/tsconfig.lib.json",
+        "webpack": false
       }
     }
   }

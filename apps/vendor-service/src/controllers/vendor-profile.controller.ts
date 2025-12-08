@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Body,
-  Headers,
   BadRequestException,
   UseInterceptors,
   UseGuards,
@@ -45,7 +44,7 @@ export class VendorProfileController {
   @Get('profile')
   @UseInterceptors(TransformInterceptor)
   @UseGuards(SsoJwtAuthGuard)
-  @ApiBearerAuth()
+  @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Get vendor profile with completion status (JWT Protected)',
   })
@@ -63,9 +62,10 @@ export class VendorProfileController {
   })
   async getVendorProfile(
     @Request() req: ExpressRequest & { user: any },
-    @Headers('authorization') authHeader: string,
   ): Promise<unknown> {
     const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
 
     // Get vendor profile with completion status (SSO + Local vendor data combined)
     return this.vendorProfileService.getVendorProfile(userId, authHeader);
@@ -89,9 +89,11 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createVendorProfile(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: CreateVendorProfileDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -135,9 +137,11 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBusinessDetails(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: CreateBusinessDetailsDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -181,9 +185,11 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBrandDetails(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: CreateBrandDetailsDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -227,9 +233,11 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBankDetails(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: CreateBankDetailsDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -275,9 +283,11 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async submitForVerification(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: SubmitVerificationDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }

@@ -3,12 +3,13 @@ import {
   Post,
   Get,
   Body,
-  Headers,
+  Request,
   BadRequestException,
   HttpStatus,
   UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
+import { Request as ExpressRequest } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -23,7 +24,7 @@ import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
 @ApiTags('Customer Profile')
 @Controller('customer')
 @UseFilters(HttpExceptionFilter)
-@ApiBearerAuth()
+@ApiBearerAuth('bearerAuth')
 export class CustomerProfileController {
   constructor(private readonly customerService: CustomerService) {}
 
@@ -39,9 +40,11 @@ export class CustomerProfileController {
     description: 'Invalid input or profile already exists',
   })
   async createProfile(
-    @Headers('authorization') authHeader: string,
+    @Request() req: ExpressRequest,
     @Body() dto: CreateCustomerProfileDto,
   ): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }
@@ -74,9 +77,9 @@ export class CustomerProfileController {
     status: HttpStatus.NOT_FOUND,
     description: 'Profile not found',
   })
-  async getProfile(
-    @Headers('authorization') authHeader: string,
-  ): Promise<unknown> {
+  async getProfile(@Request() req: ExpressRequest): Promise<unknown> {
+    const authHeader =
+      (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       throw new BadRequestException('Authorization header required');
     }

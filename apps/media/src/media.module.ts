@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { HttpModule } from '@nestjs/axios';
 import { MediaFile } from './entities/media.entity';
+import { TestTable } from './entities/test.entity';
 import { MediaService } from './services/media.service';
 import { S3Service } from './services/s3.service';
 import { MediaController } from './controllers/media.controller';
@@ -19,7 +20,13 @@ import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.e
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    TypeOrmModule.forFeature([MediaFile, Vendor, Customer, AdminUser]),
+    TypeOrmModule.forFeature([
+      MediaFile,
+      Vendor,
+      Customer,
+      AdminUser,
+      TestTable,
+    ]),
     HttpModule.register({
       timeout: 10000,
       maxRedirects: 5,

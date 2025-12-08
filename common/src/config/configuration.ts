@@ -6,12 +6,13 @@ export default () => ({
   },
   database: {
     host: process.env.DB_HOST || 'localhost',
-    port: parseInt(process.env.DB_PORT || '3306', 10),
+    port: parseInt(process.env.DB_PORT || '3307', 10),
     username: process.env.DB_USERNAME || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_DATABASE || 'aavak_v2',
-    synchronize: process.env.NODE_ENV !== 'production',
+    synchronize: process.env.NODE_ENV === 'production',
     logging: process.env.NODE_ENV === 'development',
+    loadentities: process.env.DB_LOAD_ENTITIES === 'true' || true,
   },
   jwt: {
     secret: process.env.JWT_SECRET || 'aavak-secret-key',

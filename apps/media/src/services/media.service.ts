@@ -462,24 +462,34 @@ export class MediaService {
     let filteredMetadata: string | null = null;
     if (media.metadata) {
       try {
-        const parsedMetadata = JSON.parse(media.metadata);
+        const parsedMetadata: unknown = JSON.parse(media.metadata);
         // Only include document-related metadata, exclude sensitive tracking data
         const allowedKeys = ['documentType', 'step', 'description', 'category'];
-        const filteredObj = Object.keys(parsedMetadata)
-          .filter((key) => allowedKeys.includes(key))
-          .reduce(
-            (obj, key) => {
-              obj[key] = parsedMetadata[key];
-              return obj;
-            },
-            {} as Record<string, any>,
-          );
 
-        // Convert back to JSON string if there are any allowed keys, otherwise null
-        filteredMetadata =
-          Object.keys(filteredObj).length > 0
-            ? JSON.stringify(filteredObj)
-            : null;
+        if (
+          parsedMetadata &&
+          typeof parsedMetadata === 'object' &&
+          !Array.isArray(parsedMetadata)
+        ) {
+          const parsedObj = parsedMetadata as Record<string, unknown>;
+          const filteredObj = Object.keys(parsedObj)
+            .filter((key) => allowedKeys.includes(key))
+            .reduce(
+              (obj, key) => {
+                obj[key] = parsedObj[key];
+                return obj;
+              },
+              {} as Record<string, unknown>,
+            );
+
+          // Convert back to JSON string if there are any allowed keys, otherwise null
+          filteredMetadata =
+            Object.keys(filteredObj).length > 0
+              ? JSON.stringify(filteredObj)
+              : null;
+        } else {
+          filteredMetadata = null;
+        }
       } catch {
         // If metadata parsing fails, don't include it in response
         filteredMetadata = null;
@@ -524,9 +534,23 @@ export class MediaService {
     }
 
     if (updateDto.metadata !== undefined) {
-      // Merge new metadata with existing metadata
-      const existingMetadata = media.metadata ? JSON.parse(media.metadata) : {};
-      const mergedMetadata = { ...existingMetadata, ...updateDto.metadata };
+      // Merge new metadata with existing metadata (parse safely)
+      let existingMetadata: Record<string, unknown> = {};
+      if (media.metadata) {
+        try {
+          const parsed: unknown = JSON.parse(media.metadata);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            existingMetadata = parsed as Record<string, unknown>;
+          }
+        } catch {
+          existingMetadata = {};
+        }
+      }
+
+      const mergedMetadata = {
+        ...existingMetadata,
+        ...updateDto.metadata,
+      } as Record<string, unknown>;
       media.metadata = JSON.stringify(mergedMetadata);
     }
 

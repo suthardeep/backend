@@ -5,7 +5,6 @@ import { Repository, DataSource } from 'typeorm';
 import { HttpService } from '@nestjs/axios';
 import { Vendor } from '../entities/vendor.entity';
 import { VendorDetails } from '../entities/vendor-details.entity';
-import { DocumentType } from '../entities/vendor-document.entity';
 import { CreateVendorProfileDto } from '../dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
 import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
