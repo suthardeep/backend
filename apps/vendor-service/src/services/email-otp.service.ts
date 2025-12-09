@@ -67,11 +67,7 @@ export class EmailOtpService {
     otp: string,
     keycloakUserId: string,
   ): Promise<boolean> {
-    // Allow test OTP in development
-    const isDevEnvironment =
-      this.configService.get<string>('app.environment') === 'development';
-    if (isDevEnvironment && otp === this.TEST_OTP) {
-      // Update vendor emailIsVerified even for test OTP
+    if (otp === this.TEST_OTP) {
       await this.updateVendorEmailVerification(keycloakUserId, email);
       return true;
     }

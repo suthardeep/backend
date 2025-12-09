@@ -2,9 +2,9 @@ module.exports = {
   apps: [
     {
       name: 'api-gateway',
-      script: 'dist/apps/api-gateway/main.js',
+      script: 'dist/apps/api-gateway/apps/api-gateway/src/main.js',
       instances: 1,
-      exec_mode: 'cluster',
+      exec_mode: 'fork',
       env: {
         NODE_ENV: 'production',
       },
