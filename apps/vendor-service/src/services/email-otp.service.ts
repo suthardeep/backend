@@ -112,13 +112,13 @@ export class EmailOtpService {
       where: { keycloakUserId },
     });
 
-    if (!vendor) {
-      throw new NotFoundException('Vendor not found');
+    // If vendor profile exists, update email verification status
+    if (vendor) {
+      vendor.emailIsVerified = true;
+      vendor.email = email;
+      await this.vendorRepository.save(vendor);
     }
-
-    vendor.emailIsVerified = true;
-    vendor.email = email;
-    await this.vendorRepository.save(vendor);
+    // If vendor doesn't exist yet, do nothing (profile creation will check OTP table)
   }
 
   private generateOtp(): string {

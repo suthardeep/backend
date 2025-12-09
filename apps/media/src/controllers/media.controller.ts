@@ -6,6 +6,7 @@ import {
   Delete,
   UseInterceptors,
   UploadedFile,
+  UploadedFiles,
   Body,
   Request,
   UseGuards,
@@ -14,7 +15,7 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiConsumes,
@@ -25,11 +26,13 @@ import {
 } from '@nestjs/swagger';
 import { MediaService } from '../services/media.service';
 import { UploadMediaDto } from '../dto/upload-media.dto';
+import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
 import {
   MediaListResponseDto,
   MediaResponseDto,
   MediaUploadResponseDto,
+  BulkUploadResponseDto,
 } from '../dto/media-response.dto';
 import { FlexibleAuthGuard } from '../../../../common/src/guards/flexible-auth.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
@@ -53,7 +56,7 @@ export class MediaController {
   @ApiOperation({
     summary: 'Upload media file',
     description:
-      'Upload a single file to S3 organized by group/folder. Returns media metadata. User ID is auto-resolved from bearer token.',
+      'Upload a single file to S3 organized by group/folder. Media type is  . Returns media metadata. User ID is auto-resolved from bearer token.',
   })
   @ApiResponse({ type: MediaUploadResponseDto })
   @ApiConsumes('multipart/form-data')
@@ -70,7 +73,7 @@ export class MediaController {
         type: {
           type: 'string',
           enum: ['image', 'document', 'video'],
-          description: 'Media type (required)',
+          description: 'Media type (optional,  )',
           example: 'image',
         },
         uploader: {
@@ -86,16 +89,11 @@ export class MediaController {
         },
         size: {
           type: 'string',
-          description: 'File size in bytes (required)',
-          example: '1024',
-        },
-        userId: {
-          type: 'string',
-          description:
-            'Optional: User ID (auto-resolved from token if not provided)',
+          description: 'Maximum file size in bytes (optional)',
+          example: '5242880',
         },
       },
-      required: ['file', 'type', 'uploader', 'group', 'size'],
+      required: ['file', 'uploader', 'group'],
     },
   })
   @UseInterceptors(
@@ -118,6 +116,88 @@ export class MediaController {
 
     // Return all media columns
     return media;
+  }
+
+  @Post('bulk-upload')
+  @ApiOperation({
+    summary: 'Upload multiple media files',
+    description:
+      'Upload multiple files to S3 at once. All files are organized in the same group/folder. Media type is auto-detected from file MIME type. Returns array of upload results with success/failure details. User ID is auto-resolved from bearer token.',
+  })
+  @ApiResponse({ type: BulkUploadResponseDto })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    description: 'Multiple file upload with shared metadata',
+    schema: {
+      type: 'object',
+      properties: {
+        files: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary',
+          },
+          description: 'The files to upload (required, maximum 10 files)',
+        },
+        uploader: {
+          type: 'string',
+          enum: ['customer', 'vendor', 'admin', 'warehouse'],
+          description: 'Uploader type (required)',
+          example: 'vendor',
+        },
+        group: {
+          type: 'string',
+          description: 'Folder/group name for organization (required)',
+          example: 'vendor-documents',
+        },
+        size: {
+          type: 'string',
+          description: 'Maximum file size in bytes for all files (optional)',
+          example: '5242880',
+        },
+      },
+      required: ['files', 'uploader', 'group'],
+    },
+  })
+  @UseInterceptors(
+    FilesInterceptor('files', 10, { storage: memoryStorage }),
+    TransformInterceptor,
+  )
+  async bulkUpload(
+    @UploadedFiles() files: Express.Multer.File[],
+    @Body() body: BulkUploadMediaDto,
+    @Request() req: AuthenticatedRequest,
+  ): Promise<BulkUploadResponseDto> {
+    // Resolve user context from bearer token
+    const userContext = await this.userContextService.resolveUserContext(req);
+
+    const result = await this.mediaService.uploadMultipleFiles(
+      files,
+      body,
+      userContext.entityId,
+    );
+
+    // Format response
+    return {
+      succeeded: result.succeeded.map((media) => ({
+        id: media.id,
+        originalName: media.originalName,
+        fileName: media.fileName,
+        s3Url: media.s3Url,
+        mimeType: media.mimeType,
+        fileSize: media.fileSize,
+        type: media.type,
+        group: media.group,
+        uploadedBy: media.uploadedBy,
+        uploaderType: media.uploaderType,
+        createdAt: media.createdAt,
+        updatedAt: media.updatedAt,
+      })),
+      failed: result.failed,
+      total: files.length,
+      successCount: result.succeeded.length,
+      failureCount: result.failed.length,
+    };
   }
 
   @Get('list')

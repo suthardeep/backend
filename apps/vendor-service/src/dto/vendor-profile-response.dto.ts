@@ -58,7 +58,7 @@ export class VendorProfileResponseDto {
   // Document URLs (S3 - Primary)
   panCardDocumentUrl?: string;
   businessCertificateUrl?: string;
-  gstCertificateUrl?: string;
+  gstCertificate?: string;
   bankProofDocumentUrl?: string;
   authorizedPersonPanCardUrl?: string;
   authorizedPersonAadharCardUrl?: string;

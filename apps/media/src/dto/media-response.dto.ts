@@ -79,3 +79,39 @@ export class MediaUploadResponseDto {
   @ApiProperty({ description: 'MIME type' })
   mimeType: string;
 }
+
+export class BulkUploadResponseDto {
+  @ApiProperty({
+    description: 'Successfully uploaded media files',
+    type: [MediaResponseDto],
+  })
+  succeeded: MediaResponseDto[];
+
+  @ApiProperty({
+    description: 'Files that failed to upload',
+    type: 'array',
+    example: [
+      { file: 'image.jpg', error: 'File too large' },
+      { file: 'document.pdf', error: 'Unsupported file type' },
+    ],
+  })
+  failed: Array<{ file: string; error: string }>;
+
+  @ApiProperty({
+    description: 'Total number of files processed',
+    example: 10,
+  })
+  total: number;
+
+  @ApiProperty({
+    description: 'Number of successfully uploaded files',
+    example: 8,
+  })
+  successCount: number;
+
+  @ApiProperty({
+    description: 'Number of failed uploads',
+    example: 2,
+  })
+  failureCount: number;
+}

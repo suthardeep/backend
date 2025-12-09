@@ -9,6 +9,7 @@ import { Repository, In } from 'typeorm';
 import { MediaFile, MediaType } from '../entities/media.entity';
 import { S3Service } from './s3.service';
 import { UploadMediaDto } from '../dto/upload-media.dto';
+import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
 import {
   MediaListResponseDto,
@@ -36,20 +37,25 @@ export class MediaService {
       throw new BadRequestException('User ID is required');
     }
 
-    this.validateFile(file);
+    // Only validate file size if size is provided in uploadDto
+    this.validateFile(
+      file,
+      uploadDto.size ? parseInt(uploadDto.size) : undefined,
+    );
 
     // Generate S3 key
     const key = this.generateS3Key(uploadDto.group, file.originalname);
     const s3Url = await this.s3Service.uploadFile(file, key);
 
     // Create media record with resolved userId (UUID from user table)
+    // Type is either provided or auto-detected from MIME type
     const media = this.mediaRepo.create({
       originalName: file.originalname,
       fileName: key,
       s3Url,
       mimeType: file.mimetype,
       fileSize: file.size,
-      type: this.getMediaType(file.mimetype),
+      type: uploadDto.type || this.getMediaType(file.mimetype),
       group: uploadDto.group,
       uploadedBy: userId,
       uploaderType: uploadDto.uploader,
@@ -58,7 +64,67 @@ export class MediaService {
     return this.mediaRepo.save(media);
   }
 
-  private validateFile(file: Express.Multer.File) {
+  async uploadMultipleFiles(
+    files: Express.Multer.File[],
+    uploadDto: BulkUploadMediaDto,
+    userId: string,
+  ): Promise<{
+    succeeded: MediaFile[];
+    failed: Array<{ file: string; error: string }>;
+  }> {
+    if (!files || files.length === 0) {
+      throw new BadRequestException('No files provided');
+    }
+
+    if (!userId) {
+      throw new BadRequestException('User ID is required');
+    }
+
+    const maxSize = uploadDto.size ? parseInt(uploadDto.size) : undefined;
+    const succeeded: MediaFile[] = [];
+    const failed: Array<{ file: string; error: string }> = [];
+
+    // Upload files in parallel with individual error handling
+    const uploadPromises = files.map(async (file) => {
+      try {
+        // Validate individual file
+        this.validateFile(file, maxSize);
+
+        // Generate S3 key
+        const key = this.generateS3Key(uploadDto.group, file.originalname);
+        const s3Url = await this.s3Service.uploadFile(file, key);
+
+        // Create media record - type is auto-detected from MIME type
+        const media = this.mediaRepo.create({
+          originalName: file.originalname,
+          fileName: key,
+          s3Url,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          type: this.getMediaType(file.mimetype),
+          group: uploadDto.group,
+          uploadedBy: userId,
+          uploaderType: uploadDto.uploader,
+        });
+
+        const savedMedia = await this.mediaRepo.save(media);
+        succeeded.push(savedMedia);
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        failed.push({
+          file: file.originalname,
+          error: errorMessage,
+        });
+      }
+    });
+
+    await Promise.allSettled(uploadPromises);
+
+    return { succeeded, failed };
+  }
+
+  private validateFile(file: Express.Multer.File, maxSize?: number) {
     const allowed = [
       'image/jpeg',
       'image/png',
@@ -71,9 +137,12 @@ export class MediaService {
       throw new BadRequestException('Unsupported file type');
     }
 
-    const maxSize = 50 * 1024 * 1024; // 50 MB
-    if (file.size > maxSize) {
-      throw new BadRequestException('File too large');
+    // Only validate file size if maxSize is provided
+    if (maxSize !== undefined) {
+      const maxSizeBytes = maxSize > 0 ? maxSize : 50 * 1024 * 1024; // Default 50 MB if invalid size
+      if (file.size > maxSizeBytes) {
+        throw new BadRequestException('File too large');
+      }
     }
   }
 

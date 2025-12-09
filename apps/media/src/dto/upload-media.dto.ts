@@ -5,14 +5,14 @@ import { MediaType, UploaderType } from '../enums/media.enum';
 
 export class UploadMediaDto {
   @ApiProperty({
-    required: true,
+    required: false,
     enum: MediaType,
-    description: 'Media type (image, document, video)',
+    description: 'Media type (optional,  )',
     example: MediaType.IMAGE,
   })
   @IsEnum(MediaType)
-  @IsNotEmpty()
-  type: MediaType;
+  @IsOptional()
+  type?: MediaType;
 
   @ApiProperty({
     required: true,
@@ -34,13 +34,13 @@ export class UploadMediaDto {
   group: string;
 
   @ApiProperty({
-    required: true,
-    description: 'File size in bytes as string',
+    required: false,
+    description: 'File size in bytes as string (optional)',
     example: '1024',
   })
   @IsString()
-  @IsNotEmpty()
-  size: string;
+  @IsOptional()
+  size?: string;
 
   // Note: userId is auto-resolved from bearer token; file is handled by @UploadedFile() decorator
 }

@@ -12,6 +12,7 @@ import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { DocumentService } from './document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import { MediaService } from '../../../../apps/media/src/services/media.service';
+import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
 
 export interface OnboardingStep {
   step: number;
@@ -34,6 +35,9 @@ export class VendorProfileService {
 
     @InjectRepository(VendorDetails)
     private vendorDetailsRepository: Repository<VendorDetails>,
+
+    @InjectRepository(EmailOtpVerification)
+    private emailOtpRepository: Repository<EmailOtpVerification>,
 
     private documentService: DocumentService,
     private ssoClientService: SsoClientService,
@@ -72,6 +76,11 @@ export class VendorProfileService {
         throw new BadRequestException('Vendor profile already exists');
       }
 
+      // Check if email has been verified via OTP
+      const isEmailPreVerified = profileData.email
+        ? await this.checkEmailVerificationStatus(profileData.email)
+        : false;
+
       const vendor = await this.dataSource.transaction(async (manager) => {
         const newVendor = manager.create(Vendor, {
           keycloakUserId,
@@ -79,7 +88,7 @@ export class VendorProfileService {
           fullName: profileData.fullName,
           mobile: ssoUserData?.phone || null,
           mobileIsVerified: !!ssoUserData?.phone,
-          emailIsVerified: false,
+          emailIsVerified: isEmailPreVerified,
         });
         const savedVendor = await manager.save(newVendor);
 
@@ -395,8 +404,8 @@ export class VendorProfileService {
         businessData.authorisedPersonDetails.aadharCard,
       ];
 
-      if (businessData.gstNumber && businessData.gstCertificateUrl) {
-        documentUrls.push(businessData.gstCertificateUrl);
+      if (businessData.gstNumber && businessData.gstCertificate) {
+        documentUrls.push(businessData.gstCertificate);
       }
 
       // Validate S3 URLs are provided
@@ -412,11 +421,11 @@ export class VendorProfileService {
         vendor.details.gstNumber = businessData.gstNumber;
         vendor.details.hasGST = true;
         vendor.details.selfDeclared = false;
-        vendor.details.gstCertificateUrl = businessData.gstCertificateUrl;
+        vendor.details.gstCertificate = businessData.gstCertificate;
       } else if (businessData.selfDeclared) {
         vendor.details.hasGST = false;
         vendor.details.gstNumber = undefined;
-        vendor.details.gstCertificateUrl = undefined;
+        vendor.details.gstCertificate = undefined;
       }
 
       // Store S3 URLs directly + Media IDs (if provided)
@@ -729,7 +738,7 @@ export class VendorProfileService {
             const gstMedia = await this.mediaService.getMediaById(
               vendor.details.gstCertificateId,
             );
-            documents.gstCertificateUrl = gstMedia.s3Url;
+            documents.gstCertificate = gstMedia.s3Url;
           }
           break;
 
@@ -1041,5 +1050,27 @@ export class VendorProfileService {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * Check if an email has a verified OTP record that hasn't expired
+   * @param email - Email address to check
+   * @returns true if verified and not expired, false otherwise
+   */
+  private async checkEmailVerificationStatus(email: string): Promise<boolean> {
+    // Find the most recent verified OTP for this email
+    const verifiedOtp = await this.emailOtpRepository.findOne({
+      where: { email, verified: true },
+      order: { createdAt: 'DESC' },
+    });
+
+    if (!verifiedOtp) {
+      return false;
+    }
+
+    // Check if OTP is still within valid timeframe
+    const isStillValid = new Date() <= verifiedOtp.expiresAt;
+
+    return isStillValid;
   }
 }

@@ -182,7 +182,7 @@ export class CreateBusinessDetailsDto {
   })
   @IsOptional()
   @IsString()
-  gstCertificateUrl?: string;
+  gstCertificate?: string;
 
   @ApiProperty({
     required: false,

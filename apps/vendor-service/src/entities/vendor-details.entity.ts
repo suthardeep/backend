@@ -104,7 +104,7 @@ export class VendorDetails {
   gstCertificateId?: string; // Legacy
 
   @Column({ nullable: true })
-  gstCertificateUrl?: string; // S3 URL - primary
+  gstCertificate?: string; // S3 URL - primary
 
   @Column({ nullable: true })
   bankProofDocumentId?: string; // Legacy
