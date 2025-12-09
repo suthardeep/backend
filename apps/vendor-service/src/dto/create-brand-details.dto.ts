@@ -1,5 +1,13 @@
-import { IsString, IsOptional, IsEnum } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  ValidateNested,
+  IsArray,
+  ArrayMinSize,
+} from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 
 export enum NatureOfBusiness {
   BRAND_OWNER = 'brandowner',
@@ -7,7 +15,7 @@ export enum NatureOfBusiness {
   IMPORTER = 'importer',
 }
 
-export class CreateBrandDetailsDto {
+export class BrandDetailObject {
   @ApiProperty({ example: 'My Brand' })
   @IsString()
   brandName: string;
@@ -21,6 +29,7 @@ export class CreateBrandDetailsDto {
   natureOfBusiness: NatureOfBusiness;
 
   @ApiProperty({ example: ['Electronics & Gadgets', 'Home & Kitchen'] })
+  @IsArray()
   @IsString({ each: true })
   selectedCategories: string[];
 
@@ -36,10 +45,39 @@ export class CreateBrandDetailsDto {
 
   @ApiProperty({
     required: false,
-    example: ['uuid-string-here', 'uuid-string-here-2'],
-    description: 'Brand document IDs from media service (optional)',
+    example: [
+      'https://bucket.s3.amazonaws.com/vendor-documents/brand-doc1.pdf',
+      'https://bucket.s3.amazonaws.com/vendor-documents/brand-doc2.pdf',
+    ],
+    description: 'Brand document S3 URLs (optional)',
   })
   @IsOptional()
+  @IsArray()
   @IsString({ each: true })
-  brandDocumentIds?: string[];
+  brandDocumentUrls?: string[];
+}
+
+export class CreateBrandDetailsDto {
+  @ApiProperty({
+    type: [BrandDetailObject],
+    description: 'Array of brand details (minimum 1 brand required)',
+    example: [
+      {
+        brandName: 'My Brand',
+        natureOfBusiness: 'brandowner',
+        selectedCategories: ['Electronics & Gadgets'],
+        website: 'https://mybrand.com',
+        socialMedia: '@mybrand_official',
+        brandDocumentUrls: [
+          'https://bucket.s3.amazonaws.com/vendor-documents/doc1.pdf',
+          'https://bucket.s3.amazonaws.com/vendor-documents/doc2.pdf',
+        ],
+      },
+    ],
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => BrandDetailObject)
+  brands: BrandDetailObject[];
 }

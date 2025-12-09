@@ -14,6 +14,16 @@ export class RejectionHistoryItemDto {
   resolvedAt?: Date;
 }
 
+export class BrandDetailDto {
+  brandName: string;
+  natureOfBusiness: string;
+  selectedCategories: string[];
+  website?: string;
+  socialMedia?: string;
+  brandDocumentIds?: string[]; // Legacy: Media IDs for audit
+  brandDocumentUrls?: string[]; // S3 URLs (primary)
+}
+
 export class VendorProfileResponseDto {
   id: string;
   aavakUserId: string;
@@ -24,12 +34,16 @@ export class VendorProfileResponseDto {
   taxId?: string;
   gstNumber?: string;
   panNumber?: string;
+  brands?: BrandDetailDto[];
   businessAddress?: {
     street: string;
     city: string;
     state: string;
     pincode: string;
   };
+  accountNumber?: string;
+  ifscCode?: string;
+  accountHolderName?: string;
   verificationStatus: string;
   platforms?: string[];
   phoneVerified?: boolean;
@@ -40,6 +54,22 @@ export class VendorProfileResponseDto {
   hashToken?: string;
   isCompleted: boolean;
   onboardingStep: number;
+
+  // Document URLs (S3 - Primary)
+  panCardDocumentUrl?: string;
+  businessCertificateUrl?: string;
+  gstCertificateUrl?: string;
+  bankProofDocumentUrl?: string;
+  authorizedPersonPanCardUrl?: string;
+  authorizedPersonAadharCardUrl?: string;
+
+  // Document IDs (Legacy - Audit/Reference)
+  panCardDocumentId?: string;
+  businessCertificateId?: string;
+  gstCertificateId?: string;
+  bankProofDocumentId?: string;
+  authorizedPersonPanCardId?: string;
+  authorizedPersonAadharCardId?: string;
 
   // Rejection tracking fields
   rejectionStep?: number;
@@ -66,6 +96,14 @@ export class VendorProfileResponseDto {
     }>;
   };
 
+  submittedForVerificationAt?: Date;
+  verificationNotes?: string;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export class VendorOnboardingResponse {
+  statusCode: number;
+  message: string;
+  data: VendorProfileResponseDto;
 }

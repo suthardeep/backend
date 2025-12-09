@@ -6,17 +6,15 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
-import { MediaType, MediaStatus } from '../enums/media.enum';
+import { MediaType, UploaderType } from '../enums/media.enum';
 
-// Export enums so they can be imported from this entity file
-export { MediaType, MediaStatus };
+// Export enum so it can be imported from this entity file
+export { MediaType, UploaderType };
 
 @Entity('media_files')
-@Index(['group', 'associatedEntityId'])
+@Index(['group', 'uploadedBy'])
 @Index(['uploadedBy', 'createdAt'])
 @Index(['uploaderType', 'createdAt'])
-@Index(['status'])
-@Index(['ssoUserId'])
 export class MediaFile {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -44,33 +42,17 @@ export class MediaFile {
   type: MediaType;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
-  group: string | null; // vendor, product, category
-
-  @Column({ type: 'varchar', length: 36, nullable: true })
-  associatedEntityId: string | null; // vendor ID, product ID
+  group: string | null; // Folder/gallery name (vendor-documents, products, categories, etc.)
 
   @Column({ type: 'varchar', length: 36 })
-  uploadedBy: string; // Business entity ID (vendor.id, customer.id, admin.id)
-
-  @Column({ type: 'varchar', length: 36, nullable: true })
-  ssoUserId: string | null; // SSO user reference for traceability
+  uploadedBy: string; // User/entity ID who uploaded
 
   @Column({
     type: 'enum',
-    enum: ['vendor', 'customer', 'admin'],
-    default: 'admin',
+    enum: UploaderType,
+    default: UploaderType.ADMIN,
   })
-  uploaderType: 'vendor' | 'customer' | 'admin'; // User type for easy filtering
-
-  @Column({
-    type: 'enum',
-    enum: MediaStatus,
-    default: MediaStatus.ACTIVE,
-  })
-  status: MediaStatus;
-
-  @Column({ type: 'text', nullable: true })
-  metadata: string | null; // JSON string for additional data
+  uploaderType: UploaderType;
 
   @CreateDateColumn()
   createdAt: Date;

@@ -28,6 +28,6 @@ export const dataSourceConfig: DataSourceOptions = {
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_DATABASE || 'aavak_v2',
   entities: ['dist/**/*.entity{.ts,.js}'], // Auto-discover entities
-  synchronize: process.env.NODE_ENV !== 'production',
+  synchronize: true,
   logging: process.env.NODE_ENV === 'development',
 };

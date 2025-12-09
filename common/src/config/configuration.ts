@@ -12,7 +12,7 @@ export default () => ({
     username: process.env.DB_USERNAME || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_DATABASE || 'aavak_v2',
-    synchronize: process.env.NODE_ENV === 'production',
+    synchronize: true,
     logging: process.env.NODE_ENV === 'development',
     loadentities: process.env.DB_LOAD_ENTITIES === 'true' || true,
   },

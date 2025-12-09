@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { CustomJwtService } from './auth/jwt.service';
 import { SsoClientService } from './services/sso-client.service';
+import { EmailService } from './services/email.service';
 import { SsoJwtStrategy } from './strategies/sso-jwt.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -24,7 +25,7 @@ import { FlexibleAuthGuard } from './guards/flexible-auth.guard';
       }),
     }),
   ],
-  providers: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
-  exports: [CustomJwtService, SsoClientService, SsoJwtStrategy, JwtStrategy, JwtModule, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
+  providers: [CustomJwtService, SsoClientService, EmailService, SsoJwtStrategy, JwtStrategy, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
+  exports: [CustomJwtService, SsoClientService, EmailService, SsoJwtStrategy, JwtStrategy, JwtModule, JwtAuthGuard, SsoJwtAuthGuard, AdminGuard, FlexibleAuthGuard],
 })
 export class CommonModule {}

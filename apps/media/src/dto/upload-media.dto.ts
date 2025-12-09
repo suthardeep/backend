@@ -1,33 +1,55 @@
 // apps/media/src/dto/upload-media.dto.ts
-import { IsEnum, IsOptional, IsObject } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import { metadataTransform } from '../../../../common/src/utils/transform.utils';
-import { MediaGroup } from '../../../../common/src/enums/media-group.enum';
+import { MediaType, UploaderType } from '../enums/media.enum';
 
 export class UploadMediaDto {
   @ApiProperty({
     required: true,
-    enum: Object.values(MediaGroup),
+    enum: MediaType,
+    description: 'Media type (image, document, video)',
+    example: MediaType.IMAGE,
+  })
+  @IsEnum(MediaType)
+  @IsNotEmpty()
+  type: MediaType;
+
+  @ApiProperty({
+    required: true,
+    enum: UploaderType,
+    description: 'Uploader type/role',
+    example: UploaderType.CUSTOMER,
+  })
+  @IsEnum(UploaderType)
+  @IsNotEmpty()
+  uploader: UploaderType;
+  @ApiProperty({
+    required: true,
     description:
-      'Media group for organized storage. Validates against user permissions.',
-    example: MediaGroup.VENDOR_DOCUMENTS,
+      'Group/folder name for organizing media (e.g., vendor-documents, products)',
+    example: 'vendor-documents',
   })
-  @IsEnum(MediaGroup, {
-    message: `Group must be one of: ${Object.values(MediaGroup).join(', ')}`,
+  @IsString()
+  @IsNotEmpty()
+  group: string;
+
+  @ApiProperty({
+    required: true,
+    description: 'File size in bytes as string',
+    example: '1024',
   })
-  group: MediaGroup;
+  @IsString()
+  @IsNotEmpty()
+  size: string;
 
   @ApiProperty({
     required: false,
-    description: 'Optional metadata for the uploaded file',
-    example: { documentType: 'pan_card', step: 'personal_details' },
+    description: 'User ID',
+    example: 'user-uuid',
   })
   @IsOptional()
-  @IsObject()
-  @Transform(metadataTransform)
-  metadata?: Record<string, any>;
+  @IsString()
+  userId?: string;
 
   // Note: file is handled by @UploadedFile() decorator in controller
-  // All other fields (uploadedBy, ssoUserId, associatedEntityId, file size, media type) are auto-handled
 }

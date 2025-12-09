@@ -11,6 +11,14 @@ import {
 import { Vendor } from './vendor.entity';
 import { VendorDocument } from './vendor-document.entity';
 
+export enum NatureOfBusiness {
+  MANUFACTURER = 'manufacturer',
+  DISTRIBUTOR = 'distributor',
+  WHOLESALER = 'wholesaler',
+  RETAILER = 'retailer',
+  SERVICE_PROVIDER = 'service_provider',
+}
+
 @Entity('vendor_details')
 export class VendorDetails {
   @PrimaryGeneratedColumn('uuid')
@@ -45,21 +53,17 @@ export class VendorDetails {
   @Column({ default: false })
   selfDeclared: boolean;
 
-  // Brand Information
-  @Column({ nullable: true })
-  brandName?: string;
-
-  @Column({ nullable: true })
-  natureOfBusiness?: string;
-
+  // Brand Information (supports multiple brands)
   @Column({ type: 'json', nullable: true })
-  selectedCategories?: string[];
-
-  @Column({ nullable: true })
-  website?: string;
-
-  @Column({ nullable: true })
-  socialMedia?: string;
+  brands?: Array<{
+    brandName: string;
+    natureOfBusiness: string;
+    selectedCategories: string[];
+    website?: string;
+    socialMedia?: string;
+    brandDocumentIds?: string[]; // Legacy: Media IDs for audit
+    brandDocumentUrls?: string[]; // S3 URLs (primary storage)
+  }>;
 
   // Banking Details
   @Column({ nullable: true })
@@ -73,25 +77,40 @@ export class VendorDetails {
 
   // Document References
   @Column({ nullable: true })
-  panCardDocumentId?: string; // Business PAN card
+  panCardDocumentId?: string; // Business PAN card (legacy: Media ID for audit)
 
   @Column({ nullable: true })
-  authorizedPersonPanCardId?: string; // Authorized person PAN card
+  panCardDocumentUrl?: string; // Business PAN card (S3 URL - primary)
 
   @Column({ nullable: true })
-  authorizedPersonAadharCardId?: string; // Authorized person Aadhar card
+  authorizedPersonPanCardId?: string; // Authorized person PAN card (legacy)
 
   @Column({ nullable: true })
-  businessCertificateId?: string;
+  authorizedPersonPanCardUrl?: string; // Authorized person PAN card (S3 URL)
 
   @Column({ nullable: true })
-  gstCertificateId?: string;
-
-  @Column({ type: 'json', nullable: true })
-  brandDocumentIds?: string[];
+  authorizedPersonAadharCardId?: string; // Authorized person Aadhar card (legacy)
 
   @Column({ nullable: true })
-  bankProofDocumentId?: string;
+  authorizedPersonAadharCardUrl?: string; // Authorized person Aadhar card (S3 URL)
+
+  @Column({ nullable: true })
+  businessCertificateId?: string; // Legacy
+
+  @Column({ nullable: true })
+  businessCertificateUrl?: string; // S3 URL - primary
+
+  @Column({ nullable: true })
+  gstCertificateId?: string; // Legacy
+
+  @Column({ nullable: true })
+  gstCertificateUrl?: string; // S3 URL - primary
+
+  @Column({ nullable: true })
+  bankProofDocumentId?: string; // Legacy
+
+  @Column({ nullable: true })
+  bankProofDocumentUrl?: string; // S3 URL - primary
 
   // Verification and Status Fields
   @Column({ default: 'pending' })

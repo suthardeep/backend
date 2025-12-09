@@ -9,6 +9,7 @@ import { MediaModule } from '../../../apps/media/src/media.module';
 import { VendorProfileController } from './controllers/vendor-profile.controller';
 import { VendorStaffAuthController } from './controllers/vendor-staff-auth.controller';
 import { VendorAdminController } from './controllers/vendor-admin.controller';
+import { EmailOtpController } from './controllers/email-otp.controller';
 
 // Services
 import { VendorProfileService } from './services/vendor-profile.service';
@@ -16,30 +17,34 @@ import { VendorStaffAuthService } from './services/vendor-staff-auth.service';
 import { DocumentService } from './services/document.service';
 import { VendorService } from './services/vendor.service';
 import { VendorAdminService } from './services/vendor-admin.service';
+import { EmailOtpService } from './services/email-otp.service';
 
 // Entities
 import { Vendor } from './entities/vendor.entity';
 import { VendorDetails } from './entities/vendor-details.entity';
 import { VendorStaff } from './entities/vendor-staff.entity';
 import { VendorDocument } from './entities/vendor-document.entity';
+import { EmailOtpVerification } from './entities/email-otp-verification.entity';
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
-    HttpModule, // For SSO client
+    HttpModule,
     TypeOrmModule.forFeature([
       Vendor,
       VendorDetails,
       VendorStaff,
       VendorDocument,
+      EmailOtpVerification,
     ]),
-    CommonModule, // Provides CustomJwtService and SsoClientService
-    MediaModule, // Provides MediaService for document validation
+    CommonModule,
+    MediaModule,
   ],
   controllers: [
     VendorProfileController,
     VendorStaffAuthController,
     VendorAdminController,
+    EmailOtpController,
   ],
   providers: [
     VendorProfileService,
@@ -47,6 +52,7 @@ import { VendorDocument } from './entities/vendor-document.entity';
     DocumentService,
     VendorService,
     VendorAdminService,
+    EmailOtpService,
   ],
   exports: [VendorProfileService, VendorStaffAuthService, VendorAdminService],
 })

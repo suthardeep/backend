@@ -3,17 +3,16 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuthenticatedRequest } from '../interfaces/auth-request.interface';
 import { MediaGroup, MediaGroupHelper } from '../enums/media-group.enum';
-// Import entities directly
 import { Vendor } from '../../../apps/vendor-service/src/entities/vendor.entity';
 import { Customer } from '../../../apps/customer-service/src/entities/customer.entity';
 import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.entity';
 
 export interface UserContext {
-  entityId: string;           // Business entity ID (vendor.id, customer.id, admin.id)
+  entityId: string;       
   entityType: 'vendor' | 'customer' | 'admin';
-  ssoUserId: string | null;   // SSO user reference for traceability
-  uploadedBy: string;         // The ID to use for uploadedBy field
-  authType: 'sso' | 'jwt';    // Authentication method used
+  ssoUserId: string | null;  
+  uploadedBy: string;         
+  authType: 'sso' | 'jwt';    
 }
 
 @Injectable()

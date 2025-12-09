@@ -15,10 +15,9 @@ export class CreateBankDetailsDto {
   accountHolderName: string;
 
   @ApiProperty({
-    example: 'uuid-string-here',
-    description:
-      'Bank proof document ID from media service (cancelled cheque/bank statement)',
+    example: 'https://bucket.s3.amazonaws.com/vendor-documents/bank-proof.pdf',
+    description: 'Bank proof document S3 URL (cancelled cheque/bank statement)',
   })
   @IsString()
-  bankProofDocumentId: string;
+  bankProofDocumentUrl: string;
 }

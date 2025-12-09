@@ -4,10 +4,8 @@ import {
   Post,
   Get,
   Delete,
-  Patch,
   UseInterceptors,
   UploadedFile,
-  UploadedFiles,
   Body,
   Request,
   UseGuards,
@@ -16,7 +14,7 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
-import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiTags,
   ApiConsumes,
@@ -27,38 +25,40 @@ import {
 } from '@nestjs/swagger';
 import { MediaService } from '../services/media.service';
 import { UploadMediaDto } from '../dto/upload-media.dto';
-import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
 import {
   MediaListResponseDto,
   MediaResponseDto,
   MediaUploadResponseDto,
 } from '../dto/media-response.dto';
-import { BulkUploadResponseDto } from '../dto/bulk-upload-response.dto';
-import { UpdateMediaDto } from '../dto/update-media.dto';
-// Import JwtAuthGuard to support both admin and vendor tokens
 import { FlexibleAuthGuard } from '../../../../common/src/guards/flexible-auth.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
+import { UserContextService } from '../../../../common/src/services/user-context.service';
+import { ForbiddenException } from '@nestjs/common';
 import * as multer from 'multer';
+
 const memoryStorage = multer.memoryStorage();
 
 @ApiTags('Media')
-@ApiBearerAuth()
+@ApiBearerAuth('bearerAuth')
 @Controller('media')
-@UseGuards(FlexibleAuthGuard) // Supports both admin and vendor JWT tokens
+@UseGuards(FlexibleAuthGuard)
 export class MediaController {
-  constructor(private readonly mediaService: MediaService) {}
+  constructor(
+    private readonly mediaService: MediaService,
+    private readonly userContextService: UserContextService,
+  ) {}
 
   @Post('upload')
   @ApiOperation({
-    summary: 'Upload media file with organized storage',
+    summary: 'Upload media file',
     description:
-      'Upload files to organized S3 structure. Only requires file + group. Entity binding handled during form submission.',
+      'Upload a single file to S3 organized by group/folder. Returns media metadata. User ID is auto-resolved from bearer token.',
   })
   @ApiResponse({ type: MediaUploadResponseDto })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
-    description: 'Simple file upload with group validation',
+    description: 'File upload with media metadata',
     schema: {
       type: 'object',
       properties: {
@@ -67,20 +67,35 @@ export class MediaController {
           format: 'binary',
           description: 'The file to upload (required)',
         },
+        type: {
+          type: 'string',
+          enum: ['image', 'document', 'video'],
+          description: 'Media type (required)',
+          example: 'image',
+        },
+        uploader: {
+          type: 'string',
+          enum: ['customer', 'vendor', 'admin', 'warehouse'],
+          description: 'Uploader type (required)',
+          example: 'customer',
+        },
         group: {
           type: 'string',
-          enum: ['vendor-documents'],
-          description:
-            'Media group (required, validated against user permissions)',
+          description: 'Folder/group name for organization (required)',
           example: 'vendor-documents',
         },
-        metadata: {
-          type: 'object',
-          description: 'Optional: Document metadata',
-          example: { documentType: 'pan_card', step: 'personal_details' },
+        size: {
+          type: 'string',
+          description: 'File size in bytes (required)',
+          example: '1024',
+        },
+        userId: {
+          type: 'string',
+          description:
+            'Optional: User ID (auto-resolved from token if not provided)',
         },
       },
-      required: ['file', 'group'],
+      required: ['file', 'type', 'uploader', 'group', 'size'],
     },
   })
   @UseInterceptors(
@@ -92,6 +107,18 @@ export class MediaController {
     @Body() body: UploadMediaDto,
     @Request() req: AuthenticatedRequest,
   ): Promise<MediaUploadResponseDto> {
+    // Auto-resolve user ID from bearer token if not provided in DTO
+    if (!body.userId) {
+      try {
+        const userContext =
+          await this.userContextService.resolveUserContext(req);
+        body.userId = userContext.entityId;
+      } catch (error) {
+        // If user context resolution fails, let the service handle the error
+        console.warn('Failed to auto-resolve user ID from token:', error);
+      }
+    }
+
     const media = await this.mediaService.uploadFile(file, body, req);
 
     return {
@@ -99,39 +126,9 @@ export class MediaController {
       url: media.s3Url,
       type: media.type,
       group: media.group,
-      associatedEntityId: media.associatedEntityId,
       fileSize: media.fileSize,
       mimeType: media.mimeType,
     };
-  }
-
-  @Post('bulk-upload')
-  @ApiOperation({ summary: 'Upload multiple media files to S3' })
-  @ApiResponse({ type: BulkUploadResponseDto })
-  @ApiConsumes('multipart/form-data')
-  @ApiBody({
-    description: 'Multiple file upload (max 10)',
-    schema: {
-      type: 'object',
-      properties: {
-        files: { type: 'array', items: { type: 'string', format: 'binary' } },
-        group: { type: 'string' },
-        associatedEntityId: { type: 'string' },
-        metadata: { type: 'object' },
-        perFileMetadata: { type: 'array', items: { type: 'object' } },
-      },
-    },
-  })
-  @UseInterceptors(
-    FilesInterceptor('files', 10, { storage: memoryStorage }),
-    TransformInterceptor,
-  ) // Max 10 files
-  async bulkUpload(
-    @UploadedFiles() files: Express.Multer.File[],
-    @Body() body: BulkUploadMediaDto,
-    @Request() req: AuthenticatedRequest,
-  ): Promise<BulkUploadResponseDto> {
-    return this.mediaService.uploadMultipleFiles(files, body, req);
   }
 
   @Get('list')
@@ -145,7 +142,7 @@ export class MediaController {
   }
 
   @Get('groups')
-  @ApiOperation({ summary: 'Get available media groups/folders' })
+  @ApiOperation({ summary: 'Get all available media groups/folders' })
   @ApiResponse({
     schema: {
       type: 'object',
@@ -161,33 +158,6 @@ export class MediaController {
   async getGroups(): Promise<{ groups: string[] }> {
     const groups = await this.mediaService.getAvailableGroups();
     return { groups };
-  }
-
-  @Get('vendor-documents/:vendorId')
-  @ApiOperation({ summary: 'Get vendor-specific documents by step' })
-  @ApiResponse({
-    schema: {
-      type: 'object',
-      properties: {
-        documents: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/MediaResponseDto' },
-        },
-      },
-    },
-  })
-  @UseInterceptors(TransformInterceptor)
-  async getVendorDocuments(
-    @Param('vendorId', ParseUUIDPipe) vendorId: string,
-    @Query('step') step?: string,
-    @Query('group') group?: string,
-  ): Promise<{ documents: MediaResponseDto[] }> {
-    const documents = await this.mediaService.getVendorDocuments(
-      vendorId,
-      step,
-      group,
-    );
-    return { documents };
   }
 
   @Get(':id')
@@ -215,10 +185,10 @@ export class MediaController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<{ message: string }> {
     await this.mediaService.deleteMedia(id);
-    return { message: 'Media file deleted successfully' };
+    return { message: 'Media deleted successfully' };
   }
 
-  @Post('bulk-delete')
+  @Post('delete')
   @ApiOperation({ summary: 'Delete multiple media files' })
   @ApiResponse({
     schema: {
@@ -230,65 +200,133 @@ export class MediaController {
     },
   })
   @UseInterceptors(TransformInterceptor)
-  async bulkDeleteMedia(
-    @Body() body: { ids: string[] },
+  async bulkDelete(
+    @Body() body: { mediaIds: string[] },
   ): Promise<{ message: string; deletedCount: number }> {
-    await this.mediaService.bulkDeleteMedia(body.ids);
+    await this.mediaService.deleteMultipleMedia(body.mediaIds);
     return {
       message: 'Media files deleted successfully',
-      deletedCount: body.ids.length,
+      deletedCount: body.mediaIds.length,
     };
   }
 
-  @Patch(':id')
+  @Post('change-folder')
   @ApiOperation({
-    summary: 'Update media file entity association and metadata',
+    summary: 'Move media files to different folder/group',
     description:
-      'Allows binding media files to entities after upload, useful for temp uploads or updating associations',
+      'Move one or multiple media files to a different folder/group. Useful for organizing media files after upload.',
   })
-  @ApiResponse({ type: MediaResponseDto })
+  @ApiBody({
+    description: 'Media IDs and target folder name',
+    schema: {
+      type: 'object',
+      properties: {
+        mediaIds: {
+          type: 'array',
+          items: { type: 'string', format: 'uuid' },
+          description: 'Array of media file IDs to move',
+          example: [
+            '0ec2d121-5752-4b35-9c69-b33f0939d814',
+            '1ec2d121-5752-4b35-9c69-b33f0939d815',
+          ],
+        },
+        folderName: {
+          type: 'string',
+          description: 'Target folder/group name',
+          example: 'vendor-documents',
+        },
+      },
+      required: ['mediaIds', 'folderName'],
+    },
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Media folder changed successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        statusCode: { type: 'number', example: 200 },
+        message: {
+          type: 'string',
+          example: 'Media folder changed successfully',
+        },
+        data: {
+          type: 'object',
+          properties: {
+            message: {
+              type: 'string',
+              example: 'Media folder changed successfully',
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'No media files found with the provided IDs',
+  })
   @UseInterceptors(TransformInterceptor)
-  async updateMedia(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() updateDto: UpdateMediaDto,
-  ): Promise<MediaResponseDto> {
-    return this.mediaService.updateMedia(id, updateDto);
+  async changeFolder(
+    @Body()
+    body: {
+      mediaIds: string[];
+      folderName: string;
+    },
+  ): Promise<{ message: string }> {
+    await this.mediaService.changeFolder(body.mediaIds, body.folderName);
+    return { message: 'Media folder changed successfully' };
   }
 
-  @Post('bind-multiple')
+  @Get('vendor/list')
   @ApiOperation({
-    summary: 'Bind multiple media files to an entity',
+    summary: 'Get vendor-specific media files',
     description:
-      'Batch operation to associate multiple temp uploads with a specific entity',
+      'Get all media files uploaded by the authenticated vendor. Uploader type is automatically set to vendor.',
+  })
+  @ApiResponse({ type: MediaListResponseDto })
+  @UseInterceptors(TransformInterceptor)
+  async getVendorMediaList(
+    @Request() req: AuthenticatedRequest,
+    @Query() filterDto: MediaFilterDto,
+  ): Promise<MediaListResponseDto> {
+    const userContext = await this.userContextService.resolveUserContext(req);
+    if (userContext.entityType !== 'vendor') {
+      throw new ForbiddenException('Only vendors can access this resource');
+    }
+    const vendorId = userContext.entityId;
+    return await this.mediaService.getVendorMediaList(vendorId, filterDto);
+  }
+
+  @Get('vendor/groups')
+  @ApiOperation({
+    summary: 'Get vendor-specific media groups/folders',
+    description:
+      'Get all folder/group names used by a specific vendor for media organization.',
   })
   @ApiResponse({
     schema: {
       type: 'object',
       properties: {
-        message: { type: 'string' },
-        updatedCount: { type: 'number' },
-        updatedIds: { type: 'array', items: { type: 'string' } },
+        groups: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['vendor-documents', 'licenses'],
+        },
       },
     },
   })
   @UseInterceptors(TransformInterceptor)
-  async bindMultipleMedia(
-    @Body()
-    body: {
-      mediaIds: string[];
-      associatedEntityId: string;
-      group?: string;
-    },
-  ): Promise<{ message: string; updatedCount: number; updatedIds: string[] }> {
-    const result = await this.mediaService.bindMultipleMedia(
-      body.mediaIds,
-      body.associatedEntityId,
-      body.group,
-    );
-    return {
-      message: 'Media files bound successfully',
-      updatedCount: result.length,
-      updatedIds: result,
-    };
+  async getVendorGroups(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<{ groups: string[] }> {
+    // console.log('Fetching vendor media groups',req.user);
+    const userContext = await this.userContextService.resolveUserContext(req);
+    if (userContext.entityType !== 'vendor') {
+      throw new ForbiddenException('Only vendors can access this resource');
+    }
+    const vendorId = userContext.entityId;
+    const groups = await this.mediaService.getVendorGroups(vendorId);
+    return { groups };
   }
 }

@@ -1,6 +1,6 @@
 // apps/media/src/dto/media-response.dto.ts
 import { ApiProperty } from '@nestjs/swagger';
-import { MediaType, MediaStatus } from '../enums/media.enum';
+import { MediaType, UploaderType } from '../enums/media.enum';
 
 export class MediaResponseDto {
   @ApiProperty({ description: 'Media file ID' })
@@ -24,20 +24,17 @@ export class MediaResponseDto {
   @ApiProperty({ enum: MediaType, description: 'Media type' })
   type: MediaType;
 
-  @ApiProperty({ description: 'Group/category', nullable: true })
+  @ApiProperty({ description: 'Group/folder name', nullable: true })
   group: string | null;
 
-  @ApiProperty({ description: 'Associated entity ID', nullable: true })
-  associatedEntityId: string | null;
-
-  @ApiProperty({ description: 'Uploader user ID' })
+  @ApiProperty({ description: 'Uploader user/entity ID' })
   uploadedBy: string;
 
-  @ApiProperty({ enum: MediaStatus, description: 'Status' })
-  status: MediaStatus;
-
-  @ApiProperty({ description: 'Additional metadata', nullable: true })
-  metadata: string | null;
+  @ApiProperty({
+    enum: UploaderType,
+    description: 'Uploader type',
+  })
+  uploaderType: UploaderType;
 
   @ApiProperty({ description: 'Upload timestamp' })
   createdAt: Date;
@@ -73,11 +70,8 @@ export class MediaUploadResponseDto {
   @ApiProperty({ enum: MediaType, description: 'Media type' })
   type: MediaType;
 
-  @ApiProperty({ description: 'Group/category', nullable: true })
+  @ApiProperty({ description: 'Group/folder name', nullable: true })
   group: string | null;
-
-  @ApiProperty({ description: 'Associated entity ID', nullable: true })
-  associatedEntityId: string | null;
 
   @ApiProperty({ description: 'File size in bytes' })
   fileSize: number;

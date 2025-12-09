@@ -24,7 +24,7 @@ export class Vendor {
   @Column({ default: false })
   mobileIsVerified: boolean;
 
-  @Column({ nullable: true })
+  @Column({ nullable: true, unique: true })
   email?: string;
 
   @Column({ default: false })

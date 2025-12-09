@@ -1,8 +1,7 @@
 // apps/media/src/dto/media-filter.dto.ts
-import { IsOptional, IsString, IsNumber, Min, IsEnum } from 'class-validator';
+import { IsOptional, IsString, IsNumber, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ApiProperty } from '@nestjs/swagger';
-import { MediaType, MediaStatus } from '../enums/media.enum';
+import { ApiProperty, ApiHideProperty } from '@nestjs/swagger';
 
 export class MediaFilterDto {
   @ApiProperty({ required: false, default: 1, description: 'Page number' })
@@ -21,7 +20,7 @@ export class MediaFilterDto {
 
   @ApiProperty({
     required: false,
-    description: 'Filter by group (vendor-documents, category-images, etc.)',
+    description: 'Filter by group/folder name',
   })
   @IsOptional()
   @IsString()
@@ -29,70 +28,14 @@ export class MediaFilterDto {
 
   @ApiProperty({
     required: false,
-    enum: MediaType,
-    description: 'Filter by media type',
-  })
-  @IsOptional()
-  @IsEnum(MediaType)
-  type?: MediaType;
-
-  @ApiProperty({
-    required: false,
-    description: 'Filter by associated entity ID',
+    description: 'Search by file name or original name',
   })
   @IsOptional()
   @IsString()
-  associatedEntityId?: string;
+  search?: string;
 
-  @ApiProperty({
-    required: false,
-    description:
-      'Filter by uploader entity ID (vendor ID, customer ID, or admin ID)',
-  })
+  @ApiHideProperty()
   @IsOptional()
   @IsString()
-  uploadedBy?: string;
-
-  @ApiProperty({
-    required: false,
-    enum: ['vendor', 'customer', 'admin'],
-    description: 'Filter by uploader type',
-  })
-  @IsOptional()
-  @IsEnum(['vendor', 'customer', 'admin'])
-  uploaderType?: 'vendor' | 'customer' | 'admin';
-
-  @ApiProperty({
-    required: false,
-    description: 'Filter by vendor ID (convenience filter for vendor uploads)',
-  })
-  @IsOptional()
-  @IsString()
-  vendorId?: string;
-
-  @ApiProperty({
-    required: false,
-    description:
-      'Filter by customer ID (convenience filter for customer uploads)',
-  })
-  @IsOptional()
-  @IsString()
-  customerId?: string;
-
-  @ApiProperty({
-    required: false,
-    description: 'Filter by SSO user ID (for audit/tracing purposes)',
-  })
-  @IsOptional()
-  @IsString()
-  ssoUserId?: string;
-
-  @ApiProperty({
-    required: false,
-    enum: MediaStatus,
-    description: 'Filter by status',
-  })
-  @IsOptional()
-  @IsEnum(MediaStatus)
-  status?: MediaStatus = MediaStatus.ACTIVE;
+  fetchAll?: string;
 }
