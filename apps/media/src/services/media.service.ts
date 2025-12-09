@@ -158,7 +158,7 @@ export class MediaService {
     if (search) {
       const searchPattern = '%' + search + '%';
       queryBuilder.andWhere(
-        '(media.originalName ILIKE :search OR media.fileName ILIKE :search)',
+        '(media.originalName LIKE :search OR media.fileName LIKE :search)',
         { search: searchPattern },
       );
     }
@@ -297,7 +297,7 @@ export class MediaService {
     if (search) {
       const searchPattern = '%' + search + '%';
       queryBuilder.andWhere(
-        '(media.originalName ILIKE :search OR media.fileName ILIKE :search)',
+        '(media.originalName LIKE :search OR media.fileName LIKE :search)',
         { search: searchPattern },
       );
     }

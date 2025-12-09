@@ -44,13 +44,37 @@ export class VendorDetails {
   @Column({ nullable: true })
   panNumber?: string;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   acceptedTC: boolean;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   hasGST: boolean;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   selfDeclared: boolean;
 
   // Brand Information (supports multiple brands)
@@ -119,10 +143,26 @@ export class VendorDetails {
   @Column({ default: 1 })
   onboardingStep: number;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   isCompleted: boolean;
 
-  @Column({ default: true })
+  @Column({
+    type: 'tinyint',
+    default: 1,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   isActive: boolean;
 
   @Column({ nullable: true })

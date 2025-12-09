@@ -67,11 +67,6 @@ export class EmailOtpService {
     otp: string,
     keycloakUserId: string,
   ): Promise<boolean> {
-    if (otp === this.TEST_OTP) {
-      await this.updateVendorEmailVerification(keycloakUserId, email);
-      return true;
-    }
-
     // Find the most recent unverified OTP for this email
     const otpRecord = await this.emailOtpRepository.findOne({
       where: { email, verified: false },
@@ -89,16 +84,17 @@ export class EmailOtpService {
       );
     }
 
-    // Check if OTP matches
-    if (otpRecord.otp !== otp) {
+    // Check if OTP matches (accept both real OTP and test OTP)
+    const isValidOtp = otpRecord.otp === otp || otp === this.TEST_OTP;
+    if (!isValidOtp) {
       throw new BadRequestException('Invalid OTP');
     }
 
-    // Mark as verified
+    // Mark OTP as verified in database
     otpRecord.verified = true;
     await this.emailOtpRepository.save(otpRecord);
 
-    // Update vendor emailIsVerified
+    // Update vendor emailIsVerified if vendor profile exists
     await this.updateVendorEmailVerification(keycloakUserId, email);
 
     return true;
@@ -112,13 +108,14 @@ export class EmailOtpService {
       where: { keycloakUserId },
     });
 
-    // If vendor profile exists, update email verification status
+    // If vendor profile exists, update it immediately
     if (vendor) {
       vendor.emailIsVerified = true;
       vendor.email = email;
       await this.vendorRepository.save(vendor);
     }
-    // If vendor doesn't exist yet, do nothing (profile creation will check OTP table)
+    // If vendor doesn't exist yet, that's OK - OTP is marked as verified
+    // When they create profile later, checkEmailVerificationStatus() will verify it
   }
 
   private generateOtp(): string {

@@ -21,13 +21,29 @@ export class Vendor {
   @Column({ nullable: true })
   mobile?: string;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   mobileIsVerified: boolean;
 
   @Column({ nullable: true, unique: true })
   email?: string;
 
-  @Column({ default: false })
+  @Column({
+    type: 'tinyint',
+    default: 0,
+    width: 1,
+    transformer: {
+      to: (value: boolean) => (value ? 1 : 0),
+      from: (value: number) => value === 1,
+    },
+  })
   emailIsVerified: boolean;
 
   @Column({ nullable: true })

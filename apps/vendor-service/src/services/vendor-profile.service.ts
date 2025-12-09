@@ -110,31 +110,62 @@ export class VendorProfileService {
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
       return {
-        statusCode: 201,
-        message: 'Vendor profile created successfully',
-        data: {
-          id: vendor.id,
-          aavakUserId: keycloakUserId,
-          phone: vendor.mobile || ssoUserData.phone || null,
-          email: vendor.email,
-          fullName: vendor.fullName,
-          businessName: vendor.details?.businessName,
-          taxId: vendor.details?.taxId,
-          gstNumber: vendor.details?.gstNumber,
-          panNumber: vendor.details?.panNumber,
-          businessAddress: vendor.details?.businessAddress,
-          verificationStatus: vendor.details?.verificationStatus,
-          platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: vendor.mobileIsVerified,
-          emailVerified: vendor.emailIsVerified,
-          isActive: vendor.details?.isActive,
-          deviceId: ssoUserData.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData.devices?.[0]?.hashToken || null,
-          onboarding: onboardingStatus,
-          createdAt: vendor.createdAt,
-          updatedAt: vendor.updatedAt,
-        },
+        id: vendor.id,
+        aavakUserId: keycloakUserId,
+        phone: vendor.mobile || ssoUserData.phone || null,
+        email: vendor.email,
+        fullName: vendor.fullName,
+        businessName: vendor.details?.businessName || null,
+        businessDetails: vendor.details?.businessAddress
+          ? {
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate: vendor.details.businessCertificateUrl || null,
+              registrationCertificateId: vendor.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendor.details?.authorisedPersonDetails
+          ? {
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendor.details?.gstNumber || null,
+        selfDeclared: vendor.details?.selfDeclared ?? false,
+        gstCertificate: vendor.details?.gstCertificate || null,
+        gstCertificateId: vendor.details?.gstCertificateId || null,
+        brands: vendor.details?.brands || null,
+        bankDetails: vendor.details?.accountNumber
+          ? {
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
+          : null,
+        verificationStatus: vendor.details?.verificationStatus || 'pending',
+        platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: vendor.mobileIsVerified,
+        emailVerified: vendor.emailIsVerified,
+        isActive: vendor.details?.isActive ?? true,
+        deviceId: ssoUserData.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData.devices?.[0]?.hashToken || null,
+        isNewProfile: false,
+        hasVendorProfile: true,
+        onboarding: onboardingStatus,
+        createdAt: vendor.createdAt,
+        updatedAt: vendor.updatedAt,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -170,8 +201,8 @@ export class VendorProfileService {
 
       // Collect all brand document URLs from all brands and validate
       brandData.brands.forEach((brand) => {
-        if (brand.brandDocumentUrls && brand.brandDocumentUrls.length > 0) {
-          const hasValidUrls = brand.brandDocumentUrls.every((url: string) =>
+        if (brand.brandDocuments && brand.brandDocuments.length > 0) {
+          const hasValidUrls = brand.brandDocuments.every((url: string) =>
             this.isValidS3Url(url),
           );
           if (!hasValidUrls) {
@@ -218,31 +249,62 @@ export class VendorProfileService {
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
       return {
-        statusCode: 200,
-        message: 'Brand details added successfully',
-        data: {
-          id: vendor.id,
-          aavakUserId: keycloakUserId,
-          phone: vendor.mobile || ssoUserData?.phone || null,
-          email: vendor.email,
-          fullName: vendor.fullName,
-          businessName: vendor.details.businessName,
-          gstNumber: vendor.details.gstNumber,
-          panNumber: vendor.details.panNumber,
-          brands: vendor.details.brands,
-          businessAddress: vendor.details.businessAddress,
-          verificationStatus: vendor.details.verificationStatus,
-          platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-          emailVerified: vendor.emailIsVerified,
-          isActive: vendor.details.isActive,
-          deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-          onboarding: onboardingStatus,
-          createdAt: vendor.createdAt,
-          updatedAt: vendor.updatedAt,
-        },
+        id: vendor.id,
+        aavakUserId: keycloakUserId,
+        phone: vendor.mobile || ssoUserData?.phone || null,
+        email: vendor.email,
+        fullName: vendor.fullName,
+        businessName: vendor.details.businessName,
+        businessDetails: vendor.details.businessAddress
+          ? {
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate: vendor.details.businessCertificateUrl || null,
+              registrationCertificateId: vendor.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendor.details.authorisedPersonDetails
+          ? {
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendor.details.gstNumber,
+        selfDeclared: vendor.details.selfDeclared ?? false,
+        gstCertificate: vendor.details.gstCertificate || null,
+        gstCertificateId: vendor.details.gstCertificateId || null,
+        brands: vendor.details.brands,
+        bankDetails: vendor.details.accountNumber
+          ? {
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
+          : null,
+        verificationStatus: vendor.details.verificationStatus,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
+        emailVerified: vendor.emailIsVerified,
+        isActive: vendor.details.isActive,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: false,
+        hasVendorProfile: true,
+        onboarding: onboardingStatus,
+        createdAt: vendor.createdAt,
+        updatedAt: vendor.updatedAt,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -277,7 +339,7 @@ export class VendorProfileService {
       }
 
       // Validate required bank proof document S3 URL
-      if (!this.isValidS3Url(bankData.bankProofDocumentUrl)) {
+      if (!this.isValidS3Url(bankData.bankProofDocument)) {
         throw new BadRequestException(
           'Bank proof document must have a valid S3 URL',
         );
@@ -287,7 +349,9 @@ export class VendorProfileService {
       vendor.details.accountNumber = bankData.accountNumber;
       vendor.details.ifscCode = bankData.ifscCode;
       vendor.details.accountHolderName = bankData.accountHolderName;
-      vendor.details.bankProofDocumentUrl = bankData.bankProofDocumentUrl;
+      vendor.details.bankProofDocumentUrl = bankData.bankProofDocument;
+      vendor.details.bankProofDocumentId =
+        bankData.bankProofDocumentId ?? undefined;
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
         4,
@@ -322,34 +386,62 @@ export class VendorProfileService {
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
       return {
-        statusCode: 200,
-        message: 'Bank details added successfully',
-        data: {
-          id: vendor.id,
-          aavakUserId: keycloakUserId,
-          phone: vendor.mobile || ssoUserData?.phone || null,
-          email: vendor.email,
-          fullName: vendor.fullName,
-          businessName: vendor.details.businessName,
-          gstNumber: vendor.details.gstNumber,
-          panNumber: vendor.details.panNumber,
-          brands: vendor.details.brands,
-          accountNumber: vendor.details.accountNumber,
-          ifscCode: vendor.details.ifscCode,
-          accountHolderName: vendor.details.accountHolderName,
-          businessAddress: vendor.details.businessAddress,
-          verificationStatus: vendor.details.verificationStatus,
-          platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-          emailVerified: vendor.emailIsVerified,
-          isActive: vendor.details.isActive,
-          deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-          onboarding: onboardingStatus,
-          createdAt: vendor.createdAt,
-          updatedAt: vendor.updatedAt,
-        },
+        id: vendor.id,
+        aavakUserId: keycloakUserId,
+        phone: vendor.mobile || ssoUserData?.phone || null,
+        email: vendor.email,
+        fullName: vendor.fullName,
+        businessName: vendor.details.businessName,
+        businessDetails: vendor.details.businessAddress
+          ? {
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate: vendor.details.businessCertificateUrl || null,
+              registrationCertificateId: vendor.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendor.details.authorisedPersonDetails
+          ? {
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendor.details.gstNumber,
+        selfDeclared: vendor.details.selfDeclared ?? false,
+        gstCertificate: vendor.details.gstCertificate || null,
+        gstCertificateId: vendor.details.gstCertificateId || null,
+        brands: vendor.details.brands,
+        bankDetails: vendor.details.accountNumber
+          ? {
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
+          : null,
+        verificationStatus: vendor.details.verificationStatus,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
+        emailVerified: vendor.emailIsVerified,
+        isActive: vendor.details.isActive,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: false,
+        hasVendorProfile: true,
+        onboarding: onboardingStatus,
+        createdAt: vendor.createdAt,
+        updatedAt: vendor.updatedAt,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -470,31 +562,62 @@ export class VendorProfileService {
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
       return {
-        statusCode: 200,
-        message: 'Business details added successfully',
-        data: {
-          id: vendor.id,
-          aavakUserId: keycloakUserId,
-          phone: ssoUserData?.phone || null,
-          email: vendor.email,
-          fullName: vendor.fullName,
-          businessName: vendor.details.businessName,
-          taxId: vendor.details.taxId,
-          gstNumber: vendor.details.gstNumber,
-          panNumber: vendor.details.panNumber,
-          businessAddress: vendor.details.businessAddress,
-          verificationStatus: vendor.details.verificationStatus,
-          platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: !!ssoUserData,
-          emailVerified: vendor.emailIsVerified,
-          isActive: vendor.details.isActive,
-          deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-          onboarding: onboardingStatus,
-          createdAt: vendor.createdAt,
-          updatedAt: vendor.updatedAt,
-        },
+        id: vendor.id,
+        aavakUserId: keycloakUserId,
+        phone: vendor.mobile || ssoUserData?.phone || null,
+        email: vendor.email,
+        fullName: vendor.fullName,
+        businessName: vendor.details.businessName,
+        businessDetails: vendor.details.businessAddress
+          ? {
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate: vendor.details.businessCertificateUrl || null,
+              registrationCertificateId: vendor.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendor.details.authorisedPersonDetails
+          ? {
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendor.details.gstNumber,
+        selfDeclared: vendor.details.selfDeclared ?? false,
+        gstCertificate: vendor.details.gstCertificate || null,
+        gstCertificateId: vendor.details.gstCertificateId || null,
+        brands: vendor.details.brands || null,
+        bankDetails: vendor.details.accountNumber
+          ? {
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
+          : null,
+        verificationStatus: vendor.details.verificationStatus,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
+        emailVerified: vendor.emailIsVerified,
+        isActive: vendor.details.isActive,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: false,
+        hasVendorProfile: true,
+        onboarding: onboardingStatus,
+        createdAt: vendor.createdAt,
+        updatedAt: vendor.updatedAt,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -529,44 +652,65 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
-      // Combine SSO data + vendor profile data
+      // Clean response - only essential fields
       return {
-        statusCode: 200,
-        message: 'Vendor profile retrieved successfully',
-        data: {
-          id: vendorProfile?.id || null,
-          aavakUserId: keycloakUserId,
-          phone: ssoUserData?.phone || null,
-          email: vendorProfile?.email || null,
-          fullName: vendorProfile?.fullName || null,
-          businessName: vendorProfile?.details?.businessName || null,
-          taxId: vendorProfile?.details?.taxId || null,
-          gstNumber: vendorProfile?.details?.gstNumber || null,
-          panNumber: vendorProfile?.details?.panNumber || null,
-          brands: vendorProfile?.details?.brands || null,
-          businessAddress: vendorProfile?.details?.businessAddress || null,
-          verificationStatus:
-            vendorProfile?.details?.verificationStatus || 'pending',
-          platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: !!ssoUserData,
-          emailVerified: vendorProfile?.emailIsVerified ?? false,
-          isActive: vendorProfile?.details?.isActive ?? true,
-          deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-          isNewProfile: !hasVendorProfile,
-          hasVendorProfile,
-          onboarding: onboardingStatus,
-          // Include rejection tracking info
-          rejectionStep: vendorProfile?.details?.rejectionStep || null,
-          rejectionReason: vendorProfile?.details?.rejectionReason || null,
-          rejectionHistory: vendorProfile?.details?.rejectionHistory || null,
-          lastRejectionAt: vendorProfile?.details?.lastRejectionAt || null,
-          isCompleted: vendorProfile?.details?.isCompleted || false,
-          onboardingStep: vendorProfile?.details?.onboardingStep || 1,
-          createdAt: vendorProfile?.createdAt || new Date(),
-          updatedAt: vendorProfile?.updatedAt || new Date(),
-        },
+        id: vendorProfile?.id || null,
+        aavakUserId: keycloakUserId,
+        phone: ssoUserData?.phone || null,
+        email: vendorProfile?.email || null,
+        fullName: vendorProfile?.fullName || null,
+        businessName: vendorProfile?.details?.businessName || null,
+        businessDetails: vendorProfile?.details?.businessAddress
+          ? {
+              name: vendorProfile.details.businessName || null,
+              addressLine1: vendorProfile.details.businessAddress.street || null,
+              addressLine2: vendorProfile.details.businessAddress.addressLine2 || null,
+              pinCode: vendorProfile.details.businessAddress.pincode || null,
+              city: vendorProfile.details.businessAddress.city || null,
+              state: vendorProfile.details.businessAddress.state || null,
+              panCard: vendorProfile.details.panCardDocumentUrl || null,
+              panCardId: vendorProfile.details.panCardDocumentId || null,
+              registrationCertificate: vendorProfile.details.businessCertificateUrl || null,
+              registrationCertificateId: vendorProfile.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendorProfile?.details?.authorisedPersonDetails
+          ? {
+              name: vendorProfile.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendorProfile.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendorProfile.details.authorisedPersonDetails.email || null,
+              panCard: vendorProfile.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendorProfile.details.authorizedPersonPanCardId || null,
+              aadharCard: vendorProfile.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendorProfile.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendorProfile?.details?.gstNumber || null,
+        selfDeclared: vendorProfile?.details?.selfDeclared ?? false,
+        gstCertificate: vendorProfile?.details?.gstCertificate || null,
+        gstCertificateId: vendorProfile?.details?.gstCertificateId || null,
+        brands: vendorProfile?.details?.brands || null,
+        bankDetails: vendorProfile?.details?.accountNumber
+          ? {
+              accountNumber: vendorProfile.details.accountNumber,
+              ifscCode: vendorProfile.details.ifscCode,
+              accountHolderName: vendorProfile.details.accountHolderName,
+            }
+          : null,
+        verificationStatus:
+          vendorProfile?.details?.verificationStatus || 'pending',
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: !!ssoUserData,
+        emailVerified: vendorProfile?.emailIsVerified ?? false,
+        isActive: vendorProfile?.details?.isActive ?? true,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: !hasVendorProfile,
+        hasVendorProfile,
+        onboarding: onboardingStatus,
+        createdAt: vendorProfile?.createdAt || new Date(),
+        updatedAt: vendorProfile?.updatedAt || new Date(),
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -648,37 +792,62 @@ export class VendorProfileService {
         await this.calculateOnboardingStatus(vendor);
 
       return {
-        statusCode: 200,
-        message: 'Profile submitted for admin verification successfully',
-        data: {
-          id: vendor.id,
-          aavakUserId: keycloakUserId,
-          phone: vendor.mobile || ssoUserData?.phone || null,
-          email: vendor.email,
-          fullName: vendor.fullName,
-          businessName: vendor.details.businessName,
-          brands: vendor.details.brands,
-          taxId: vendor.details.taxId,
-          gstNumber: vendor.details.gstNumber,
-          panNumber: vendor.details.panNumber,
-          businessAddress: vendor.details.businessAddress,
-          accountNumber: vendor.details.accountNumber,
-          ifscCode: vendor.details.ifscCode,
-          accountHolderName: vendor.details.accountHolderName,
-          verificationStatus: vendor.details.verificationStatus,
-          platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-          phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-          emailVerified: false,
-          isActive: vendor.details.isActive,
-          deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-          fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-          hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-          onboarding: finalOnboardingStatus,
-          submittedForVerificationAt: vendor.details.submittedForVerificationAt,
-          verificationNotes: vendor.details.verificationNotes,
-          createdAt: vendor.createdAt,
-          updatedAt: vendor.updatedAt,
-        },
+        id: vendor.id,
+        aavakUserId: keycloakUserId,
+        phone: vendor.mobile || ssoUserData?.phone || null,
+        email: vendor.email,
+        fullName: vendor.fullName,
+        businessName: vendor.details.businessName,
+        businessDetails: vendor.details.businessAddress
+          ? {
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate: vendor.details.businessCertificateUrl || null,
+              registrationCertificateId: vendor.details.businessCertificateId || null,
+            }
+          : null,
+        authorisedPersonDetails: vendor.details.authorisedPersonDetails
+          ? {
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
+          : null,
+        gstNumber: vendor.details.gstNumber,
+        selfDeclared: vendor.details.selfDeclared ?? false,
+        gstCertificate: vendor.details.gstCertificate || null,
+        gstCertificateId: vendor.details.gstCertificateId || null,
+        brands: vendor.details.brands,
+        bankDetails: vendor.details.accountNumber
+          ? {
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
+          : null,
+        verificationStatus: vendor.details.verificationStatus,
+        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
+        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
+        emailVerified: vendor.emailIsVerified,
+        isActive: vendor.details.isActive,
+        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
+        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
+        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
+        isNewProfile: false,
+        hasVendorProfile: true,
+        onboarding: finalOnboardingStatus,
+        createdAt: vendor.createdAt,
+        updatedAt: vendor.updatedAt,
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -762,7 +931,7 @@ export class VendorProfileService {
               }
             }
             if (brandUrls.length > 0) {
-              documents.brandDocumentUrls = brandUrls;
+              documents.brandDocuments = brandUrls;
             }
           }
           break;

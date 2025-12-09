@@ -128,14 +128,14 @@ export class SsoJwtStrategy extends PassportStrategy(Strategy, 'sso-jwt') {
 
   validate(payload: SsoJwtPayload): SsoJwtPayload {
     try {
-      this.logger.log(
-        `🔍 SSO JWT Validation started for payload: ${JSON.stringify({
-          sub: payload.sub,
-          iss: payload.iss,
-          exp: payload.exp,
-          preferred_username: payload.preferred_username,
-        })}`,
-      );
+      // this.logger.log(
+      //   `🔍 SSO JWT Validation started for payload: ${JSON.stringify({
+      //     sub: payload.sub,
+      //     iss: payload.iss,
+      //     exp: payload.exp,
+      //     preferred_username: payload.preferred_username,
+      //   })}`,
+      // );
 
       // Validate required fields
       if (!payload.sub) {
@@ -145,9 +145,9 @@ export class SsoJwtStrategy extends PassportStrategy(Strategy, 'sso-jwt') {
 
       // Validate expiration (JWKS client should handle signature validation)
       const currentTime = Math.floor(Date.now() / 1000);
-      this.logger.log(
-        `🔍 Expiration check - Current: ${currentTime}, Token exp: ${payload.exp}`,
-      );
+      // this.logger.log(
+      //   `🔍 Expiration check - Current: ${currentTime}, Token exp: ${payload.exp}`,
+      // );
       if (payload.exp < currentTime) {
         this.logger.error('❌ SSO JWT Validation failed: token expired');
         throw new UnauthorizedException('Token expired');

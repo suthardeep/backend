@@ -1,4 +1,4 @@
-import { IsString } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateBankDetailsDto {
@@ -19,5 +19,14 @@ export class CreateBankDetailsDto {
     description: 'Bank proof document S3 URL (cancelled cheque/bank statement)',
   })
   @IsString()
-  bankProofDocumentUrl: string;
+  bankProofDocument: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'uuid-12345',
+    description: 'Bank proof document media ID for audit trail (optional)',
+  })
+  @IsOptional()
+  @IsString()
+  bankProofDocumentId?: string;
 }

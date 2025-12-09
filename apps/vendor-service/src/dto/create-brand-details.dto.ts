@@ -54,7 +54,17 @@ export class BrandDetailObject {
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
-  brandDocumentUrls?: string[];
+  brandDocuments?: string[];
+
+  @ApiProperty({
+    required: false,
+    example: ['uuid-1', 'uuid-2'],
+    description: 'Brand document media IDs for audit trail (optional)',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  brandDocumentIds?: string[];
 }
 
 export class CreateBrandDetailsDto {
@@ -68,10 +78,11 @@ export class CreateBrandDetailsDto {
         selectedCategories: ['Electronics & Gadgets'],
         website: 'https://mybrand.com',
         socialMedia: '@mybrand_official',
-        brandDocumentUrls: [
+        brandDocuments: [
           'https://bucket.s3.amazonaws.com/vendor-documents/doc1.pdf',
           'https://bucket.s3.amazonaws.com/vendor-documents/doc2.pdf',
         ],
+        brandDocumentIds: ['uuid-1', 'uuid-2'],
       },
     ],
   })
