@@ -42,14 +42,5 @@ export class UploadMediaDto {
   @IsNotEmpty()
   size: string;
 
-  @ApiProperty({
-    required: false,
-    description: 'User ID',
-    example: 'user-uuid',
-  })
-  @IsOptional()
-  @IsString()
-  userId?: string;
-
-  // Note: file is handled by @UploadedFile() decorator in controller
+  // Note: userId is auto-resolved from bearer token; file is handled by @UploadedFile() decorator
 }

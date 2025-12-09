@@ -117,7 +117,7 @@ export class VendorProfileService {
           verificationStatus: vendor.details?.verificationStatus,
           platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
           phoneVerified: vendor.mobileIsVerified,
-          emailVerified: false,
+          emailVerified: vendor.emailIsVerified,
           isActive: vendor.details?.isActive,
           deviceId: ssoUserData.devices?.[0]?.deviceId || null,
           fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
@@ -225,7 +225,7 @@ export class VendorProfileService {
           verificationStatus: vendor.details.verificationStatus,
           platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
           phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-          emailVerified: false,
+          emailVerified: vendor.emailIsVerified,
           isActive: vendor.details.isActive,
           deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
           fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
@@ -332,7 +332,7 @@ export class VendorProfileService {
           verificationStatus: vendor.details.verificationStatus,
           platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
           phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-          emailVerified: false,
+          emailVerified: vendor.emailIsVerified,
           isActive: vendor.details.isActive,
           deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
           fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
@@ -477,7 +477,7 @@ export class VendorProfileService {
           verificationStatus: vendor.details.verificationStatus,
           platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
           phoneVerified: !!ssoUserData,
-          emailVerified: false,
+          emailVerified: vendor.emailIsVerified,
           isActive: vendor.details.isActive,
           deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
           fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
@@ -540,7 +540,7 @@ export class VendorProfileService {
             vendorProfile?.details?.verificationStatus || 'pending',
           platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
           phoneVerified: !!ssoUserData,
-          emailVerified: false,
+          emailVerified: vendorProfile?.emailIsVerified ?? false,
           isActive: vendorProfile?.details?.isActive ?? true,
           deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
           fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
@@ -548,29 +548,6 @@ export class VendorProfileService {
           isNewProfile: !hasVendorProfile,
           hasVendorProfile,
           onboarding: onboardingStatus,
-          // Document URLs (S3 - Primary)
-          panCardDocumentUrl:
-            vendorProfile?.details?.panCardDocumentUrl || null,
-          businessCertificateUrl:
-            vendorProfile?.details?.businessCertificateUrl || null,
-          gstCertificateUrl: vendorProfile?.details?.gstCertificateUrl || null,
-          bankProofDocumentUrl:
-            vendorProfile?.details?.bankProofDocumentUrl || null,
-          authorizedPersonPanCardUrl:
-            vendorProfile?.details?.authorizedPersonPanCardUrl || null,
-          authorizedPersonAadharCardUrl:
-            vendorProfile?.details?.authorizedPersonAadharCardUrl || null,
-          // Document IDs (Legacy - Audit/Reference)
-          panCardDocumentId: vendorProfile?.details?.panCardDocumentId || null,
-          businessCertificateId:
-            vendorProfile?.details?.businessCertificateId || null,
-          gstCertificateId: vendorProfile?.details?.gstCertificateId || null,
-          bankProofDocumentId:
-            vendorProfile?.details?.bankProofDocumentId || null,
-          authorizedPersonPanCardId:
-            vendorProfile?.details?.authorizedPersonPanCardId || null,
-          authorizedPersonAadharCardId:
-            vendorProfile?.details?.authorizedPersonAadharCardId || null,
           // Include rejection tracking info
           rejectionStep: vendorProfile?.details?.rejectionStep || null,
           rejectionReason: vendorProfile?.details?.rejectionReason || null,
@@ -812,10 +789,10 @@ export class VendorProfileService {
     // Step 1: Account Creation with T&C
     const step1Requirements: string[] = [];
     if (!vendor) step1Requirements.push('Create vendor profile');
-    if (!vendor?.email) step1Requirements.push('Email address');
     if (!vendor?.fullName) step1Requirements.push('Full name');
     if (!vendor?.details?.acceptedTC)
       step1Requirements.push('Accept Terms & Conditions');
+    // Email is now optional - can be verified separately via /vendor/email/verify-otp
 
     // Step 2: Business Details with GST Logic
     const step2Requirements: string[] = [];
@@ -880,13 +857,8 @@ export class VendorProfileService {
         step: 1,
         name: 'Create Profile',
         description:
-          'Set up your basic vendor profile with email, full name, and accept T&C',
-        completed: !!(
-          vendor &&
-          vendor.email &&
-          vendor.fullName &&
-          vendor.details?.acceptedTC
-        ),
+          'Set up your basic vendor profile with full name and accept T&C (email verification is optional)',
+        completed: !!(vendor && vendor.fullName && vendor.details?.acceptedTC),
         required: true,
         missingRequirements: step1Requirements,
         completedAt: vendor?.createdAt,

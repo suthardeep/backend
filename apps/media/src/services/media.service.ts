@@ -14,7 +14,6 @@ import {
   MediaListResponseDto,
   MediaResponseDto,
 } from '../dto/media-response.dto';
-import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
 
 @Injectable()
 export class MediaService {
@@ -27,25 +26,23 @@ export class MediaService {
   async uploadFile(
     file: Express.Multer.File,
     uploadDto: UploadMediaDto,
-    req: AuthenticatedRequest,
+    userId: string,
   ): Promise<MediaFile> {
     if (!file) {
       throw new BadRequestException('File is required');
     }
 
-    this.validateFile(file);
-
-    // Get userId from request or DTO
-    const userId = uploadDto.userId || req.user?.id;
     if (!userId) {
       throw new BadRequestException('User ID is required');
     }
+
+    this.validateFile(file);
 
     // Generate S3 key
     const key = this.generateS3Key(uploadDto.group, file.originalname);
     const s3Url = await this.s3Service.uploadFile(file, key);
 
-    // Create media record
+    // Create media record with resolved userId (UUID from user table)
     const media = this.mediaRepo.create({
       originalName: file.originalname,
       fileName: key,

@@ -106,29 +106,18 @@ export class MediaController {
     @UploadedFile() file: Express.Multer.File,
     @Body() body: UploadMediaDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<MediaUploadResponseDto> {
-    // Auto-resolve user ID from bearer token if not provided in DTO
-    if (!body.userId) {
-      try {
-        const userContext =
-          await this.userContextService.resolveUserContext(req);
-        body.userId = userContext.entityId;
-      } catch (error) {
-        // If user context resolution fails, let the service handle the error
-        console.warn('Failed to auto-resolve user ID from token:', error);
-      }
-    }
+  ): Promise<any> {
+    // Resolve user context from bearer token (mandatory for proper UUID mapping from user table)
+    const userContext = await this.userContextService.resolveUserContext(req);
 
-    const media = await this.mediaService.uploadFile(file, body, req);
+    const media = await this.mediaService.uploadFile(
+      file,
+      body,
+      userContext.entityId,
+    );
 
-    return {
-      id: media.id,
-      url: media.s3Url,
-      type: media.type,
-      group: media.group,
-      fileSize: media.fileSize,
-      mimeType: media.mimeType,
-    };
+    // Return all media columns
+    return media;
   }
 
   @Get('list')
