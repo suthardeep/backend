@@ -516,10 +516,12 @@ export class VendorProfileService {
         vendor.details.hasGST = true;
         vendor.details.selfDeclared = false;
         vendor.details.gstCertificate = businessData.gstCertificate;
+        vendor.details.gstCertificateId = businessData.gstCertificateId;
       } else if (businessData.selfDeclared) {
         vendor.details.hasGST = false;
         vendor.details.gstNumber = undefined;
         vendor.details.gstCertificate = undefined;
+        vendor.details.gstCertificateId = undefined;
       }
 
       // Store S3 URLs directly + Media IDs (if provided)
