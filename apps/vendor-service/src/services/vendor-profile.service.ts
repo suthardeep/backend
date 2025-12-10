@@ -151,6 +151,8 @@ export class VendorProfileService {
               accountNumber: vendor.details.accountNumber,
               ifscCode: vendor.details.ifscCode,
               accountHolderName: vendor.details.accountHolderName,
+              bankProof: vendor.details.bankProofDocumentUrl || null,
+              bankProofId: vendor.details.bankProofDocumentId || null,
             }
           : null,
         verificationStatus: vendor.details?.verificationStatus || 'pending',
