@@ -654,7 +654,7 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
-      // Clean response - only essential fields
+      
       return {
         id: vendorProfile?.id || null,
         aavakUserId: keycloakUserId,
@@ -697,6 +697,8 @@ export class VendorProfileService {
               accountNumber: vendorProfile.details.accountNumber,
               ifscCode: vendorProfile.details.ifscCode,
               accountHolderName: vendorProfile.details.accountHolderName,
+              bankProof: vendorProfile.details.bankProofDocumentUrl || null,
+              bankProofId: vendorProfile.details.bankProofDocumentId || null,
             }
           : null,
         verificationStatus:
