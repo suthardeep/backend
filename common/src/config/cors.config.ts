@@ -8,7 +8,7 @@ export function getCorsConfig(configService: ConfigService): CorsOptions {
     origin: corsOrigins.length === 1 && corsOrigins[0] === '*' ? '*' : corsOrigins,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: corsOrigins[0] !== '*', // Only allow credentials if not using wildcard
+    credentials: corsOrigins[0] !== '*', 
   };
 }
 

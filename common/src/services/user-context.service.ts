@@ -6,13 +6,14 @@ import { MediaGroup, MediaGroupHelper } from '../enums/media-group.enum';
 import { Vendor } from '../../../apps/vendor-service/src/entities/vendor.entity';
 import { Customer } from '../../../apps/customer-service/src/entities/customer.entity';
 import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.entity';
+import { WarehouseUser } from '../../../apps/warehouse-service/src/entities/warehouse-user.entity';
 
 export interface UserContext {
-  entityId: string;       
-  entityType: 'vendor' | 'customer' | 'admin';
-  ssoUserId: string | null;  
-  uploadedBy: string;         
-  authType: 'sso' | 'jwt';    
+  entityId: string;
+  entityType: 'vendor' | 'customer' | 'admin' | 'warehouse';
+  ssoUserId: string | null;
+  uploadedBy: string;
+  authType: 'sso' | 'jwt';
 }
 
 @Injectable()
@@ -24,6 +25,8 @@ export class UserContextService {
     private readonly customerRepo: Repository<Customer>,
     @InjectRepository(AdminUser)
     private readonly adminRepo: Repository<AdminUser>,
+    @InjectRepository(WarehouseUser)
+    private readonly warehouseUserRepo: Repository<WarehouseUser>,
   ) {}
 
   async resolveUserContext(req: AuthenticatedRequest): Promise<UserContext> {
@@ -44,12 +47,17 @@ export class UserContextService {
   }
 
   private determineAuthType(req: AuthenticatedRequest): 'sso' | 'jwt' {
-    // Check if this is a Keycloak SSO token by looking for resource_access
+    // Use auth_source from unified JWT if available (new system)
+    if (req.user?.auth_source) {
+      return req.user.auth_source === 'sso' ? 'sso' : 'jwt';
+    }
+
+    // Fallback: Check if this is a Keycloak SSO token by looking for resource_access (backward compatibility)
     if (req.user?.resource_access) {
       return 'sso'; // Keycloak SSO token
     }
 
-    return 'jwt'; // Admin users via local JWT
+    return 'jwt'; // Local JWT
   }
 
   private extractUserTypeFromKeycloakToken(user: any): 'vendor' | 'customer' | null {
@@ -157,11 +165,31 @@ export class UserContextService {
 
   private async resolveJwtUserContext(user: any): Promise<UserContext> {
     const userId = user.sub || user.id || user.email;
+    const userType = user.type; // Use type from unified JWT
 
     if (!userId) {
       throw new BadRequestException('Invalid JWT user context - missing user identifier');
     }
 
+    // If JWT has type field, use it to determine which table to query (new unified system)
+    if (userType) {
+      if (userType === 'warehouse') {
+        return this.resolveWarehouseUserContext(userId);
+      } else if (userType === 'admin') {
+        return this.resolveAdminUserContext(userId);
+      } else if (userType === 'vendor') {
+        // For vendor JWT tokens (vendor-staff), look up in vendor table
+        return this.resolveVendorUserContext(userId);
+      } else if (userType === 'customer') {
+        return this.resolveCustomerJwtContext(userId);
+      }
+    }
+
+    // Fallback for old JWT tokens without type field: assume admin
+    return this.resolveAdminUserContext(userId);
+  }
+
+  private async resolveAdminUserContext(userId: string): Promise<UserContext> {
     try {
       let adminUser: AdminUser | null = null;
 
@@ -192,6 +220,84 @@ export class UserContextService {
       };
     } catch (error) {
       throw new BadRequestException(`Admin user not found for JWT user: ${userId}`);
+    }
+  }
+
+  private async resolveWarehouseUserContext(userId: string): Promise<UserContext> {
+    try {
+      let warehouseUser: WarehouseUser | null = null;
+
+      // Try to find warehouse user by ID first (if userId looks like a UUID)
+      if (userId.length === 36 && userId.includes('-')) {
+        warehouseUser = await this.warehouseUserRepo.findOne({
+          where: { id: userId }
+        });
+      }
+
+      // If not found by ID, try by email
+      if (!warehouseUser && userId.includes('@')) {
+        warehouseUser = await this.warehouseUserRepo.findOne({
+          where: { email: userId }
+        });
+      }
+
+      if (!warehouseUser) {
+        throw new BadRequestException(`Warehouse user not found for JWT user: ${userId}`);
+      }
+
+      return {
+        entityId: warehouseUser.id,
+        entityType: 'warehouse',
+        ssoUserId: null,
+        uploadedBy: warehouseUser.id,
+        authType: 'jwt'
+      };
+    } catch (error) {
+      throw new BadRequestException(`Warehouse user not found for JWT user: ${userId}`);
+    }
+  }
+
+  private async resolveVendorUserContext(userId: string): Promise<UserContext> {
+    try {
+      const vendor = await this.vendorRepo.findOne({
+        where: { id: userId }
+      });
+
+      if (!vendor) {
+        throw new BadRequestException(`Vendor not found for JWT user: ${userId}`);
+      }
+
+      return {
+        entityId: vendor.id,
+        entityType: 'vendor',
+        ssoUserId: null,
+        uploadedBy: vendor.id,
+        authType: 'jwt'
+      };
+    } catch (error) {
+      throw new BadRequestException(`Vendor not found for JWT user: ${userId}`);
+    }
+  }
+
+  private async resolveCustomerJwtContext(userId: string): Promise<UserContext> {
+    try {
+      const customer = await this.customerRepo.findOne({
+        where: { id: userId }
+      });
+
+      if (!customer) {
+        throw new BadRequestException(`Customer not found for JWT user: ${userId}`);
+      }
+
+      return {
+        entityId: customer.id,
+        entityType: 'customer',
+        ssoUserId: null,
+        uploadedBy: customer.id,
+        authType: 'jwt'
+      };
+    } catch (error) {
+      throw new BadRequestException(`Customer not found for JWT user: ${userId}`);
     }
   }
 

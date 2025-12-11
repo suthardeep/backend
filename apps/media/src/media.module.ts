@@ -7,6 +7,7 @@ import { MediaFile } from './entities/media.entity';
 import { Vendor } from '../../../apps/vendor-service/src/entities/vendor.entity';
 import { Customer } from '../../../apps/customer-service/src/entities/customer.entity';
 import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.entity';
+import { WarehouseUser } from '../../../apps/warehouse-service/src/entities/warehouse-user.entity';
 import { TestTable } from './entities/test.entity';
 import { MediaService } from './services/media.service';
 import { S3Service } from './services/s3.service';
@@ -23,6 +24,7 @@ import { UserContextService } from '../../../common/src/services/user-context.se
       Vendor,
       Customer,
       AdminUser,
+      WarehouseUser,
       TestTable,
     ]),
     HttpModule.register({

@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { WarehouseUser } from '../entities/warehouse-user.entity';
+import {
+  WarehouseUser,
+  WarehouseUserRole,
+} from '../entities/warehouse-user.entity';
 import { Warehouse } from '../entities/warehouse.entity';
 import { CustomJwtService } from '../../../../common/src/auth/jwt.service';
 import { JwtPayload, TokenPair } from '../../../../common/src/types';
@@ -79,12 +82,18 @@ export class WarehouseAuthService {
     const savedUser = await this.warehouseUserRepository.save(warehouseUser);
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    // Map warehouse role to JWT role
+    const mappedRole =
+      savedUser.role === WarehouseUserRole.WAREHOUSE_ADMIN
+        ? 'admin'
+        : 'warehouse_manager';
+    const payload: Partial<JwtPayload> = {
       sub: savedUser.id,
       email: savedUser.email,
-      role: savedUser.role,
+      role: mappedRole,
       type: 'warehouse',
       warehouseId: savedUser.warehouseId,
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -125,12 +134,18 @@ export class WarehouseAuthService {
     }
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    // Map warehouse role to JWT role
+    const mappedRole =
+      user.role === WarehouseUserRole.WAREHOUSE_ADMIN
+        ? 'admin'
+        : 'warehouse_manager';
+    const payload: Partial<JwtPayload> = {
       sub: user.id,
       email: user.email,
-      role: user.role,
+      role: mappedRole,
       type: 'warehouse',
       warehouseId: user.warehouseId,
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -159,18 +174,24 @@ export class WarehouseAuthService {
     }
 
     // Create payload for new access token
-    const payload: JwtPayload = {
+    // Map warehouse role to JWT role
+    const mappedRole =
+      user.role === WarehouseUserRole.WAREHOUSE_ADMIN
+        ? 'admin'
+        : 'warehouse_manager';
+    const payload: Partial<JwtPayload> = {
       sub: user.id,
       email: user.email,
-      role: user.role,
+      role: mappedRole,
       type: 'warehouse',
       warehouseId: user.warehouseId,
+      auth_source: 'local',
     };
 
     // Generate new access token
     const accessToken = this.customJwtService.refreshAccessToken(
       refreshToken,
-      payload,
+      payload as JwtPayload,
     );
 
     return { accessToken };

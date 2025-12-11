@@ -1,3 +1,12 @@
+// Core type-based guards
 export { AdminGuard } from './admin.guard';
-export { AdminStaffGuard } from './admin-staff.guard';
-export { WarehouseStaffGuard } from './warehouse-staff.guard';
+export { WarehouseGuard } from './warehouse.guard';
+export { VendorGuard } from './vendor.guard';
+export { CustomerGuard } from './customer.guard';
+
+// Authentication guards
+export { JwtAuthGuard } from './jwt-auth.guard';
+
+
+// RBAC guard
+export { PermissionsGuard } from './permissions.guard';

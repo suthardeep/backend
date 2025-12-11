@@ -1,20 +1,20 @@
 import {
-  Injectable,
   CanActivate,
   ExecutionContext,
+  Injectable,
   ForbiddenException,
 } from '@nestjs/common';
-import { JwtPayload } from '../types';
+import { JwtPayload } from '../types/jwt.types';
 
 @Injectable()
-export class AdminStaffGuard implements CanActivate {
+export class VendorGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<{ user: JwtPayload }>();
     const user = request.user;
 
-    if (!user || user.type !== 'admin-staff') {
+    if (!user || user.type !== 'vendor') {
       throw new ForbiddenException(
-        'Access denied. Admin Staff privileges required.',
+        'Access denied. Vendor privileges required.',
       );
     }
 

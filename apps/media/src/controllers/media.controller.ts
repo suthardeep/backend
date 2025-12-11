@@ -34,7 +34,7 @@ import {
   MediaUploadResponseDto,
   BulkUploadResponseDto,
 } from '../dto/media-response.dto';
-import { FlexibleAuthGuard } from '../../../../common/src/guards/flexible-auth.guard';
+import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { UserContextService } from '../../../../common/src/services/user-context.service';
 import { ForbiddenException } from '@nestjs/common';
@@ -45,7 +45,7 @@ const memoryStorage = multer.memoryStorage();
 @ApiTags('Media')
 @ApiBearerAuth('bearerAuth')
 @Controller('media')
-@UseGuards(FlexibleAuthGuard)
+@UseGuards(JwtAuthGuard)
 export class MediaController {
   constructor(
     private readonly mediaService: MediaService,

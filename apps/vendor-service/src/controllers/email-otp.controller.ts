@@ -12,10 +12,10 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { SsoJwtAuthGuard } from '../../../../common/src/guards/sso-jwt-auth.guard';
+import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
+import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { EmailOtpService } from '../services/email-otp.service';
 import { SendEmailOtpDto, VerifyEmailOtpDto } from '../dto/email-otp.dto';
-import type { Request as ExpressRequest } from 'express';
 
 @ApiTags('Vendor - Email Verification')
 @Controller('vendor/email')
@@ -23,10 +23,10 @@ export class EmailOtpController {
   constructor(private emailOtpService: EmailOtpService) {}
 
   @Post('send-otp')
-  @UseGuards(SsoJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Send OTP to vendor email (SSO Protected)' })
+  @ApiOperation({ summary: 'Send OTP to vendor email (JWT Protected)' })
   @ApiResponse({
     status: 200,
     description: 'OTP sent successfully',
@@ -47,7 +47,7 @@ export class EmailOtpController {
     description: 'Unauthorized - bearer token required',
   })
   async sendOtp(
-    @Request() req: ExpressRequest & { user: { sub: string } },
+    @Request() req: AuthenticatedRequest,
     @Body() dto: SendEmailOtpDto,
   ) {
     const result = await this.emailOtpService.sendOtp(dto.email);
@@ -59,10 +59,10 @@ export class EmailOtpController {
   }
 
   @Post('resend-otp')
-  @UseGuards(SsoJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Resend OTP to vendor email (SSO Protected)' })
+  @ApiOperation({ summary: 'Resend OTP to vendor email (JWT Protected)' })
   @ApiResponse({
     status: 200,
     description: 'OTP resent successfully',
@@ -83,7 +83,7 @@ export class EmailOtpController {
     description: 'Unauthorized - bearer token required',
   })
   async resendOtp(
-    @Request() req: ExpressRequest & { user: { sub: string } },
+    @Request() req: AuthenticatedRequest,
     @Body() dto: SendEmailOtpDto,
   ) {
     const result = await this.emailOtpService.sendOtp(dto.email);
@@ -95,10 +95,10 @@ export class EmailOtpController {
   }
 
   @Post('verify-otp')
-  @UseGuards(SsoJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Verify OTP sent to vendor email (SSO Protected)' })
+  @ApiOperation({ summary: 'Verify OTP sent to vendor email (JWT Protected)' })
   @ApiResponse({
     status: 200,
     description: 'Email verified successfully',
@@ -123,11 +123,11 @@ export class EmailOtpController {
     description: 'No OTP found for this email',
   })
   async verifyOtp(
-    @Request() req: ExpressRequest & { user: { sub: string } },
+    @Request() req: AuthenticatedRequest,
     @Body() dto: VerifyEmailOtpDto,
   ) {
-    const keycloakUserId = req.user.sub;
-    await this.emailOtpService.verifyOtp(dto.email, dto.otp, keycloakUserId);
+    const userId = req.user.sub;
+    await this.emailOtpService.verifyOtp(dto.email, dto.otp, userId);
     return {
       statusCode: 200,
       message: 'Email verified successfully',

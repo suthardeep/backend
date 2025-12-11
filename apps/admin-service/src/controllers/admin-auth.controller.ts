@@ -18,6 +18,8 @@ import {
 import { AdminAuthService } from '../services/admin-auth.service';
 import { RegisterAdminDto } from '../dto/register-admin.dto';
 import { AdminLoginDto } from '../dto/admin-login.dto';
+import { AuthTokenResponseDto } from '../dto/auth-token-response.dto';
+import { AdminProfileResponseDto } from '../dto/admin-profile-response.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
@@ -35,12 +37,14 @@ export class AdminAuthController {
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Register new admin user',
-    description: 'Creates a new admin user account with email and password',
+    description:
+      'Creates a new admin user account with email and password. Returns JWT access and refresh tokens.',
   })
   @ApiBody({ type: RegisterAdminDto })
   @ApiResponse({
     status: 201,
     description: 'Admin registered successfully',
+    type: AuthTokenResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -50,13 +54,26 @@ export class AdminAuthController {
         statusCode: 400,
         data: null,
         message: [
-          'Email already exists',
+          'Admin with this email already exists',
           'Password must be at least 8 characters',
         ],
       },
     },
   })
-  async register(@Body() registerDto: RegisterAdminDto): Promise<unknown> {
+  @ApiResponse({
+    status: 409,
+    description: 'Conflict - email already exists',
+    schema: {
+      example: {
+        statusCode: 409,
+        data: null,
+        message: 'Admin with this email already exists',
+      },
+    },
+  })
+  async register(
+    @Body() registerDto: RegisterAdminDto,
+  ): Promise<AuthTokenResponseDto> {
     return await this.adminAuthService.register(registerDto);
   }
 
@@ -64,12 +81,14 @@ export class AdminAuthController {
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({
     summary: 'Admin user login',
-    description: 'Authenticate admin user and return JWT tokens',
+    description:
+      'Authenticate admin user with email and password. Returns JWT access and refresh tokens with embedded permissions.',
   })
   @ApiBody({ type: AdminLoginDto })
   @ApiResponse({
     status: 200,
     description: 'Admin login successful',
+    type: AuthTokenResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -82,7 +101,7 @@ export class AdminAuthController {
       },
     },
   })
-  async login(@Body() loginDto: AdminLoginDto): Promise<unknown> {
+  async login(@Body() loginDto: AdminLoginDto): Promise<AuthTokenResponseDto> {
     return await this.adminAuthService.login(loginDto);
   }
 
@@ -92,12 +111,23 @@ export class AdminAuthController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Refresh access token',
-    description: 'Generate new access token using refresh token',
+    description:
+      'Generate new access token using refresh token. Requires valid JWT authentication.',
   })
   @ApiBody({ type: RefreshTokenDto })
   @ApiResponse({
     status: 200,
     description: 'Token refreshed successfully',
+    schema: {
+      example: {
+        statusCode: 200,
+        data: {
+          accessToken:
+            'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjNlNDU2Ny1lODliLTEyZDMtYTQ1Ni00MjY2MTQxNzQwMDAiLCJlbWFpbCI6ImFkbWluQGFhdmFrLmNvbSIsInR5cGUiOiJhZG1pbiIsInJvbGUiOiJhZG1pbiIsImF1dGhfc291cmNlIjoibG9jYWwiLCJwZXJtaXNzaW9ucyI6WyJhZG1pbi5tYW5hZ2VfdmVuZG9ycyJdLCJpYXQiOjE3MzQwMDAwMDAsImV4cCI6MTczNDAwMzYwMCwiaXNzIjoiYWF2YWstYmFja2VuZCJ9',
+        },
+        message: 'Success',
+      },
+    },
   })
   @ApiResponse({
     status: 401,
@@ -106,7 +136,7 @@ export class AdminAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<{ accessToken: string }> {
     const { accessToken } = await this.adminAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -120,17 +150,25 @@ export class AdminAuthController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Get admin profile',
-    description: 'Retrieve authenticated admin user profile information',
+    description:
+      'Retrieve authenticated admin user profile information. Requires valid JWT token with admin type.',
   })
   @ApiResponse({
     status: 200,
     description: 'Profile retrieved successfully',
+    type: AdminProfileResponseDto,
   })
   @ApiResponse({
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
-  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
+  @ApiResponse({
+    status: 404,
+    description: 'Admin not found',
+  })
+  async getProfile(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<AdminProfileResponseDto> {
     return await this.adminAuthService.getProfile(req.user.sub);
   }
 
@@ -140,7 +178,8 @@ export class AdminAuthController {
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Admin logout',
-    description: 'Logout admin user (client-side token removal)',
+    description:
+      'Logout admin user. Since JWTs are stateless, this is a client-side operation. Client should remove tokens from storage.',
   })
   @ApiResponse({
     status: 200,
@@ -149,11 +188,11 @@ export class AdminAuthController {
       example: {
         statusCode: 200,
         data: null,
-        message: 'Admin logout successful',
+        message: 'Admin logout successful. Please remove tokens from client.',
       },
     },
   })
-  logout(): Promise<unknown> {
+  logout(): Promise<null> {
     return Promise.resolve(null);
   }
 }

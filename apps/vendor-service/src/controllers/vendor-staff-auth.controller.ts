@@ -19,7 +19,7 @@ import { VendorStaffAuthService } from '../services/vendor-staff-auth.service';
 import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
-import { VendorStaffGuard } from '../../../../common/src/guards/vendor-staff.guard';
+import { VendorGuard } from '../../../../common/src/guards/vendor.guard';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
@@ -53,7 +53,7 @@ export class VendorStaffAuthController {
     status: 400,
     description: 'Bad request - validation errors',
   })
-  @UseGuards(JwtAuthGuard, VendorStaffGuard)
+  @UseGuards(JwtAuthGuard, VendorGuard)
   async register(
     @Body() createDto: CreateVendorStaffDto,
     @Request() req: AuthenticatedRequest,
@@ -101,7 +101,7 @@ export class VendorStaffAuthController {
     status: 401,
     description: 'Unauthorized - invalid or expired refresh token',
   })
-  @UseGuards(JwtAuthGuard, VendorStaffGuard)
+  @UseGuards(JwtAuthGuard, VendorGuard)
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
@@ -128,7 +128,7 @@ export class VendorStaffAuthController {
     status: 401,
     description: 'Unauthorized - invalid or missing token',
   })
-  @UseGuards(JwtAuthGuard, VendorStaffGuard)
+  @UseGuards(JwtAuthGuard, VendorGuard)
   async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
     return profile;
@@ -152,7 +152,7 @@ export class VendorStaffAuthController {
       },
     },
   })
-  @UseGuards(JwtAuthGuard, VendorStaffGuard)
+  @UseGuards(JwtAuthGuard, VendorGuard)
   logout(): unknown {
     return null;
   }

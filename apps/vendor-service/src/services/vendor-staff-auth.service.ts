@@ -15,9 +15,24 @@ import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
 import { VendorStaffProfileResponseDto } from '../dto/vendor-staff-profile-response.dto';
+import { VendorStaffRole } from '../entities/vendor-staff.entity';
 
 @Injectable()
 export class VendorStaffAuthService {
+  /**
+   * Maps VendorStaffRole enum to JwtPayload role type
+   */
+  private mapVendorStaffRoleToJwtRole(
+    vendorStaffRole: VendorStaffRole,
+  ): 'vendor_owner' | 'vendor_staff' {
+    switch (vendorStaffRole) {
+      case VendorStaffRole.MANAGER:
+        return 'vendor_owner';
+      case VendorStaffRole.STAFF:
+      default:
+        return 'vendor_staff';
+    }
+  }
   constructor(
     @InjectRepository(VendorStaff)
     private readonly vendorStaffRepository: Repository<VendorStaff>,
@@ -82,12 +97,13 @@ export class VendorStaffAuthService {
     const savedStaff = await this.vendorStaffRepository.save(vendorStaff);
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: savedStaff.id,
       email: savedStaff.email,
-      role: savedStaff.role,
-      type: 'vendor-staff',
+      role: this.mapVendorStaffRoleToJwtRole(savedStaff.role),
+      type: 'vendor',
       vendorId: savedStaff.vendorId,
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -135,12 +151,13 @@ export class VendorStaffAuthService {
     }
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: staff.id,
       email: staff.email,
-      role: staff.role,
-      type: 'vendor-staff',
+      role: this.mapVendorStaffRoleToJwtRole(staff.role),
+      type: 'vendor',
       vendorId: staff.vendorId,
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -173,18 +190,19 @@ export class VendorStaffAuthService {
     }
 
     // Create payload for new access token
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: staff.id,
       email: staff.email,
-      role: staff.role,
-      type: 'vendor-staff',
+      role: this.mapVendorStaffRoleToJwtRole(staff.role),
+      type: 'vendor',
       vendorId: staff.vendorId,
+      auth_source: 'local',
     };
 
     // Generate new access token
     const accessToken = this.customJwtService.refreshAccessToken(
       refreshToken,
-      payload,
+      payload as JwtPayload,
     );
 
     return { accessToken };

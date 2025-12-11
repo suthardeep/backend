@@ -21,6 +21,9 @@ import { VendorAdminService } from '../services/vendor-admin.service';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
+import { PermissionsGuard } from '../../../../common/src/guards/permissions.guard';
+import { RequirePermissions } from '../../../../common/src/decorators/permissions.decorator';
+import { Permission } from '../../../../common/src/enums/permissions.enum';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
@@ -29,15 +32,17 @@ import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 @Controller('admin/vendors')
 @UseFilters(HttpExceptionFilter)
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, AdminGuard)
+@UseGuards(JwtAuthGuard, AdminGuard, PermissionsGuard)
 export class VendorAdminController {
   constructor(private readonly vendorAdminService: VendorAdminService) {}
 
   @Get()
   @UseInterceptors(TransformInterceptor)
+  @RequirePermissions(Permission.ADMIN_MANAGE_VENDORS)
   @ApiOperation({
     summary: 'Get all vendors with filters',
-    description: 'Retrieve list of vendors with filtering and pagination',
+    description:
+      'Retrieve list of vendors with filtering and pagination (requires ADMIN_MANAGE_VENDORS permission)',
   })
   @ApiQuery({
     name: 'verificationStatus',
@@ -142,10 +147,11 @@ export class VendorAdminController {
 
   @Patch(':vendorId/approve')
   @UseInterceptors(TransformInterceptor)
+  @RequirePermissions(Permission.ADMIN_APPROVE_VENDOR)
   @ApiOperation({
     summary: 'Approve vendor profile',
     description:
-      'Admin approves vendor profile and sets verification status to verified',
+      'Admin approves vendor profile and sets verification status to verified (requires ADMIN_APPROVE_VENDOR permission)',
   })
   @ApiResponse({
     status: 200,

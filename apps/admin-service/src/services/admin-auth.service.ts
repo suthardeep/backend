@@ -53,11 +53,12 @@ export class AdminAuthService {
     const savedAdmin = await this.adminUserRepository.save(adminUser);
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: savedAdmin.id,
       email: savedAdmin.email,
       role: savedAdmin.role,
       type: 'admin',
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -90,11 +91,12 @@ export class AdminAuthService {
     }
 
     // Generate JWT tokens
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: admin.id,
       email: admin.email,
       role: admin.role,
       type: 'admin',
+      auth_source: 'local',
     };
 
     return this.customJwtService.generateTokenPair(payload);
@@ -118,17 +120,18 @@ export class AdminAuthService {
     }
 
     // Create payload for new access token
-    const payload: JwtPayload = {
+    const payload: Partial<JwtPayload> = {
       sub: admin.id,
       email: admin.email,
       role: admin.role,
       type: 'admin',
+      auth_source: 'local',
     };
 
     // Generate new access token
     const accessToken = this.customJwtService.refreshAccessToken(
       refreshToken,
-      payload,
+      payload as JwtPayload,
     );
 
     return { accessToken };

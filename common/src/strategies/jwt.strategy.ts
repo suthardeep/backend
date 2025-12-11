@@ -2,15 +2,7 @@ import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
-
-export interface LocalJwtPayload {
-  sub: string;
-  email: string;
-  role: string;
-  type: 'admin' | 'warehouse' | 'vendor-staff';
-  iat: number;
-  exp: number;
-}
+import { JwtPayload } from '../types/jwt.types';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -26,10 +18,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  validate(payload: LocalJwtPayload): LocalJwtPayload {
+  validate(payload: JwtPayload): JwtPayload {
     try {
       this.logger.log(
-        `🔍 Local JWT Validation for: ${payload.sub} (${payload.type})`,
+        `JWT Validation for: ${payload.sub} (${payload.type})`,
       );
 
       // Validate required fields
@@ -42,9 +34,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         );
       }
 
-      // Validate token type
-      if (!['admin', 'warehouse', 'vendor-staff'].includes(payload.type)) {
-        this.logger.error('❌ Local JWT Validation failed: invalid token type');
+      // Validate token type 
+      const validTypes = [
+        'admin', 'warehouse', 'vendor', 'customer'
+      ];
+
+      if (!validTypes.includes(payload.type)) {
+        this.logger.error(' JWT Validation failed: invalid token type');
         throw new UnauthorizedException(
           'Invalid token: unsupported token type',
         );
@@ -53,16 +49,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       // Validate expiration
       const currentTime = Math.floor(Date.now() / 1000);
       if (payload.exp < currentTime) {
-        this.logger.error('❌ Local JWT Validation failed: token expired');
+        this.logger.error('JWT Validation failed: token expired');
         throw new UnauthorizedException('Token expired');
       }
 
       this.logger.log(
-        ` Local token validated successfully for user: ${payload.sub}`,
+        `token validated successfully for user: ${payload.sub}`,
       );
       return payload;
     } catch (error) {
-      this.logger.error('Local token validation failed:', error);
+      this.logger.error('token validation failed:', error);
       throw new UnauthorizedException('Invalid token');
     }
   }

@@ -1,16 +1,33 @@
 import { Request } from 'express';
-import { LocalJwtPayload } from '../strategies/jwt.strategy';
-import { SsoJwtPayload } from '../strategies/sso-jwt.strategy';
+import { JwtPayload } from './jwt.types';
 
-export { LocalJwtPayload, SsoJwtPayload };
+export { JwtPayload };
 
 export interface AuthenticatedRequest extends Request {
-  user: LocalJwtPayload;
+  user: JwtPayload;
 }
 
-export interface SsoAuthenticatedRequest extends Request {
-  user: SsoJwtPayload;
-}
+/**
+ * @deprecated Use AuthenticatedRequest instead.
+ * This interface is maintained for backward compatibility only and will be removed in v3.0.
+ *
+ * The new unified JWT system uses a single AuthenticatedRequest interface for both
+ * SSO and local authentication. The `auth_source` field in JwtPayload indicates
+ * whether the user authenticated via SSO or local auth.
+ *
+ * Migration:
+ * ```typescript
+ * // OLD
+ * import { SsoAuthenticatedRequest } from '@aavak/common';
+ * async endpoint(@Request() req: SsoAuthenticatedRequest) { ... }
+ *
+ * // NEW
+ * import { AuthenticatedRequest } from '@aavak/common';
+ * async endpoint(@Request() req: AuthenticatedRequest) {
+ *   const authSource = req.user.auth_source; // 'sso' or 'local'
+ * }
+ * ```
+ */
 
 
 export interface AuthTokenPair {

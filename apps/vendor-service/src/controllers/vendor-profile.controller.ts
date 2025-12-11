@@ -3,13 +3,11 @@ import {
   Get,
   Post,
   Body,
-  BadRequestException,
   UseInterceptors,
   UseGuards,
   Request,
   UseFilters,
 } from '@nestjs/common';
-import { Request as ExpressRequest } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -28,9 +26,8 @@ import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { SubmitVerificationDto } from '../dto/submit-verification.dto';
 import { VendorOnboardingResponse } from '../dto/vendor-profile-response.dto';
-import { SsoJwtPayload } from '../../../../common/src/types/auth.types';
-import { SsoJwtAuthGuard } from '../../../../common/src/guards/sso-jwt-auth.guard';
-import * as jwt from 'jsonwebtoken';
+import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
+import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 
 @ApiTags('Vendor Profile')
 @Controller('vendor')
@@ -44,7 +41,7 @@ export class VendorProfileController {
 
   @Get('profile')
   @UseInterceptors(TransformInterceptor)
-  @UseGuards(SsoJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Get vendor profile with completion status (JWT Protected)',
@@ -63,18 +60,19 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async getVendorProfile(
-    @Request() req: ExpressRequest & { user: any },
+    @Request() req: AuthenticatedRequest,
   ): Promise<unknown> {
-    const userId = (req.user as { sub: string }).sub; // Keycloak user ID from JWT
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
 
-    // Get vendor profile with completion status (SSO + Local vendor data combined)
+    // Get vendor profile with completion status
     return this.vendorProfileService.getVendorProfile(userId, authHeader);
   }
 
   @Post('profile')
   @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({ summary: 'Create vendor profile (JWT Protected)' })
   @ApiBody({ type: CreateVendorProfileDto })
@@ -92,29 +90,16 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createVendorProfile(
-    @Request() req: ExpressRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() dto: CreateVendorProfileDto,
   ): Promise<unknown> {
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Decode token to get user info (without validation for now)
-
-    const decoded = jwt.decode(token);
-    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-      throw new BadRequestException('Invalid token format');
-    }
-
-    const tokenPayload = decoded as SsoJwtPayload;
 
     // Create vendor profile
     return this.vendorProfileService.createVendorProfile(
-      tokenPayload.sub,
+      userId,
       dto,
       authHeader,
     );
@@ -122,6 +107,7 @@ export class VendorProfileController {
 
   @Post('business-details')
   @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Add business details to vendor profile (Step 2) (JWT Protected)',
@@ -141,29 +127,16 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBusinessDetails(
-    @Request() req: ExpressRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBusinessDetailsDto,
   ): Promise<unknown> {
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Decode token to get user info (without validation for now)
-
-    const decoded = jwt.decode(token);
-    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-      throw new BadRequestException('Invalid token format');
-    }
-
-    const tokenPayload = decoded as SsoJwtPayload;
 
     // Create business details
     return this.vendorProfileService.createBusinessDetails(
-      tokenPayload.sub,
+      userId,
       dto,
       authHeader,
     );
@@ -171,6 +144,7 @@ export class VendorProfileController {
 
   @Post('brand-details')
   @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Add brand details to vendor profile (Step 3) (JWT Protected)',
@@ -192,29 +166,16 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBrandDetails(
-    @Request() req: ExpressRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBrandDetailsDto,
   ): Promise<unknown> {
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Decode token to get user info (without validation for now)
-
-    const decoded = jwt.decode(token);
-    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-      throw new BadRequestException('Invalid token format');
-    }
-
-    const tokenPayload = decoded as SsoJwtPayload;
 
     // Create brand details
     return this.vendorProfileService.createBrandDetails(
-      tokenPayload.sub,
+      userId,
       dto,
       authHeader,
     );
@@ -222,6 +183,7 @@ export class VendorProfileController {
 
   @Post('bank-details')
   @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Add bank details to vendor profile (Step 4) (JWT Protected)',
@@ -241,36 +203,20 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async createBankDetails(
-    @Request() req: ExpressRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBankDetailsDto,
   ): Promise<unknown> {
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Decode token to get user info (without validation for now)
-
-    const decoded = jwt.decode(token);
-    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-      throw new BadRequestException('Invalid token format');
-    }
-
-    const tokenPayload = decoded as SsoJwtPayload;
 
     // Create bank details
-    return this.vendorProfileService.createBankDetails(
-      tokenPayload.sub,
-      dto,
-      authHeader,
-    );
+    return this.vendorProfileService.createBankDetails(userId, dto, authHeader);
   }
 
   @Post('submit-verification')
   @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
     summary: 'Submit for admin verification (Step 5) (JWT Protected)',
@@ -292,29 +238,16 @@ export class VendorProfileController {
     description: 'Unauthorized - authorization header required',
   })
   async submitForVerification(
-    @Request() req: ExpressRequest,
+    @Request() req: AuthenticatedRequest,
     @Body() dto: SubmitVerificationDto,
   ): Promise<unknown> {
+    const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-
-    // Decode token to get user info (without validation for now)
-
-    const decoded = jwt.decode(token);
-    if (!decoded || typeof decoded !== 'object' || !('sub' in decoded)) {
-      throw new BadRequestException('Invalid token format');
-    }
-
-    const tokenPayload = decoded as SsoJwtPayload;
 
     // Submit for verification
     return this.vendorProfileService.submitForVerification(
-      tokenPayload.sub,
+      userId,
       dto.notes,
       authHeader,
     );

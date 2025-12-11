@@ -126,14 +126,17 @@ export class VendorProfileService {
               state: vendor.details.businessAddress.state || null,
               panCard: vendor.details.panCardDocumentUrl || null,
               panCardId: vendor.details.panCardDocumentId || null,
-              registrationCertificate: vendor.details.businessCertificateUrl || null,
-              registrationCertificateId: vendor.details.businessCertificateId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendor.details?.authorisedPersonDetails
           ? {
               name: vendor.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
               email: vendor.details.authorisedPersonDetails.email || null,
               panCard: vendor.details.authorizedPersonPanCardUrl || null,
               panCardId: vendor.details.authorizedPersonPanCardId || null,
@@ -267,14 +270,17 @@ export class VendorProfileService {
               state: vendor.details.businessAddress.state || null,
               panCard: vendor.details.panCardDocumentUrl || null,
               panCardId: vendor.details.panCardDocumentId || null,
-              registrationCertificate: vendor.details.businessCertificateUrl || null,
-              registrationCertificateId: vendor.details.businessCertificateId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
               name: vendor.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
               email: vendor.details.authorisedPersonDetails.email || null,
               panCard: vendor.details.authorizedPersonPanCardUrl || null,
               panCardId: vendor.details.authorizedPersonPanCardId || null,
@@ -404,14 +410,17 @@ export class VendorProfileService {
               state: vendor.details.businessAddress.state || null,
               panCard: vendor.details.panCardDocumentUrl || null,
               panCardId: vendor.details.panCardDocumentId || null,
-              registrationCertificate: vendor.details.businessCertificateUrl || null,
-              registrationCertificateId: vendor.details.businessCertificateId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
               name: vendor.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
               email: vendor.details.authorisedPersonDetails.email || null,
               panCard: vendor.details.authorizedPersonPanCardUrl || null,
               panCardId: vendor.details.authorizedPersonPanCardId || null,
@@ -582,14 +591,17 @@ export class VendorProfileService {
               state: vendor.details.businessAddress.state || null,
               panCard: vendor.details.panCardDocumentUrl || null,
               panCardId: vendor.details.panCardDocumentId || null,
-              registrationCertificate: vendor.details.businessCertificateUrl || null,
-              registrationCertificateId: vendor.details.businessCertificateId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
               name: vendor.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
               email: vendor.details.authorisedPersonDetails.email || null,
               panCard: vendor.details.authorizedPersonPanCardUrl || null,
               panCardId: vendor.details.authorizedPersonPanCardId || null,
@@ -656,7 +668,6 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
-      
       return {
         id: vendorProfile?.id || null,
         aavakUserId: keycloakUserId,
@@ -667,26 +678,36 @@ export class VendorProfileService {
         businessDetails: vendorProfile?.details?.businessAddress
           ? {
               name: vendorProfile.details.businessName || null,
-              addressLine1: vendorProfile.details.businessAddress.street || null,
-              addressLine2: vendorProfile.details.businessAddress.addressLine2 || null,
+              addressLine1:
+                vendorProfile.details.businessAddress.street || null,
+              addressLine2:
+                vendorProfile.details.businessAddress.addressLine2 || null,
               pinCode: vendorProfile.details.businessAddress.pincode || null,
               city: vendorProfile.details.businessAddress.city || null,
               state: vendorProfile.details.businessAddress.state || null,
               panCard: vendorProfile.details.panCardDocumentUrl || null,
               panCardId: vendorProfile.details.panCardDocumentId || null,
-              registrationCertificate: vendorProfile.details.businessCertificateUrl || null,
-              registrationCertificateId: vendorProfile.details.businessCertificateId || null,
+              registrationCertificate:
+                vendorProfile.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendorProfile.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendorProfile?.details?.authorisedPersonDetails
           ? {
               name: vendorProfile.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendorProfile.details.authorisedPersonDetails.mobileNumber || null,
-              email: vendorProfile.details.authorisedPersonDetails.email || null,
+              mobileNumber:
+                vendorProfile.details.authorisedPersonDetails.mobileNumber ||
+                null,
+              email:
+                vendorProfile.details.authorisedPersonDetails.email || null,
               panCard: vendorProfile.details.authorizedPersonPanCardUrl || null,
-              panCardId: vendorProfile.details.authorizedPersonPanCardId || null,
-              aadharCard: vendorProfile.details.authorizedPersonAadharCardUrl || null,
-              aadharCardId: vendorProfile.details.authorizedPersonAadharCardId || null,
+              panCardId:
+                vendorProfile.details.authorizedPersonPanCardId || null,
+              aadharCard:
+                vendorProfile.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId:
+                vendorProfile.details.authorizedPersonAadharCardId || null,
             }
           : null,
         gstNumber: vendorProfile?.details?.gstNumber || null,
@@ -814,14 +835,17 @@ export class VendorProfileService {
               state: vendor.details.businessAddress.state || null,
               panCard: vendor.details.panCardDocumentUrl || null,
               panCardId: vendor.details.panCardDocumentId || null,
-              registrationCertificate: vendor.details.businessCertificateUrl || null,
-              registrationCertificateId: vendor.details.businessCertificateId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
             }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
               name: vendor.details.authorisedPersonDetails.name || null,
-              mobileNumber: vendor.details.authorisedPersonDetails.mobileNumber || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
               email: vendor.details.authorisedPersonDetails.email || null,
               panCard: vendor.details.authorizedPersonPanCardUrl || null,
               panCardId: vendor.details.authorizedPersonPanCardId || null,

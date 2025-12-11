@@ -45,7 +45,7 @@ export class MediaGroupHelper {
   /**
    * Get allowed groups for a specific user type
    */
-  static getAllowedGroupsForUserType(userType: 'vendor' | 'customer' | 'admin'): MediaGroup[] {
+  static getAllowedGroupsForUserType(userType: 'vendor' | 'customer' | 'admin' | 'warehouse'): MediaGroup[] {
     switch (userType) {
       case 'vendor':
         return [MediaGroup.VENDOR_DOCUMENTS];
@@ -58,6 +58,10 @@ export class MediaGroupHelper {
         // Admins can upload to any group
         return [MediaGroup.VENDOR_DOCUMENTS];
 
+      case 'warehouse':
+        // Warehouse users can upload to vendor documents (for inventory management, quality checks, etc.)
+        return [MediaGroup.VENDOR_DOCUMENTS];
+
       default:
         return [];
     }
@@ -66,7 +70,7 @@ export class MediaGroupHelper {
   /**
    * Validate if a user type can upload to a specific group
    */
-  static canUserTypeUploadToGroup(userType: 'vendor' | 'customer' | 'admin', group: MediaGroup): boolean {
+  static canUserTypeUploadToGroup(userType: 'vendor' | 'customer' | 'admin' | 'warehouse', group: MediaGroup): boolean {
     const allowedGroups = this.getAllowedGroupsForUserType(userType);
     return allowedGroups.includes(group);
   }
