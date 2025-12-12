@@ -348,10 +348,6 @@ export class MediaService {
       .filter((group): group is string => typeof group === 'string')
       .sort();
 
-    if (groups.length === 0) {
-      return ['vendor-documents'];
-    }
-
     return groups;
   }
 

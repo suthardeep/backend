@@ -4,7 +4,12 @@ import {
   Column,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  ManyToMany,
+  JoinTable,
 } from 'typeorm';
+import { Role } from './role.entity';
 
 export enum AdminRole {
   SUPER_ADMIN = 'super_admin',
@@ -22,8 +27,11 @@ export class AdminUser {
   @Column()
   passwordHash: string;
 
-  @Column()
-  fullName: string;
+  @Column({ name: 'first_name', length: 100 })
+  firstName: string;
+
+  @Column({ name: 'last_name', length: 100 })
+  lastName: string;
 
   @Column({
     type: 'enum',
@@ -31,6 +39,29 @@ export class AdminUser {
     default: AdminRole.ADMIN,
   })
   role: AdminRole;
+
+  @Column({ name: 'custom_role_id', nullable: true })
+  customRoleId: string | null;
+
+  @ManyToOne(() => Role, { nullable: true })
+  @JoinColumn({ name: 'custom_role_id' })
+  customRole: Role | null;
+
+  @ManyToMany(() => Role)
+  @JoinTable({
+    name: 'admin_user_roles',
+    joinColumn: { name: 'admin_user_id', referencedColumnName: 'id' },
+    inverseJoinColumn: { name: 'role_id', referencedColumnName: 'id' },
+  })
+  customRoles: Role[];
+
+  @Column({
+    name: 'profile_image_url',
+    type: 'varchar',
+    length: 512,
+    nullable: true,
+  })
+  profileImageUrl: string | null;
 
   @Column({ default: true })
   isActive: boolean;

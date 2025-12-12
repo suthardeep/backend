@@ -15,10 +15,16 @@ export class AdminProfileResponseDto {
   email: string;
 
   @ApiProperty({
-    description: 'Full name of the admin',
-    example: 'John Doe',
+    description: 'First name of the admin',
+    example: 'John',
   })
-  fullName: string;
+  firstName: string;
+
+  @ApiProperty({
+    description: 'Last name of the admin',
+    example: 'Doe',
+  })
+  lastName: string;
 
   @ApiProperty({
     description: 'Admin role',

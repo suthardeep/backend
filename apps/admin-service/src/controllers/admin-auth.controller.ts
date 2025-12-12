@@ -107,7 +107,7 @@ export class AdminAuthController {
 
   @Post('refresh-token')
   @UseInterceptors(TransformInterceptor)
-  @ApiBearerAuth()
+  @ApiBearerAuth('bearerAuth')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Refresh access token',
@@ -146,7 +146,7 @@ export class AdminAuthController {
 
   @Get('profile')
   @UseInterceptors(TransformInterceptor)
-  @ApiBearerAuth()
+  @ApiBearerAuth('bearerAuth')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Get admin profile',
@@ -174,7 +174,7 @@ export class AdminAuthController {
 
   @Post('logout')
   @UseInterceptors(TransformInterceptor)
-  @ApiBearerAuth()
+  @ApiBearerAuth('bearerAuth')
   @UseGuards(JwtAuthGuard, AdminGuard)
   @ApiOperation({
     summary: 'Admin logout',

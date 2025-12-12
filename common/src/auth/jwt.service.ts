@@ -1,22 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService as NestJwtService } from '@nestjs/jwt';
 import { JwtPayload, TokenPair } from '../types';
-import { ROLE_PERMISSIONS } from '../config/role-permissions.config';
 
 @Injectable()
 export class CustomJwtService {
   constructor(private readonly jwtService: NestJwtService) {}
 
   generateTokenPair(payload: Partial<JwtPayload>): TokenPair {
-    
+
     if (!payload.sub || !payload.type || !payload.role) {
       throw new Error('Missing required fields for token generation');
     }
 
-    // Add permissions based on role
-    const permissions = ROLE_PERMISSIONS[payload.role] || [];
-
-    
+    // Simplified JWT: Only type + role
+    // type: admin | warehouse | vendor | customer
+    // role: super_admin | sub_admin | admin_staff | warehouse_user | warehouse_manager | vendor_owner | customer
+    // Permissions are loaded from profile API, NOT stored in JWT
     const enrichedPayload = {
       sub: payload.sub,
       email: payload.email,
@@ -25,7 +24,6 @@ export class CustomJwtService {
       auth_source: payload.auth_source || 'local',
       warehouseId: payload.warehouseId,
       vendorId: payload.vendorId,
-      permissions,
     };
 
     const accessToken = this.jwtService.sign(enrichedPayload, {

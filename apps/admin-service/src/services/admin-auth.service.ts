@@ -45,7 +45,8 @@ export class AdminAuthService {
     const adminUser = this.adminUserRepository.create({
       email: registerDto.email,
       passwordHash,
-      fullName: registerDto.fullName,
+      firstName: registerDto.firstName || 'Admin',
+      lastName: registerDto.lastName || 'User',
       role: registerDto.role || AdminRole.ADMIN,
       isActive: true,
     });
@@ -149,7 +150,8 @@ export class AdminAuthService {
     return {
       id: admin.id,
       email: admin.email,
-      fullName: admin.fullName,
+      firstName: admin.firstName,
+      lastName: admin.lastName,
       role: admin.role,
       isActive: admin.isActive,
       createdAt: admin.createdAt,

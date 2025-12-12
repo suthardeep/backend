@@ -25,14 +25,25 @@ export class RegisterAdminDto {
   @MinLength(8)
   password: string;
 
-  @ApiProperty({
-    description: 'Full name of the admin',
-    example: 'John Doe',
+  @ApiPropertyOptional({
+    description: 'First name of the admin',
+    example: 'John',
     minLength: 2,
   })
   @IsString()
   @MinLength(2)
-  fullName: string;
+  @IsOptional()
+  firstName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Last name of the admin',
+    example: 'Doe',
+    minLength: 2,
+  })
+  @IsString()
+  @MinLength(2)
+  @IsOptional()
+  lastName?: string;
 
   @ApiPropertyOptional({
     description: 'Admin role',

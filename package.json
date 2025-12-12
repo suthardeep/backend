@@ -42,7 +42,8 @@
     "migration:generate": "npm run build:common && typeorm-ts-node-commonjs migration:generate common/src/database/migrations/Migration -d common/src/database/data-source.ts",
     "migration:create": "typeorm-ts-node-commonjs migration:create common/src/database/migrations/Migration",
     "migration:run": "npm run build:common && typeorm-ts-node-commonjs migration:run -d common/src/database/data-source.ts",
-    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d common/src/database/data-source.ts"
+    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d common/src/database/data-source.ts",
+    "seed:admin": "ts-node apps/admin-service/src/seeders/run-seeds.ts"
 
 
 
