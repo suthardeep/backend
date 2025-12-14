@@ -1,6 +1,6 @@
 import { IsEnum } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { DocumentType } from '../entities/vendor-document.entity';
+import { DocumentType } from '../../../../common/src/enums';
 
 export class UploadDocumentDto {
   @ApiProperty({

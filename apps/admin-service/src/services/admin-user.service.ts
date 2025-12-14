@@ -1,11 +1,11 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
-import { AdminUser, AdminRole } from '../entities/admin-user.entity';
+import { AdminUser } from '../entities/admin-user.entity';
 import { Role } from '../entities/role.entity';
 import { CreateSubAdminDto } from '../dto/create-sub-admin.dto';
 import {
@@ -15,7 +15,9 @@ import {
 } from '../dto/sub-admin-response.dto';
 import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { ModulePermissionResponseDto } from '../dto/role-response.dto';
-import { PermissionAction } from '../entities/permission.entity';
+import { AdminRole, PermissionAction } from '../../../../common/src/enums';
+import { PaginationMetaDto } from '../../../../common/src/dto/api-response.dto';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 @Injectable()
 export class AdminUserService {
@@ -76,7 +78,7 @@ export class AdminUserService {
       where: { email: dto.email },
     });
     if (exists) {
-      throw new BadRequestException('Email already exists');
+      throw new ConflictException('Email already exists');
     }
 
     // Validate custom roles if provided
@@ -112,15 +114,22 @@ export class AdminUserService {
     return await this.findOne(admin.id);
   }
 
-  // List all sub-admins
-  async findAll(): Promise<SubAdminListItemDto[]> {
-    const admins = await this.adminRepo.find({
+  // List all sub-admins with pagination
+  async findAll(
+    page: number = 1,
+    pageSize: number = 10,
+  ): Promise<{ data: SubAdminListItemDto[]; meta: PaginationMetaDto }> {
+    const skip = (page - 1) * pageSize;
+
+    const [admins, total] = await this.adminRepo.findAndCount({
       where: { role: AdminRole.ADMIN },
       relations: ['customRoles'],
       order: { createdAt: 'DESC' },
+      skip,
+      take: pageSize,
     });
 
-    return admins.map((admin) => ({
+    const data = admins.map((admin) => ({
       id: admin.id,
       firstName: admin.firstName,
       lastName: admin.lastName,
@@ -130,6 +139,10 @@ export class AdminUserService {
       isActive: admin.isActive,
       createdAt: admin.createdAt,
     }));
+
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
   }
 
   // Get single sub-admin with full details

@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { WarehouseService } from '../services/warehouse.service';
 import { CreateWarehouseDto } from '../dto/create-warehouse.dto';
+import { WarehouseResponseDto } from '../dto/warehouse-response.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
@@ -55,7 +56,7 @@ export class WarehouseController {
   async createWarehouse(
     @Body() createDto: CreateWarehouseDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<WarehouseResponseDto> {
     return await this.warehouseService.createWarehouse(createDto, req.user.sub);
   }
 
@@ -80,7 +81,7 @@ export class WarehouseController {
     description: 'Warehouse not found',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getWarehouse(@Param('id') id: string): Promise<unknown> {
+  async getWarehouse(@Param('id') id: string): Promise<WarehouseResponseDto> {
     return await this.warehouseService.getWarehouse(id);
   }
 
@@ -100,7 +101,7 @@ export class WarehouseController {
     description: 'Unauthorized - admin access required',
   })
   @UseGuards(JwtAuthGuard, AdminGuard)
-  async getAllWarehouses(): Promise<unknown> {
+  async getAllWarehouses(): Promise<WarehouseResponseDto[]> {
     return await this.warehouseService.getAllWarehouses();
   }
 }

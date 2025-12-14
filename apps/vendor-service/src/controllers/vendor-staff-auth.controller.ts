@@ -18,6 +18,11 @@ import {
 import { VendorStaffAuthService } from '../services/vendor-staff-auth.service';
 import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
+import {
+  VendorStaffTokenResponseDto,
+  RefreshTokenResponseDto,
+} from '../dto/vendor-staff-token-response.dto';
+import { VendorStaffProfileResponseDto } from '../dto/vendor-staff-profile-response.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
 import { VendorGuard } from '../../../../common/src/guards/vendor.guard';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
@@ -57,7 +62,7 @@ export class VendorStaffAuthController {
   async register(
     @Body() createDto: CreateVendorStaffDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<VendorStaffTokenResponseDto> {
     const tokens = await this.vendorStaffAuthService.register(
       createDto,
       req.user.sub,
@@ -80,7 +85,9 @@ export class VendorStaffAuthController {
     status: 401,
     description: 'Unauthorized - invalid credentials',
   })
-  async login(@Body() loginDto: VendorStaffLoginDto): Promise<unknown> {
+  async login(
+    @Body() loginDto: VendorStaffLoginDto,
+  ): Promise<VendorStaffTokenResponseDto> {
     const tokens = await this.vendorStaffAuthService.login(loginDto);
     return tokens;
   }
@@ -105,7 +112,7 @@ export class VendorStaffAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<RefreshTokenResponseDto> {
     const { accessToken } = await this.vendorStaffAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -129,7 +136,9 @@ export class VendorStaffAuthController {
     description: 'Unauthorized - invalid or missing token',
   })
   @UseGuards(JwtAuthGuard, VendorGuard)
-  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
+  async getProfile(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<VendorStaffProfileResponseDto> {
     const profile = await this.vendorStaffAuthService.getProfile(req.user.sub);
     return profile;
   }

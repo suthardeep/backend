@@ -39,6 +39,7 @@ import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { UserContextService } from '../../../../common/src/services/user-context.service';
 import { ForbiddenException } from '@nestjs/common';
 import * as multer from 'multer';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 const memoryStorage = multer.memoryStorage();
 
@@ -204,10 +205,9 @@ export class MediaController {
   @ApiOperation({ summary: 'Get media files with filtering and pagination' })
   @ApiResponse({ type: MediaListResponseDto })
   @UseInterceptors(TransformInterceptor)
-  async getMediaList(
-    @Query() filterDto: MediaFilterDto,
-  ): Promise<MediaListResponseDto> {
-    return this.mediaService.getMediaList(filterDto);
+  async getMediaList(@Query() filterDto: MediaFilterDto) {
+    const { data, meta } = await this.mediaService.getMediaList(filterDto);
+    return ResponseUtil.paginated(data, meta);
   }
 
   @Get('groups')
@@ -358,13 +358,17 @@ export class MediaController {
   async getVendorMediaList(
     @Request() req: AuthenticatedRequest,
     @Query() filterDto: MediaFilterDto,
-  ): Promise<MediaListResponseDto> {
+  ) {
     const userContext = await this.userContextService.resolveUserContext(req);
     if (userContext.entityType !== 'vendor') {
       throw new ForbiddenException('Only vendors can access this resource');
     }
     const vendorId = userContext.entityId;
-    return await this.mediaService.getVendorMediaList(vendorId, filterDto);
+    const { data, meta } = await this.mediaService.getVendorMediaList(
+      vendorId,
+      filterDto,
+    );
+    return ResponseUtil.paginated(data, meta);
   }
 
   @Get('vendor/groups')

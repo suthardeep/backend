@@ -24,6 +24,7 @@ import {
 import { CategoryService } from '../services/category.service';
 import { CreateCategoryDto } from '../dto/create-category.dto';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
+import { CategoryResponseDto } from '../dto/category-response.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
@@ -64,7 +65,7 @@ export class CategoryController {
   async createCategory(
     @Body() createDto: CreateCategoryDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<CategoryResponseDto> {
     return this.categoryService.createCategory(createDto, req.user.sub);
   }
 
@@ -85,7 +86,7 @@ export class CategoryController {
     description: 'Category tree fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategoryTree(): Promise<unknown> {
+  async getCategoryTree(): Promise<CategoryResponseDto[]> {
     return this.categoryService.getCategoryTree();
   }
 
@@ -106,7 +107,7 @@ export class CategoryController {
     description: 'Root categories fetched successfully',
     type: ApiResponseDto,
   })
-  async getRootCategories(): Promise<unknown> {
+  async getRootCategories(): Promise<CategoryResponseDto[]> {
     return this.categoryService.getRootCategories();
   }
 
@@ -133,7 +134,9 @@ export class CategoryController {
     description: 'Search results',
     type: ApiResponseDto,
   })
-  async searchCategories(@Query('q') searchTerm: string): Promise<unknown> {
+  async searchCategories(
+    @Query('q') searchTerm: string,
+  ): Promise<CategoryResponseDto[]> {
     return this.categoryService.searchCategories(searchTerm);
   }
 
@@ -163,7 +166,7 @@ export class CategoryController {
     status: 404,
     description: 'Category not found',
   })
-  async getCategoryById(@Param('id') id: string): Promise<unknown> {
+  async getCategoryById(@Param('id') id: string): Promise<CategoryResponseDto> {
     return this.categoryService.getCategoryById(id);
   }
 
@@ -188,7 +191,9 @@ export class CategoryController {
     description: 'Category children fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategoryChildren(@Param('id') id: string): Promise<unknown> {
+  async getCategoryChildren(
+    @Param('id') id: string,
+  ): Promise<CategoryResponseDto[]> {
     return this.categoryService.getCategoryChildren(id);
   }
 
@@ -213,7 +218,9 @@ export class CategoryController {
     description: 'Category subtree fetched successfully',
     type: ApiResponseDto,
   })
-  async getCategorySubtree(@Param('id') id: string): Promise<unknown> {
+  async getCategorySubtree(
+    @Param('id') id: string,
+  ): Promise<CategoryResponseDto[]> {
     return this.categoryService.getCategorySubtree(id);
   }
 
@@ -246,7 +253,7 @@ export class CategoryController {
   async updateCategory(
     @Param('id') id: string,
     @Body() updateDto: UpdateCategoryDto,
-  ): Promise<unknown> {
+  ): Promise<CategoryResponseDto> {
     return this.categoryService.updateCategory(id, updateDto);
   }
 
@@ -305,7 +312,9 @@ export class CategoryController {
     description: 'Category deactivated successfully',
     type: ApiResponseDto,
   })
-  async softDeleteCategory(@Param('id') id: string): Promise<unknown> {
+  async softDeleteCategory(
+    @Param('id') id: string,
+  ): Promise<CategoryResponseDto> {
     return this.categoryService.softDeleteCategory(id);
   }
 }

@@ -11,14 +11,6 @@ import {
 import { Vendor } from './vendor.entity';
 import { VendorDocument } from './vendor-document.entity';
 
-export enum NatureOfBusiness {
-  MANUFACTURER = 'manufacturer',
-  DISTRIBUTOR = 'distributor',
-  WHOLESALER = 'wholesaler',
-  RETAILER = 'retailer',
-  SERVICE_PROVIDER = 'service_provider',
-}
-
 @Entity('vendor_details')
 export class VendorDetails {
   @PrimaryGeneratedColumn('uuid')

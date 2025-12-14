@@ -1,5 +1,12 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  HttpException,
+  InternalServerErrorException,
+  ConflictException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
 import { HttpService } from '@nestjs/axios';
@@ -13,6 +20,10 @@ import { DocumentService } from './document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import { MediaService } from '../../../../apps/media/src/services/media.service';
 import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
+import {
+  VendorOnboardingResponse,
+  VendorProfileResponseDto,
+} from '../dto/vendor-profile-response.dto';
 
 export interface OnboardingStep {
   step: number;
@@ -50,7 +61,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     profileData: CreateVendorProfileDto,
     authHeader?: string,
-  ) {
+  ): Promise<VendorOnboardingResponse> {
     try {
       let ssoUserData;
       try {
@@ -60,12 +71,15 @@ export class VendorProfileService {
             authHeader.replace('Bearer ', ''),
           );
         }
-      } catch {
-        throw new BadRequestException('User not found in SSO system');
+      } catch (error) {
+        if (error instanceof HttpException) {
+          throw error;
+        }
+        throw new NotFoundException('User not found in SSO system');
       }
 
       if (!ssoUserData) {
-        throw new BadRequestException('User not found');
+        throw new NotFoundException('User not found');
       }
 
       const existingVendor = await this.vendorRepository.findOne({
@@ -73,7 +87,7 @@ export class VendorProfileService {
       });
 
       if (existingVendor) {
-        throw new BadRequestException('Vendor profile already exists');
+        throw new ConflictException('Vendor profile already exists');
       }
 
       // Check if email has been verified via OTP
@@ -109,14 +123,14 @@ export class VendorProfileService {
 
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendor.id,
         aavakUserId: keycloakUserId,
         phone: vendor.mobile || ssoUserData.phone || null,
         email: vendor.email,
         fullName: vendor.fullName,
-        businessName: vendor.details?.businessName || null,
-        businessDetails: vendor.details?.businessAddress
+        businessName: vendor.details?.businessName || undefined,
+        businessAddress: vendor.details?.businessAddress
           ? {
               name: vendor.details.businessName || null,
               addressLine1: vendor.details.businessAddress.street || null,
@@ -144,11 +158,11 @@ export class VendorProfileService {
               aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
             }
           : null,
-        gstNumber: vendor.details?.gstNumber || null,
+        gstNumber: vendor.details?.gstNumber || undefined,
         selfDeclared: vendor.details?.selfDeclared ?? false,
-        gstCertificate: vendor.details?.gstCertificate || null,
-        gstCertificateId: vendor.details?.gstCertificateId || null,
-        brands: vendor.details?.brands || null,
+        gstCertificate: vendor.details?.gstCertificate || undefined,
+        gstCertificateId: vendor.details?.gstCertificateId || undefined,
+        brands: vendor.details?.brands || undefined,
         bankDetails: vendor.details?.accountNumber
           ? {
               accountNumber: vendor.details.accountNumber,
@@ -168,13 +182,24 @@ export class VendorProfileService {
         hashToken: ssoUserData.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
+        isCompleted: vendor.details?.isCompleted ?? false,
+        onboardingStep: vendor.details?.onboardingStep ?? 0,
         onboarding: onboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
       };
+
+      return {
+        statusCode: 201,
+        message: 'Vendor profile created successfully',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to create vendor profile: ' + message,
       );
     }
@@ -184,7 +209,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     brandData: CreateBrandDetailsDto,
     authHeader?: string,
-  ) {
+  ): Promise<VendorOnboardingResponse> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -253,14 +278,14 @@ export class VendorProfileService {
 
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendor.id,
         aavakUserId: keycloakUserId,
         phone: vendor.mobile || ssoUserData?.phone || null,
         email: vendor.email,
         fullName: vendor.fullName,
         businessName: vendor.details.businessName,
-        businessDetails: vendor.details.businessAddress
+        businessAddress: vendor.details.businessAddress
           ? {
               name: vendor.details.businessName || null,
               addressLine1: vendor.details.businessAddress.street || null,
@@ -290,8 +315,8 @@ export class VendorProfileService {
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || null,
-        gstCertificateId: vendor.details.gstCertificateId || null,
+        gstCertificate: vendor.details.gstCertificate || undefined,
+        gstCertificateId: vendor.details.gstCertificateId || undefined,
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
@@ -310,13 +335,24 @@ export class VendorProfileService {
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
+        isCompleted: vendor.details.isCompleted ?? false,
+        onboardingStep: vendor.details.onboardingStep,
         onboarding: onboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
       };
+
+      return {
+        statusCode: 200,
+        message: 'Brand details added successfully',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to update brand details: ' + message,
       );
     }
@@ -326,7 +362,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     bankData: CreateBankDetailsDto,
     authHeader?: string,
-  ) {
+  ): Promise<VendorOnboardingResponse> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -393,14 +429,14 @@ export class VendorProfileService {
 
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendor.id,
         aavakUserId: keycloakUserId,
         phone: vendor.mobile || ssoUserData?.phone || null,
         email: vendor.email,
         fullName: vendor.fullName,
         businessName: vendor.details.businessName,
-        businessDetails: vendor.details.businessAddress
+        businessAddress: vendor.details.businessAddress
           ? {
               name: vendor.details.businessName || null,
               addressLine1: vendor.details.businessAddress.street || null,
@@ -430,8 +466,8 @@ export class VendorProfileService {
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || null,
-        gstCertificateId: vendor.details.gstCertificateId || null,
+        gstCertificate: vendor.details.gstCertificate || undefined,
+        gstCertificateId: vendor.details.gstCertificateId || undefined,
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
@@ -450,13 +486,24 @@ export class VendorProfileService {
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
+        isCompleted: vendor.details.isCompleted ?? false,
+        onboardingStep: vendor.details.onboardingStep,
         onboarding: onboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
       };
+
+      return {
+        statusCode: 200,
+        message: 'Bank details added successfully',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to update bank details: ' + message,
       );
     }
@@ -466,7 +513,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     businessData: CreateBusinessDetailsDto,
     authHeader?: string,
-  ) {
+  ): Promise<VendorOnboardingResponse> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -574,14 +621,14 @@ export class VendorProfileService {
 
       const onboardingStatus = await this.calculateOnboardingStatus(vendor);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendor.id,
         aavakUserId: keycloakUserId,
         phone: vendor.mobile || ssoUserData?.phone || null,
         email: vendor.email,
         fullName: vendor.fullName,
         businessName: vendor.details.businessName,
-        businessDetails: vendor.details.businessAddress
+        businessAddress: vendor.details.businessAddress
           ? {
               name: vendor.details.businessName || null,
               addressLine1: vendor.details.businessAddress.street || null,
@@ -611,9 +658,9 @@ export class VendorProfileService {
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || null,
-        gstCertificateId: vendor.details.gstCertificateId || null,
-        brands: vendor.details.brands || null,
+        gstCertificate: vendor.details.gstCertificate || undefined,
+        gstCertificateId: vendor.details.gstCertificateId || undefined,
+        brands: vendor.details.brands || undefined,
         bankDetails: vendor.details.accountNumber
           ? {
               accountNumber: vendor.details.accountNumber,
@@ -631,19 +678,33 @@ export class VendorProfileService {
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
+        isCompleted: vendor.details.isCompleted ?? false,
+        onboardingStep: vendor.details.onboardingStep,
         onboarding: onboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
       };
+
+      return {
+        statusCode: 200,
+        message: 'Business details added successfully',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to update business details: ' + message,
       );
     }
   }
 
-  async getVendorProfile(keycloakUserId: string, authHeader?: string) {
+  async getVendorProfile(
+    keycloakUserId: string,
+    authHeader?: string,
+  ): Promise<VendorOnboardingResponse> {
     try {
       // Get user data from SSO
       let ssoUserData;
@@ -668,14 +729,14 @@ export class VendorProfileService {
       const onboardingStatus =
         await this.calculateOnboardingStatus(vendorProfile);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendorProfile?.id || null,
         aavakUserId: keycloakUserId,
         phone: ssoUserData?.phone || null,
-        email: vendorProfile?.email || null,
-        fullName: vendorProfile?.fullName || null,
-        businessName: vendorProfile?.details?.businessName || null,
-        businessDetails: vendorProfile?.details?.businessAddress
+        email: vendorProfile?.email || undefined,
+        fullName: vendorProfile?.fullName || undefined,
+        businessName: vendorProfile?.details?.businessName || undefined,
+        businessAddress: vendorProfile?.details?.businessAddress
           ? {
               name: vendorProfile.details.businessName || null,
               addressLine1:
@@ -710,11 +771,11 @@ export class VendorProfileService {
                 vendorProfile.details.authorizedPersonAadharCardId || null,
             }
           : null,
-        gstNumber: vendorProfile?.details?.gstNumber || null,
+        gstNumber: vendorProfile?.details?.gstNumber || undefined,
         selfDeclared: vendorProfile?.details?.selfDeclared ?? false,
-        gstCertificate: vendorProfile?.details?.gstCertificate || null,
-        gstCertificateId: vendorProfile?.details?.gstCertificateId || null,
-        brands: vendorProfile?.details?.brands || null,
+        gstCertificate: vendorProfile?.details?.gstCertificate || undefined,
+        gstCertificateId: vendorProfile?.details?.gstCertificateId || undefined,
+        brands: vendorProfile?.details?.brands || undefined,
         bankDetails: vendorProfile?.details?.accountNumber
           ? {
               accountNumber: vendorProfile.details.accountNumber,
@@ -735,13 +796,28 @@ export class VendorProfileService {
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         isNewProfile: !hasVendorProfile,
         hasVendorProfile,
+        isCompleted: vendorProfile?.details?.isCompleted ?? false,
+        onboardingStep: vendorProfile?.details?.onboardingStep ?? 0,
         onboarding: onboardingStatus,
         createdAt: vendorProfile?.createdAt || new Date(),
         updatedAt: vendorProfile?.updatedAt || new Date(),
       };
+
+      return {
+        statusCode: 200,
+        message: vendorProfile
+          ? 'Vendor profile retrieved successfully'
+          : 'No vendor profile found',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get vendor profile: ' + message);
+      throw new InternalServerErrorException(
+        'Failed to get vendor profile: ' + message,
+      );
     }
   }
 
@@ -749,7 +825,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     notes?: string,
     authHeader?: string,
-  ) {
+  ): Promise<VendorOnboardingResponse> {
     try {
       const vendor = await this.vendorRepository.findOne({
         where: { keycloakUserId },
@@ -757,11 +833,11 @@ export class VendorProfileService {
       });
 
       if (!vendor) {
-        throw new BadRequestException('Vendor profile not found');
+        throw new NotFoundException('Vendor profile not found');
       }
 
       if (!vendor.details) {
-        throw new BadRequestException(
+        throw new NotFoundException(
           'Vendor details not found. Please contact support.',
         );
       }
@@ -818,14 +894,14 @@ export class VendorProfileService {
       const finalOnboardingStatus =
         await this.calculateOnboardingStatus(vendor);
 
-      return {
+      const data: VendorProfileResponseDto = {
         id: vendor.id,
         aavakUserId: keycloakUserId,
         phone: vendor.mobile || ssoUserData?.phone || null,
         email: vendor.email,
         fullName: vendor.fullName,
         businessName: vendor.details.businessName,
-        businessDetails: vendor.details.businessAddress
+        businessAddress: vendor.details.businessAddress
           ? {
               name: vendor.details.businessName || null,
               addressLine1: vendor.details.businessAddress.street || null,
@@ -855,8 +931,8 @@ export class VendorProfileService {
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || null,
-        gstCertificateId: vendor.details.gstCertificateId || null,
+        gstCertificate: vendor.details.gstCertificate || undefined,
+        gstCertificateId: vendor.details.gstCertificateId || undefined,
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
@@ -875,13 +951,24 @@ export class VendorProfileService {
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
+        isCompleted: vendor.details.isCompleted ?? false,
+        onboardingStep: vendor.details.onboardingStep,
         onboarding: finalOnboardingStatus,
         createdAt: vendor.createdAt,
         updatedAt: vendor.updatedAt,
       };
+
+      return {
+        statusCode: 200,
+        message: 'Vendor profile submitted for verification successfully',
+        data,
+      };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to submit for verification: ' + message,
       );
     }
@@ -985,6 +1072,7 @@ export class VendorProfileService {
   private async calculateOnboardingStatus(vendor: Vendor | null): Promise<{
     isCompleted: boolean;
     currentStep: number;
+    completedSteps: number;
     totalSteps: number;
     steps: OnboardingStep[];
     completionPercentage: number;
@@ -1174,6 +1262,7 @@ export class VendorProfileService {
     return {
       isCompleted,
       currentStep,
+      completedSteps,
       totalSteps,
       steps,
       completionPercentage,

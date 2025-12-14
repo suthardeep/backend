@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  HttpException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AavakUser } from '../entities/aavak-user.entity';
@@ -17,7 +22,7 @@ export class AuthProfileService {
       });
 
       if (!user) {
-        throw new BadRequestException('User not found');
+        throw new NotFoundException('User not found');
       }
 
       // Return only Keycloak/AavakUser data - no customer/vendor specifics
@@ -37,8 +42,13 @@ export class AuthProfileService {
         updatedAt: user.updatedAt,
       };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get auth profile: ' + message);
+      throw new InternalServerErrorException(
+        'Failed to get auth profile: ' + message,
+      );
     }
   }
 }

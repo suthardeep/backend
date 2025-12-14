@@ -97,9 +97,7 @@ export class VendorAdminService {
     const vendor = await this.getVendorById(vendorId);
 
     if (!vendor.details) {
-      throw new BadRequestException(
-        'Vendor details not found. Cannot approve.',
-      );
+      throw new NotFoundException('Vendor details not found. Cannot reject.');
     }
 
     // Validate vendor can be approved
@@ -147,7 +145,7 @@ export class VendorAdminService {
     const vendor = await this.getVendorById(rejectDto.vendorId);
 
     if (!vendor.details) {
-      throw new BadRequestException('Vendor details not found. Cannot reject.');
+      throw new NotFoundException('Vendor details not found. Cannot reject.');
     }
 
     // Validate vendor can be rejected
@@ -209,7 +207,7 @@ export class VendorAdminService {
     }
 
     if (!vendor.details) {
-      throw new BadRequestException(
+      throw new NotFoundException(
         'Vendor details not found. Please contact support.',
       );
     }

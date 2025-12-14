@@ -2,6 +2,7 @@ export * from './auth/jwt.service';
 export * from './config/multer.config';
 export * from './dto/api-response.dto';
 export * from './dto/refresh-token.dto';
+export * from './enums';
 export * from './filters/http-exception.filter';
 export * from './guards/jwt-auth.guard';
 export * from './services/sso-client.service';

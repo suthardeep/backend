@@ -61,7 +61,7 @@ export class VendorProfileController {
   })
   async getVendorProfile(
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -92,7 +92,7 @@ export class VendorProfileController {
   async createVendorProfile(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateVendorProfileDto,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -129,7 +129,7 @@ export class VendorProfileController {
   async createBusinessDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBusinessDetailsDto,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -168,7 +168,7 @@ export class VendorProfileController {
   async createBrandDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBrandDetailsDto,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -205,7 +205,7 @@ export class VendorProfileController {
   async createBankDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBankDetailsDto,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -240,7 +240,7 @@ export class VendorProfileController {
   async submitForVerification(
     @Request() req: AuthenticatedRequest,
     @Body() dto: SubmitVerificationDto,
-  ): Promise<unknown> {
+  ): Promise<VendorOnboardingResponse> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';

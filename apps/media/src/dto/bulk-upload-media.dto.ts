@@ -1,7 +1,7 @@
 // apps/media/src/dto/bulk-upload-media.dto.ts
 import { IsEnum, IsString, IsNotEmpty, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { UploaderType } from '../enums/media.enum';
+import { UploaderType } from '../../../../common/src/enums';
 
 export class BulkUploadMediaDto {
   @ApiProperty({

@@ -15,7 +15,7 @@ import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { CreateVendorStaffDto } from '../dto/create-vendor-staff.dto';
 import { VendorStaffLoginDto } from '../dto/vendor-staff-login.dto';
 import { VendorStaffProfileResponseDto } from '../dto/vendor-staff-profile-response.dto';
-import { VendorStaffRole } from '../entities/vendor-staff.entity';
+import { VendorStaffRole } from '../../../../common/src/enums';
 
 @Injectable()
 export class VendorStaffAuthService {

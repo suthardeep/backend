@@ -1,4 +1,4 @@
-import { WarehouseUserRole } from '../entities/warehouse-user.entity';
+import { WarehouseUserRole } from '../../../../common/src/enums';
 
 export class WarehouseUserProfileResponseDto {
   id: string;

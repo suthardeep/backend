@@ -1,23 +1,9 @@
-import {
-  Injectable,
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-} from '@nestjs/common';
-import { JwtPayload } from '../types';
+import { Injectable } from '@nestjs/common';
+import { BaseTypeGuard } from './base-type.guard';
 
 @Injectable()
-export class WarehouseGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<{ user: JwtPayload }>();
-    const user = request.user;
-
-    if (!user || user.type !== 'warehouse') {
-      throw new ForbiddenException(
-        'Access denied. Warehouse user privileges required.',
-      );
-    }
-
-    return true;
+export class WarehouseGuard extends BaseTypeGuard {
+  constructor() {
+    super(['warehouse'], 'Access denied. Warehouse user privileges required.');
   }
 }

@@ -18,7 +18,10 @@ import {
 import { WarehouseAuthService } from '../services/warehouse-auth.service';
 import { CreateWarehouseUserDto } from '../dto/create-warehouse-user.dto';
 import { WarehouseLoginDto } from '../dto/warehouse-login.dto';
+import { WarehouseUserProfileResponseDto } from '../dto/warehouse-user-profile-response.dto';
+import { RefreshTokenResponseDto } from '../dto/refresh-token-response.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
+import { TokenPair } from '../../../../common/src/types';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { WarehouseGuard } from '../../../../common/src/guards/warehouse.guard';
@@ -56,7 +59,7 @@ export class WarehouseAuthController {
   async register(
     @Body() createDto: CreateWarehouseUserDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<TokenPair> {
     const tokens = await this.warehouseAuthService.register(
       createDto,
       req.user.sub,
@@ -79,7 +82,7 @@ export class WarehouseAuthController {
     description: 'Unauthorized - invalid credentials',
   })
   @UseInterceptors(TransformInterceptor)
-  async login(@Body() loginDto: WarehouseLoginDto): Promise<unknown> {
+  async login(@Body() loginDto: WarehouseLoginDto): Promise<TokenPair> {
     const tokens = await this.warehouseAuthService.login(loginDto);
     return tokens;
   }
@@ -104,7 +107,7 @@ export class WarehouseAuthController {
   async refreshToken(
     @Body() refreshTokenDto: RefreshTokenDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<RefreshTokenResponseDto> {
     const { accessToken } = await this.warehouseAuthService.refreshToken(
       refreshTokenDto.refreshToken,
       req.user.sub,
@@ -128,7 +131,9 @@ export class WarehouseAuthController {
   })
   @UseGuards(JwtAuthGuard, WarehouseGuard)
   @UseInterceptors(TransformInterceptor)
-  async getProfile(@Request() req: AuthenticatedRequest): Promise<unknown> {
+  async getProfile(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<WarehouseUserProfileResponseDto> {
     const profile = await this.warehouseAuthService.getProfile(req.user.sub);
     return profile;
   }

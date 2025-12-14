@@ -1,9 +1,3 @@
-export enum MediaType {
-  IMAGE = 'image',
-  DOCUMENT = 'document',
-  VIDEO = 'video',
-}
-
 export enum UploaderType {
   CUSTOMER = 'customer',
   VENDOR = 'vendor',

@@ -1,3 +1,6 @@
+// Base guard
+export { BaseTypeGuard } from './base-type.guard';
+
 // Core type-based guards
 export { AdminGuard } from './admin.guard';
 export { WarehouseGuard } from './warehouse.guard';

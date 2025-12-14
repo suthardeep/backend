@@ -25,7 +25,7 @@ export class BrandDetailDto {
 }
 
 export class VendorProfileResponseDto {
-  id: string;
+  id: string | null;
   aavakUserId: string;
   phone?: string;
   email?: string;
@@ -34,13 +34,36 @@ export class VendorProfileResponseDto {
   taxId?: string;
   gstNumber?: string;
   panNumber?: string;
+  selfDeclared?: boolean;
   brands?: BrandDetailDto[];
   businessAddress?: {
-    street: string;
-    city: string;
-    state: string;
-    pincode: string;
-  };
+    name: string | null;
+    addressLine1: string | null;
+    addressLine2: string | null;
+    pinCode: string | null;
+    city: string | null;
+    state: string | null;
+    panCard: string | null;
+    panCardId: string | null;
+    registrationCertificate: string | null;
+    registrationCertificateId: string | null;
+  } | null;
+  authorisedPersonDetails?: {
+    name: string | null;
+    mobileNumber: string | null;
+    email: string | null;
+    panCard: string | null;
+    panCardId: string | null;
+    aadharCard: string | null;
+    aadharCardId: string | null;
+  } | null;
+  bankDetails?: {
+    accountNumber: string;
+    ifscCode?: string;
+    accountHolderName?: string;
+    bankProof?: string | null;
+    bankProofId?: string | null;
+  } | null;
   accountNumber?: string;
   ifscCode?: string;
   accountHolderName?: string;
@@ -52,6 +75,8 @@ export class VendorProfileResponseDto {
   deviceId?: string;
   fcmToken?: string;
   hashToken?: string;
+  isNewProfile?: boolean;
+  hasVendorProfile?: boolean;
   isCompleted: boolean;
   onboardingStep: number;
 

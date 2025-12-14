@@ -4,7 +4,7 @@ import {
   Get,
   Body,
   Request,
-  BadRequestException,
+  UnauthorizedException,
   HttpStatus,
   UseFilters,
   UseInterceptors,
@@ -20,6 +20,7 @@ import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { CustomerService } from '../services/customer.service';
 import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
+import { CustomerProfileResponseDto } from '../dto/customer-profile-response.dto';
 
 @ApiTags('Customer Profile')
 @Controller('customer')
@@ -42,11 +43,11 @@ export class CustomerProfileController {
   async createProfile(
     @Request() req: ExpressRequest,
     @Body() dto: CreateCustomerProfileDto,
-  ): Promise<unknown> {
+  ): Promise<CustomerProfileResponseDto> {
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
+      throw new UnauthorizedException('Authorization header required');
     }
 
     const token = authHeader.substring(7);
@@ -77,11 +78,13 @@ export class CustomerProfileController {
     status: HttpStatus.NOT_FOUND,
     description: 'Profile not found',
   })
-  async getProfile(@Request() req: ExpressRequest): Promise<unknown> {
+  async getProfile(
+    @Request() req: ExpressRequest,
+  ): Promise<CustomerProfileResponseDto> {
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
+      throw new UnauthorizedException('Authorization header required');
     }
 
     const token = authHeader.substring(7);

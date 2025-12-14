@@ -7,13 +7,7 @@ import {
   OneToMany,
 } from 'typeorm';
 import { RolePermission } from './role-permission.entity';
-
-export enum PermissionAction {
-  VIEW = 'VIEW',
-  READ = 'READ',
-  EDIT = 'EDIT',
-  DELETE = 'DELETE',
-}
+import { PermissionAction } from '../../../../common/src/enums';
 
 @Entity('permissions')
 export class Permission {

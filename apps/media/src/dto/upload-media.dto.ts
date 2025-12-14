@@ -1,7 +1,7 @@
 // apps/media/src/dto/upload-media.dto.ts
 import { IsEnum, IsOptional, IsString, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { MediaType, UploaderType } from '../enums/media.enum';
+import { MediaType, UploaderType } from '../../../../common/src/enums';
 
 export class UploadMediaDto {
   @ApiProperty({

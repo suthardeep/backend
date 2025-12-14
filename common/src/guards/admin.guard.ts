@@ -1,21 +1,9 @@
-import {
-  Injectable,
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-} from '@nestjs/common';
-import { JwtPayload } from '../types';
+import { Injectable } from '@nestjs/common';
+import { BaseTypeGuard } from './base-type.guard';
 
 @Injectable()
-export class AdminGuard implements CanActivate {
-  canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<{ user: JwtPayload }>();
-    const user = request.user;
-    
-    if (!user || user.type !== 'admin') {
-      throw new ForbiddenException('Access denied. Admin privileges required.');
-    }
-
-    return true;
+export class AdminGuard extends BaseTypeGuard {
+  constructor() {
+    super(['admin'], 'Access denied. Admin privileges required.');
   }
 }

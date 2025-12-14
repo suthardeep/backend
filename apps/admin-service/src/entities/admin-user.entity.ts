@@ -10,11 +10,7 @@ import {
   JoinTable,
 } from 'typeorm';
 import { Role } from './role.entity';
-
-export enum AdminRole {
-  SUPER_ADMIN = 'super_admin',
-  ADMIN = 'admin',
-}
+import { AdminRole } from '../../../../common/src/enums';
 
 @Entity('admin_users')
 export class AdminUser {

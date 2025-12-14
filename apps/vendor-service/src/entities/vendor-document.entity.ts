@@ -8,15 +8,10 @@ import {
 } from 'typeorm';
 import { Vendor } from './vendor.entity';
 import { VendorDetails } from './vendor-details.entity';
+import { DocumentType } from '../../../../common/src/enums';
 
-export enum DocumentType {
-  GST_CERTIFICATE = 'gst_certificate',
-  PAN_CARD = 'pan_card',
-  BUSINESS_LICENSE = 'business_license',
-  ADDRESS_PROOF = 'address_proof',
-  BANK_STATEMENT = 'bank_statement',
-  OTHER = 'other',
-}
+// Re-export DocumentType for use in other files
+export { DocumentType };
 
 @Entity('vendor_documents')
 export class VendorDocument {

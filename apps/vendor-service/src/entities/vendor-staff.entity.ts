@@ -8,11 +8,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Vendor } from './vendor.entity';
-
-export enum VendorStaffRole {
-  MANAGER = 'manager',
-  STAFF = 'staff',
-}
+import { VendorStaffRole } from '../../../../common/src/enums';
 
 @Entity('vendor_staff')
 export class VendorStaff {

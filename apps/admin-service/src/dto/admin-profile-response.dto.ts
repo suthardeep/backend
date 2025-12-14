@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AdminRole } from '../entities/admin-user.entity';
+import { AdminRole } from '../../../../common/src/enums';
 
 export class AdminProfileResponseDto {
   @ApiProperty({

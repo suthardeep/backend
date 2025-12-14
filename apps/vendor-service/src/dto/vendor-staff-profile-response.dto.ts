@@ -1,4 +1,4 @@
-import { VendorStaffRole } from '../entities/vendor-staff.entity';
+import { VendorStaffRole } from '../../../../common/src/enums';
 
 export class VendorStaffProfileResponseDto {
   id: string;

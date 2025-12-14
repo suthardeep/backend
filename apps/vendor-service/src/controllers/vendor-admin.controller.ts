@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { VendorAdminService } from '../services/vendor-admin.service';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
+import { Vendor } from '../entities/vendor.entity';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { PermissionsGuard } from '../../../../common/src/guards/permissions.guard';
@@ -99,7 +100,11 @@ export class VendorAdminController {
     @Query('businessName') businessName?: string,
     @Query('page') page?: string,
     @Query('pageSize') pageSize?: string,
-  ): Promise<unknown> {
+  ): Promise<{
+    data: any[];
+    pagination: { page: number; pageSize: number; total: number };
+    message: string;
+  }> {
     const currentPage = page ? parseInt(page, 10) : 1;
     const size = pageSize ? parseInt(pageSize, 10) : 20;
     const skip = (currentPage - 1) * size;
@@ -141,7 +146,7 @@ export class VendorAdminController {
     status: 404,
     description: 'Vendor not found',
   })
-  async getVendorById(@Param('vendorId') vendorId: string): Promise<unknown> {
+  async getVendorById(@Param('vendorId') vendorId: string): Promise<Vendor> {
     return this.vendorAdminService.getVendorById(vendorId);
   }
 
@@ -165,7 +170,7 @@ export class VendorAdminController {
     status: 404,
     description: 'Vendor not found',
   })
-  async approveVendor(@Param('vendorId') vendorId: string): Promise<unknown> {
+  async approveVendor(@Param('vendorId') vendorId: string): Promise<Vendor> {
     return this.vendorAdminService.approveVendor(vendorId);
   }
 
@@ -192,7 +197,7 @@ export class VendorAdminController {
     @Param('vendorId') vendorId: string,
     @Body() rejectDto: RejectVendorDto,
     @Request() req: AuthenticatedRequest,
-  ): Promise<unknown> {
+  ): Promise<Vendor> {
     rejectDto.vendorId = vendorId;
     return this.vendorAdminService.rejectVendor(rejectDto, req.user.sub);
   }

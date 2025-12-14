@@ -1,11 +1,12 @@
 import { DataSource } from 'typeorm';
-import { Permission, PermissionAction } from '../entities/permission.entity';
+import { Permission } from '../entities/permission.entity';
 import { generatePermissions } from '../../../../common/src/config/permissions.config';
+import { PermissionAction } from '../../../../common/src/enums';
 
 export async function seedPermissions(dataSource: DataSource) {
   const permRepo = dataSource.getRepository(Permission);
 
-  const generated = generatePermissions(true); 
+  const generated = generatePermissions(true);
 
   for (const p of generated) {
     // Check if permission exists by unique name

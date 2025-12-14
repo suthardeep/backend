@@ -4,10 +4,13 @@ import {
   Get,
   Body,
   Req,
-  BadRequestException,
+  HttpException,
+  InternalServerErrorException,
+  UnauthorizedException,
   HttpStatus,
   UseFilters,
   UseInterceptors,
+  NotFoundException,
 } from '@nestjs/common';
 import { Request } from 'express';
 import {
@@ -17,14 +20,22 @@ import {
   ApiResponse,
   ApiBody,
 } from '@nestjs/swagger';
+
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
+
 import { AuthService } from '../services/auth.service';
 import { AuthProfileService } from '../services/auth-profile.service';
+
 import { SendOtpDto } from '../dto/send-otp.dto';
 import { VerifyOtpDto } from '../dto/verify-otp.dto';
 import { CrossPlatformLoginDto } from '../dto/cross-platform-login.dto';
 import { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';
+import { SendOtpResponseDto } from '../dto/send-otp-response.dto';
+import { VerifyOtpResponseDto } from '../dto/verify-otp-response.dto';
+import { TokenResponseDto } from '../dto/token-response.dto';
+import { AuthProfileResponseDto } from '../dto/auth-profile-response.dto';
+import { CrossPlatformLoginResponseDto } from '../dto/cross-platform-login-response.dto';
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -55,7 +66,7 @@ export class AuthController {
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid phone number format',
   })
-  async sendOtp(@Body() dto: SendOtpDto): Promise<unknown> {
+  async sendOtp(@Body() dto: SendOtpDto): Promise<SendOtpResponseDto> {
     console.log('🔍 [SEND OTP] Request started for phone:', dto.phone);
     return await this.authService.sendOtp(dto);
   }
@@ -83,7 +94,7 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'OTP expired',
   })
-  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<unknown> {
+  async verifyOtp(@Body() dto: VerifyOtpDto): Promise<VerifyOtpResponseDto> {
     return await this.authService.verifyOtp(dto);
   }
 
@@ -98,7 +109,7 @@ export class AuthController {
     status: HttpStatus.UNAUTHORIZED,
     description: 'Invalid refresh token',
   })
-  async refreshToken(@Body() dto: RefreshTokenDto): Promise<unknown> {
+  async refreshToken(@Body() dto: RefreshTokenDto): Promise<TokenResponseDto> {
     return await this.authService.refreshToken(dto.refreshToken);
   }
 
@@ -124,33 +135,38 @@ export class AuthController {
     status: HttpStatus.NOT_FOUND,
     description: 'Profile not found',
   })
-  async getAuthProfile(@Req() req: Request): Promise<unknown> {
-    console.log('🔍 [AUTH PROFILE] Request started');
+  async getAuthProfile(@Req() req: Request): Promise<AuthProfileResponseDto> {
+    console.log('[AUTH PROFILE] Request started');
 
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BadRequestException('Authorization header required');
+      throw new UnauthorizedException('Authorization header required');
     }
 
     try {
       console.log('[AUTH PROFILE] Getting profile from aavak-sso directly');
 
-      const profile = (await this.authService.getUserProfileFromSso(
+      const profile = await this.authService.getUserProfileFromSso(
         '',
         authHeader,
-      )) as Record<string, unknown>;
+      );
 
       if (!profile) {
-        throw new BadRequestException('Profile not found in SSO');
+        throw new NotFoundException('Profile not found in SSO');
       }
 
       return profile;
     } catch (error: unknown) {
       console.error('[AUTH PROFILE] Error:', error);
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get auth profile: ' + message);
+      throw new InternalServerErrorException(
+        'Failed to get auth profile: ' + message,
+      );
     }
   }
 
@@ -201,7 +217,7 @@ export class AuthController {
   })
   async crossPlatformLogin(
     @Body() dto: CrossPlatformLoginDto,
-  ): Promise<unknown> {
+  ): Promise<CrossPlatformLoginResponseDto> {
     console.log(
       '🔍 [CROSS PLATFORM LOGIN] Request started for target platform:',
       dto.targetPlatform || 'aavak-invest',

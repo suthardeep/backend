@@ -8,11 +8,7 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Warehouse } from './warehouse.entity';
-
-export enum WarehouseUserRole {
-  WAREHOUSE_ADMIN = 'warehouse_admin',
-  WAREHOUSE_STAFF = 'warehouse_staff',
-}
+import { WarehouseUserRole } from '../../../../common/src/enums';
 
 @Entity('warehouse_users')
 export class WarehouseUser {

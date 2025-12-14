@@ -6,7 +6,7 @@ import {
   IsOptional,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AdminRole } from '../entities/admin-user.entity';
+import { AdminRole } from '../../../../common/src/enums';
 
 export class RegisterAdminDto {
   @ApiProperty({

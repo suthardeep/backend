@@ -1,4 +1,10 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  HttpException,
+  InternalServerErrorException,
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -6,6 +12,11 @@ import { AavakUser } from '../entities/aavak-user.entity';
 import { OtpVerification } from '../entities/otp-verification.entity';
 import { SendOtpDto } from '../dto/send-otp.dto';
 import { VerifyOtpDto } from '../dto/verify-otp.dto';
+import { SendOtpResponseDto } from '../dto/send-otp-response.dto';
+import { VerifyOtpResponseDto } from '../dto/verify-otp-response.dto';
+import { TokenResponseDto } from '../dto/token-response.dto';
+import { AuthProfileResponseDto } from '../dto/auth-profile-response.dto';
+import { CrossPlatformLoginResponseDto } from '../dto/cross-platform-login-response.dto';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import * as crypto from 'crypto';
 
@@ -27,7 +38,7 @@ export class AuthService {
       this.configService.get<string>('CURRENT_PLATFORM') || 'aavak-retail';
   }
 
-  async sendOtp(dto: SendOtpDto) {
+  async sendOtp(dto: SendOtpDto): Promise<SendOtpResponseDto> {
     try {
       // Check if user exists
       let user = await this.aavakUserRepository.findOne({
@@ -42,18 +53,17 @@ export class AuthService {
         dto.deviceId,
       );
 
-      // Create or update local user record for tracking
       if (!user) {
         const newUser = this.aavakUserRepository.create({
           phone: dto.phone,
-          keycloakUserId: undefined, // Will be set after OTP verification
+          keycloakUserId: undefined,
           platforms: [this.currentPlatform],
           phoneVerified: false,
           isActive: true,
           emailVerified: false,
           deviceId: dto.deviceId,
           fcmToken: dto.fcmToken,
-          hashToken: undefined, // Will be set after OTP verification
+          hashToken: undefined,
         });
         user = await this.aavakUserRepository.save(newUser);
         isNewUser = true;
@@ -77,14 +87,19 @@ export class AuthService {
         expiresIn: otpResult.expiresIn,
       };
     } catch (error) {
-      throw new BadRequestException(
+      // If SSO service returns specific HTTP error (503, 429, etc.), preserve it
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new InternalServerErrorException(
         'Failed to send OTP: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
 
-  async verifyOtp(dto: VerifyOtpDto) {
+  async verifyOtp(dto: VerifyOtpDto): Promise<VerifyOtpResponseDto> {
     try {
       // Verify OTP via SSO service
       const ssoResult = await this.ssoClientService.verifyOtp(
@@ -101,7 +116,7 @@ export class AuthService {
       });
 
       if (!user) {
-        throw new BadRequestException('User not found');
+        throw new NotFoundException('User not found');
       }
 
       // Generate local hashToken for backward compatibility
@@ -135,21 +150,24 @@ export class AuthService {
         user: {
           aavakUserId: user.keycloakUserId,
           phone: user.phone,
-          email: user.email,
-          fullName: user.fullName,
+          email: user.email ?? null,
+          fullName: user.fullName ?? null,
           platforms: user.platforms,
           phoneVerified: user.phoneVerified,
           emailVerified: user.emailVerified,
           isActive: user.isActive,
-          deviceId: user.deviceId,
-          fcmToken: user.fcmToken,
-          hashToken: user.hashToken,
+          deviceId: user.deviceId ?? null,
+          fcmToken: user.fcmToken ?? null,
+          hashToken: user.hashToken ?? null,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
         },
       };
     } catch (error) {
-      throw new BadRequestException(
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
         'OTP verification failed: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );
@@ -160,7 +178,7 @@ export class AuthService {
     refreshToken: string,
     deviceId?: string,
     fcmToken?: string,
-  ) {
+  ): Promise<TokenResponseDto> {
     try {
       const ssoResult = await this.ssoClientService.refreshToken(
         refreshToken,
@@ -174,7 +192,10 @@ export class AuthService {
         expires_in: 3600,
       };
     } catch (error) {
-      throw new BadRequestException(
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new UnauthorizedException( // Invalid refresh token = 401
         'Token refresh failed: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );
@@ -186,7 +207,7 @@ export class AuthService {
     sourceApp: string;
     targetApp: string;
     deviceId?: string;
-  }) {
+  }): Promise<CrossPlatformLoginResponseDto> {
     try {
       console.log('Cross-platform login attempt:', {
         sourceApp: dto.sourceApp,
@@ -237,7 +258,10 @@ export class AuthService {
         message: 'Cross-platform login successful',
       };
     } catch (error) {
-      throw new BadRequestException(
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new UnauthorizedException( // Invalid hash token = 401
         'Cross-platform login failed: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );
@@ -256,7 +280,7 @@ export class AuthService {
       });
 
       if (!user) {
-        throw new BadRequestException('User not found');
+        throw new NotFoundException('User not found');
       }
 
       return {
@@ -264,7 +288,10 @@ export class AuthService {
         phone: user.phone,
       };
     } catch (error) {
-      throw new BadRequestException(
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new UnauthorizedException( // Invalid token = 401
         'Invalid token: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );
@@ -274,11 +301,11 @@ export class AuthService {
   async getUserProfileFromSso(
     userId: string,
     authHeader: string,
-  ): Promise<any> {
+  ): Promise<AuthProfileResponseDto> {
     try {
       const token = authHeader?.replace('Bearer ', '');
       if (!token) {
-        throw new BadRequestException('No authentication token provided');
+        throw new UnauthorizedException('No authentication token provided');
       }
 
       // Call aavak-sso profile endpoint
@@ -306,7 +333,10 @@ export class AuthService {
 
       return transformedProfile;
     } catch (error) {
-      throw new BadRequestException(
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      throw new InternalServerErrorException(
         'Failed to get user profile: ' +
           (error instanceof Error ? error.message : 'Unknown error'),
       );

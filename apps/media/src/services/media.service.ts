@@ -6,8 +6,9 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
-import { MediaFile, MediaType } from '../entities/media.entity';
+import { MediaFile } from '../entities/media.entity';
 import { S3Service } from './s3.service';
+import { MediaType } from '../../../../common/src/enums';
 import { UploadMediaDto } from '../dto/upload-media.dto';
 import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
@@ -15,6 +16,7 @@ import {
   MediaListResponseDto,
   MediaResponseDto,
 } from '../dto/media-response.dto';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 @Injectable()
 export class MediaService {
@@ -147,7 +149,7 @@ export class MediaService {
   }
 
   async getMediaList(filterDto: MediaFilterDto): Promise<MediaListResponseDto> {
-    const { page = 1, limit = 20, group, search, fetchAll } = filterDto;
+    const { page = 1, pageSize = 10, group, search, fetchAll } = filterDto;
 
     const queryBuilder = this.mediaRepo.createQueryBuilder('media');
 
@@ -168,29 +170,24 @@ export class MediaService {
 
     if (fetchAll === 'true') {
       const data = await finalQueryBuilder.getMany();
-      return {
-        data: data.map((media) => this.mapToResponseDto(media)),
-        total: data.length,
-        page: 1,
-        limit: data.length,
-        totalPages: 1,
-      };
+      const mappedData = data.map((media) => this.mapToResponseDto(media));
+      const meta = ResponseUtil.createPaginationMeta(
+        1,
+        data.length,
+        data.length,
+      );
+      return { data: mappedData, meta };
     }
 
     const [data, total] = await finalQueryBuilder
-      .skip((page - 1) * limit)
-      .take(limit)
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
       .getManyAndCount();
 
-    const totalPages = Math.ceil(total / limit);
+    const mappedData = data.map((media) => this.mapToResponseDto(media));
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
 
-    return {
-      data: data.map((media) => this.mapToResponseDto(media)),
-      total,
-      page,
-      limit,
-      totalPages,
-    };
+    return { data: mappedData, meta };
   }
 
   async getMediaById(id: string): Promise<MediaResponseDto> {
@@ -280,7 +277,7 @@ export class MediaService {
     vendorId: string,
     filterDto: MediaFilterDto,
   ): Promise<MediaListResponseDto> {
-    const { page = 1, limit = 20, group, search, fetchAll } = filterDto;
+    const { page = 1, pageSize = 10, group, search, fetchAll } = filterDto;
 
     const queryBuilder = this.mediaRepo.createQueryBuilder('media');
 
@@ -307,29 +304,24 @@ export class MediaService {
 
     if (fetchAll === 'true') {
       const data = await finalQueryBuilder.getMany();
-      return {
-        data: data.map((media) => this.mapToResponseDto(media)),
-        total: data.length,
-        page: 1,
-        limit: data.length,
-        totalPages: 1,
-      };
+      const mappedData = data.map((media) => this.mapToResponseDto(media));
+      const meta = ResponseUtil.createPaginationMeta(
+        1,
+        data.length,
+        data.length,
+      );
+      return { data: mappedData, meta };
     }
 
     const [data, total] = await finalQueryBuilder
-      .skip((page - 1) * limit)
-      .take(limit)
+      .skip((page - 1) * pageSize)
+      .take(pageSize)
       .getManyAndCount();
 
-    const totalPages = Math.ceil(total / limit);
+    const mappedData = data.map((media) => this.mapToResponseDto(media));
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
 
-    return {
-      data: data.map((media) => this.mapToResponseDto(media)),
-      total,
-      page,
-      limit,
-      totalPages,
-    };
+    return { data: mappedData, meta };
   }
 
   async getVendorGroups(vendorId: string): Promise<string[]> {

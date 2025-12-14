@@ -1,5 +1,5 @@
 import { IsEmail, IsString, MinLength, IsEnum } from 'class-validator';
-import { VendorStaffRole } from '../entities/vendor-staff.entity';
+import { VendorStaffRole } from '../../../../common/src/enums';
 
 export class CreateVendorStaffDto {
   @IsEmail()

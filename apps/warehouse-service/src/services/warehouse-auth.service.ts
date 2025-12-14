@@ -7,10 +7,8 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import {
-  WarehouseUser,
-  WarehouseUserRole,
-} from '../entities/warehouse-user.entity';
+import { WarehouseUser } from '../entities/warehouse-user.entity';
+import { WarehouseUserRole } from '../../../../common/src/enums';
 import { Warehouse } from '../entities/warehouse.entity';
 import { CustomJwtService } from '../../../../common/src/auth/jwt.service';
 import { JwtPayload, TokenPair } from '../../../../common/src/types';

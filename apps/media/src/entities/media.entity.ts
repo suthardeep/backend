@@ -6,10 +6,7 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
-import { MediaType, UploaderType } from '../enums/media.enum';
-
-// Export enum so it can be imported from this entity file
-export { MediaType, UploaderType };
+import { MediaType, UploaderType } from '../../../../common/src/enums';
 
 @Entity('media_files')
 @Index(['group', 'uploadedBy'])

@@ -1,7 +1,15 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  HttpException,
+  InternalServerErrorException,
+  ConflictException,
+} from '@nestjs/common';
+
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from '../entities/customer.entity';
+import { CustomerProfileResponseDto } from '../dto/customer-profile-response.dto';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 
 @Injectable()
@@ -32,7 +40,7 @@ export class CustomerService {
       fullName?: string;
     },
     authHeader?: string,
-  ) {
+  ): Promise<CustomerProfileResponseDto> {
     try {
       // Check if user exists in SSO
       let ssoUserData;
@@ -43,12 +51,15 @@ export class CustomerService {
             authHeader.replace('Bearer ', ''),
           );
         }
-      } catch {
-        throw new BadRequestException('User not found in SSO system');
+      } catch (error) {
+        if (error instanceof HttpException) {
+          throw error;
+        }
+        throw new NotFoundException('User not found in SSO system');
       }
 
       if (!ssoUserData) {
-        throw new BadRequestException('User not found');
+        throw new NotFoundException('User not found');
       }
 
       // Check if customer profile already exists
@@ -57,7 +68,7 @@ export class CustomerService {
       });
 
       if (existingCustomer) {
-        throw new BadRequestException('Customer profile already exists');
+        throw new ConflictException('Customer profile already exists');
       }
 
       // Create customer profile
@@ -71,11 +82,10 @@ export class CustomerService {
       return {
         id: customer.id,
         aavakUserId: keycloakUserId,
-        phone: (ssoUserData as Record<string, unknown>)?.phone as
-          | string
-          | undefined,
-        email: customer.email,
-        fullName: customer.fullName,
+        phone:
+          ((ssoUserData as Record<string, unknown>)?.phone as string) ?? null,
+        email: customer.email ?? null,
+        fullName: customer.fullName ?? null,
         platforms:
           (
             (ssoUserData as Record<string, unknown>)?.platforms as
@@ -84,20 +94,30 @@ export class CustomerService {
           )?.map((p: Record<string, unknown>) => p.platform as string) || [],
         phoneVerified: true,
         emailVerified: false,
+        isActive: true,
+        deviceId: null,
+        fcmToken: null,
+        hashToken: null,
         isNewProfile: false,
         hasCustomerProfile: true,
         createdAt: customer.createdAt,
         updatedAt: customer.updatedAt,
       };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException(
+      throw new InternalServerErrorException(
         'Failed to create customer profile: ' + message,
       );
     }
   }
 
-  async getProfile(keycloakUserId: string, authHeader?: string) {
+  async getProfile(
+    keycloakUserId: string,
+    authHeader?: string,
+  ): Promise<CustomerProfileResponseDto> {
     try {
       console.log('Fetching profile for Keycloak User ID:', keycloakUserId);
 
@@ -124,11 +144,11 @@ export class CustomerService {
       // Combine SSO data + customer profile data
       const typedSsoData = ssoUserData as Record<string, unknown> | undefined;
       return {
-        id: customerProfile?.id || null,
+        id: customerProfile?.id ?? null,
         aavakUserId: keycloakUserId,
-        phone: (typedSsoData?.phone as string | undefined) || null,
-        email: customerProfile?.email || null,
-        fullName: customerProfile?.fullName || null,
+        phone: (typedSsoData?.phone as string | undefined) ?? null,
+        email: customerProfile?.email ?? null,
+        fullName: customerProfile?.fullName ?? null,
         platforms:
           (
             typedSsoData?.platforms as
@@ -156,8 +176,13 @@ export class CustomerService {
         updatedAt: customerProfile?.updatedAt || new Date(),
       };
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       const message = error instanceof Error ? error.message : 'Unknown error';
-      throw new BadRequestException('Failed to get profile: ' + message);
+      throw new InternalServerErrorException(
+        'Failed to get profile: ' + message,
+      );
     }
   }
 }

@@ -2,13 +2,15 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { Role } from '../entities/role.entity';
 import { RolePermission } from '../entities/role-permission.entity';
-import { Permission, PermissionAction } from '../entities/permission.entity';
+import { Permission } from '../entities/permission.entity';
 import { AdminUser } from '../entities/admin-user.entity';
+import { PermissionAction } from '../../../../common/src/enums';
 import { ModulePermissionDto } from '../dto/module-permission.dto';
 import {
   RoleListItemDto,
@@ -39,7 +41,7 @@ export class RoleService {
     createdBy: string,
   ): Promise<RoleDetailDto> {
     const exists = await this.roleRepo.findOne({ where: { name } });
-    if (exists) throw new BadRequestException('Role name already exists');
+    if (exists) throw new ConflictException('Role name already exists');
 
     // Map module permissions to permission IDs
     let permissionIds: string[] = [];
@@ -98,7 +100,7 @@ export class RoleService {
     // Update name if provided
     if (name && name !== role.name) {
       const exists = await this.roleRepo.findOne({ where: { name } });
-      if (exists) throw new BadRequestException('Role name already exists');
+      if (exists) throw new ConflictException('Role name already exists');
       role.name = name;
       await this.roleRepo.save(role);
     }
