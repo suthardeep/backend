@@ -11,9 +11,13 @@ export class KeycloakStrategy extends PassportStrategy(Strategy, 'keycloak') {
   private readonly logger = new Logger(KeycloakStrategy.name);
 
   constructor(configService: ConfigService) {
-    const jwksUri =
-      configService.get<string>('KEYCLOAK_JWKS_URL') ??
-      'http://localhost:3001/api/v1/auth/jwks';
+    const ssoBaseUrl =
+      configService.get<string>('SSO_BASE_URL') ??
+      'http://localhost:3001/api/v1';
+    const jwksUri = `${ssoBaseUrl}/auth/jwks`;
+    const keycloakBaseUrl =
+      configService.get<string>('KEYCLOAK_BASE_URL') ??
+      'http://localhost:8080/realms/aavak';
 
     const customFetcher = async (url: string) => {
       try {
@@ -35,8 +39,8 @@ export class KeycloakStrategy extends PassportStrategy(Strategy, 'keycloak') {
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
       algorithms: ['RS256'],
-      issuer: 'http://localhost:8080/realms/aavak',
-      audience: 'aavak-retail',
+      issuer: keycloakBaseUrl,
+      audience: 'aavak-keycloak',
       secretOrKeyProvider: jwksRsa.passportJwtSecret({
         cache: true,
         rateLimit: true,
