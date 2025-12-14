@@ -6,13 +6,11 @@ import { CommonModule } from '../../../common/src/common.module';
 // Controllers
 import { AdminAuthController } from './controllers/admin-auth.controller';
 import { RoleController } from './controllers/role.controller';
-import { PermissionController } from './controllers/permission.controller';
 import { AdminUserController } from './controllers/admin-user.controller';
 
 // Services
 import { AdminAuthService } from './services/admin-auth.service';
 import { RoleService } from './services/role.service';
-import { PermissionService } from './services/permission.service';
 import { AdminUserService } from './services/admin-user.service';
 
 // Entities
@@ -27,18 +25,8 @@ import { RolePermission } from './entities/role-permission.entity';
     TypeOrmModule.forFeature([AdminUser, Role, Permission, RolePermission]),
     CommonModule,
   ],
-  controllers: [
-    AdminAuthController,
-    RoleController,
-    PermissionController,
-    AdminUserController,
-  ],
-  providers: [
-    AdminAuthService,
-    RoleService,
-    PermissionService,
-    AdminUserService,
-  ],
-  exports: [AdminAuthService, RoleService, PermissionService, AdminUserService],
+  controllers: [AdminAuthController, RoleController, AdminUserController],
+  providers: [AdminAuthService, RoleService, AdminUserService],
+  exports: [AdminAuthService, RoleService, AdminUserService],
 })
 export class AdminModule {}

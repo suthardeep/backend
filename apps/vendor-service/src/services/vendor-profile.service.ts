@@ -20,10 +20,7 @@ import { DocumentService } from './document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import { MediaService } from '../../../../apps/media/src/services/media.service';
 import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
-import {
-  VendorOnboardingResponse,
-  VendorProfileResponseDto,
-} from '../dto/vendor-profile-response.dto';
+import { VendorProfileResponseDto } from '../dto/vendor-profile-response.dto';
 
 export interface OnboardingStep {
   step: number;
@@ -33,9 +30,6 @@ export interface OnboardingStep {
   required: boolean;
   missingRequirements: string[];
   completedAt?: Date;
-  documents?: {
-    [key: string]: string | string[] | undefined;
-  };
 }
 
 @Injectable()
@@ -61,7 +55,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     profileData: CreateVendorProfileDto,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       let ssoUserData;
       try {
@@ -189,11 +183,7 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
 
-      return {
-        statusCode: 201,
-        message: 'Vendor profile created successfully',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -209,7 +199,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     brandData: CreateBrandDetailsDto,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -342,11 +332,7 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
 
-      return {
-        statusCode: 200,
-        message: 'Brand details added successfully',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -362,7 +348,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     bankData: CreateBankDetailsDto,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -493,11 +479,7 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
 
-      return {
-        statusCode: 200,
-        message: 'Bank details added successfully',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -513,7 +495,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     businessData: CreateBusinessDetailsDto,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       // Find vendor profile with details
       const vendor = await this.vendorRepository.findOne({
@@ -685,11 +667,7 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
 
-      return {
-        statusCode: 200,
-        message: 'Business details added successfully',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -704,7 +682,7 @@ export class VendorProfileService {
   async getVendorProfile(
     keycloakUserId: string,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       // Get user data from SSO
       let ssoUserData;
@@ -788,9 +766,9 @@ export class VendorProfileService {
         verificationStatus:
           vendorProfile?.details?.verificationStatus || 'pending',
         platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: !!ssoUserData,
+        phoneVerified: vendorProfile?.mobileIsVerified ?? false,
         emailVerified: vendorProfile?.emailIsVerified ?? false,
-        isActive: vendorProfile?.details?.isActive ?? true,
+        isActive: vendorProfile?.details?.isActive ?? false,
         deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
         fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
         hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
@@ -803,13 +781,7 @@ export class VendorProfileService {
         updatedAt: vendorProfile?.updatedAt || new Date(),
       };
 
-      return {
-        statusCode: 200,
-        message: vendorProfile
-          ? 'Vendor profile retrieved successfully'
-          : 'No vendor profile found',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -825,7 +797,7 @@ export class VendorProfileService {
     keycloakUserId: string,
     notes?: string,
     authHeader?: string,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
         where: { keycloakUserId },
@@ -958,11 +930,7 @@ export class VendorProfileService {
         updatedAt: vendor.updatedAt,
       };
 
-      return {
-        statusCode: 200,
-        message: 'Vendor profile submitted for verification successfully',
-        data,
-      };
+      return data;
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -1179,8 +1147,6 @@ export class VendorProfileService {
         completedAt: vendor?.details?.businessName
           ? vendor?.updatedAt
           : undefined,
-        documents:
-          Object.keys(step2Documents).length > 0 ? step2Documents : undefined,
       },
       {
         step: 3,
@@ -1204,8 +1170,6 @@ export class VendorProfileService {
           vendor?.details?.brands && vendor.details.brands.length > 0
             ? vendor?.updatedAt
             : undefined,
-        documents:
-          Object.keys(step3Documents).length > 0 ? step3Documents : undefined,
       },
       {
         step: 4,
@@ -1222,8 +1186,6 @@ export class VendorProfileService {
         completedAt: vendor?.details?.accountNumber
           ? vendor?.updatedAt
           : undefined,
-        documents:
-          Object.keys(step4Documents).length > 0 ? step4Documents : undefined,
       },
       {
         step: 5,

@@ -6,6 +6,7 @@ import { CustomJwtService } from './auth/jwt.service';
 import { SsoClientService } from './services/sso-client.service';
 import { EmailService } from './services/email.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { KeycloakStrategy } from './strategies/keycloak.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { AdminGuard } from './guards/admin.guard';
 import { WarehouseGuard } from './guards/warehouse.guard';
@@ -34,8 +35,8 @@ import { PermissionsGuard } from './guards/permissions.guard';
     EmailService,
 
     // Strategies
-    
     JwtStrategy,
+    KeycloakStrategy,
 
     // Guards
     JwtAuthGuard,
@@ -53,6 +54,7 @@ import { PermissionsGuard } from './guards/permissions.guard';
 
     // Strategies
     JwtStrategy,
+    KeycloakStrategy,
     JwtModule,
 
     // Guards

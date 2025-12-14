@@ -27,7 +27,7 @@ export class BrandDetailDto {
 export class VendorProfileResponseDto {
   id: string | null;
   aavakUserId: string;
-  phone?: string;
+  phone?: string | null;
   email?: string;
   fullName?: string;
   businessName?: string;
@@ -71,10 +71,11 @@ export class VendorProfileResponseDto {
   platforms?: string[];
   phoneVerified?: boolean;
   emailVerified?: boolean;
+  mobileIsVerified?: boolean;
   isActive: boolean;
-  deviceId?: string;
-  fcmToken?: string;
-  hashToken?: string;
+  deviceId?: string | null;
+  fcmToken?: string | null;
+  hashToken?: string | null;
   isNewProfile?: boolean;
   hasVendorProfile?: boolean;
   isCompleted: boolean;
@@ -104,6 +105,7 @@ export class VendorProfileResponseDto {
 
   // Onboarding status
   onboarding?: {
+    isCompleted: boolean;
     completedSteps: number;
     totalSteps: number;
     currentStep: number;

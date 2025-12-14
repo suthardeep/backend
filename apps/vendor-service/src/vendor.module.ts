@@ -8,7 +8,6 @@ import { MediaModule } from '../../../apps/media/src/media.module';
 // Controllers
 import { VendorProfileController } from './controllers/vendor-profile.controller';
 import { VendorStaffAuthController } from './controllers/vendor-staff-auth.controller';
-import { VendorAdminController } from './controllers/vendor-admin.controller';
 import { EmailOtpController } from './controllers/email-otp.controller';
 
 // Services
@@ -16,7 +15,6 @@ import { VendorProfileService } from './services/vendor-profile.service';
 import { VendorStaffAuthService } from './services/vendor-staff-auth.service';
 import { DocumentService } from './services/document.service';
 import { VendorService } from './services/vendor.service';
-import { VendorAdminService } from './services/vendor-admin.service';
 import { EmailOtpService } from './services/email-otp.service';
 
 // Entities
@@ -33,27 +31,20 @@ import { EmailOtpVerification } from './entities/email-otp-verification.entity';
     TypeOrmModule.forFeature([
       Vendor,
       VendorDetails,
-      VendorStaff,
       VendorDocument,
       EmailOtpVerification,
     ]),
     CommonModule,
     MediaModule,
   ],
-  controllers: [
-    VendorProfileController,
-    VendorStaffAuthController,
-    VendorAdminController,
-    EmailOtpController,
-  ],
+  controllers: [VendorProfileController, EmailOtpController],
   providers: [
     VendorProfileService,
-    VendorStaffAuthService,
+
     DocumentService,
     VendorService,
-    VendorAdminService,
     EmailOtpService,
   ],
-  exports: [VendorProfileService, VendorStaffAuthService, VendorAdminService],
+  exports: [VendorProfileService],
 })
 export class VendorModule {}

@@ -219,7 +219,7 @@ export class AuthController {
     @Body() dto: CrossPlatformLoginDto,
   ): Promise<CrossPlatformLoginResponseDto> {
     console.log(
-      '🔍 [CROSS PLATFORM LOGIN] Request started for target platform:',
+      '[CROSS PLATFORM LOGIN] Request started for target platform:',
       dto.targetPlatform || 'aavak-invest',
     );
 

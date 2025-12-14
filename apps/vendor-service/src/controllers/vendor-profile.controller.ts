@@ -25,7 +25,10 @@ import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
 import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { SubmitVerificationDto } from '../dto/submit-verification.dto';
-import { VendorOnboardingResponse } from '../dto/vendor-profile-response.dto';
+import {
+  VendorOnboardingResponse,
+  VendorProfileResponseDto,
+} from '../dto/vendor-profile-response.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 
@@ -49,7 +52,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Vendor profile retrieved successfully',
-    type: VendorOnboardingResponse,
+    type: VendorProfileResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -61,7 +64,7 @@ export class VendorProfileController {
   })
   async getVendorProfile(
     @Request() req: AuthenticatedRequest,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -79,7 +82,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 201,
     description: 'Vendor profile created successfully',
-    type: VendorOnboardingResponse,
+    type: VendorProfileResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -92,7 +95,7 @@ export class VendorProfileController {
   async createVendorProfile(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateVendorProfileDto,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -116,7 +119,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Business details added successfully',
-    type: VendorOnboardingResponse,
+    type: VendorProfileResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -129,7 +132,7 @@ export class VendorProfileController {
   async createBusinessDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBusinessDetailsDto,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -155,7 +158,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Brand details added successfully',
-    type: VendorOnboardingResponse,
+    type: VendorProfileResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -168,7 +171,7 @@ export class VendorProfileController {
   async createBrandDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBrandDetailsDto,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -192,7 +195,7 @@ export class VendorProfileController {
   @ApiResponse({
     status: 200,
     description: 'Bank details added successfully',
-    type: VendorOnboardingResponse,
+    type: VendorProfileResponseDto,
   })
   @ApiResponse({
     status: 400,
@@ -205,7 +208,7 @@ export class VendorProfileController {
   async createBankDetails(
     @Request() req: AuthenticatedRequest,
     @Body() dto: CreateBankDetailsDto,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
@@ -240,7 +243,7 @@ export class VendorProfileController {
   async submitForVerification(
     @Request() req: AuthenticatedRequest,
     @Body() dto: SubmitVerificationDto,
-  ): Promise<VendorOnboardingResponse> {
+  ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
     const authHeader =
       (req.headers && (req.headers.authorization as string)) || '';
