@@ -21,10 +21,7 @@ import { SuperAdminGuard } from '../../../../common/src/guards/super-admin.guard
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateSubAdminDto } from '../dto/create-sub-admin.dto';
-import {
-  PaginationQueryDto,
-  PaginatedDataDto,
-} from '../../../../common/src';
+import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { SubAdminListItemDto } from '../dto/sub-admin-response.dto';
 
@@ -35,7 +32,7 @@ import { SubAdminListItemDto } from '../dto/sub-admin-response.dto';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class AdminUserController {
-  constructor(private readonly adminUserService: AdminUserService) { }
+  constructor(private readonly adminUserService: AdminUserService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new sub-admin (Super Admin only)' })

@@ -32,7 +32,7 @@ export class RoleService {
 
     @InjectRepository(AdminUser)
     private adminRepo: Repository<AdminUser>,
-  ) { }
+  ) {}
 
   // Create a new role
   async createRole(
@@ -189,7 +189,7 @@ export class RoleService {
     for (const mp of modulePermissions) {
       const actions: string[] = [];
       if (mp.view) actions.push('VIEW');
-      if (mp.read) actions.push('READ');
+      if (mp.add) actions.push('ADD');
       if (mp.edit) actions.push('EDIT');
       if (mp.delete) actions.push('DELETE');
 
@@ -245,7 +245,7 @@ export class RoleService {
         moduleMap.set(module, {
           module,
           view: false,
-          read: false,
+          add: false,
           edit: false,
           delete: false,
         });
@@ -258,8 +258,8 @@ export class RoleService {
         case PermissionAction.VIEW:
           modulePerms.view = true;
           break;
-        case PermissionAction.READ:
-          modulePerms.read = true;
+        case PermissionAction.ADD:
+          modulePerms.add = true;
           break;
         case PermissionAction.EDIT:
           modulePerms.edit = true;

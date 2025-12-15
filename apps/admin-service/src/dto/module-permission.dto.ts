@@ -18,11 +18,11 @@ export class ModulePermissionDto {
   view: boolean;
 
   @ApiProperty({
-    description: 'Can read/view data in the module',
+    description: 'Can add/create new items in the module',
     example: true,
   })
   @IsBoolean()
-  read: boolean;
+  add: boolean;
 
   @ApiProperty({
     description: 'Can create/edit data in the module',

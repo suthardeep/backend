@@ -14,10 +14,10 @@ export class ModulePermissionResponseDto {
   view: boolean;
 
   @ApiProperty({
-    description: 'Can read/view data',
+    description: 'Can add/create new items in the module',
     example: true,
   })
-  read: boolean;
+  add: boolean;
 
   @ApiProperty({
     description: 'Can create/edit data',
@@ -78,14 +78,14 @@ export class RoleDetailDto {
       {
         module: 'dashboard',
         view: true,
-        read: true,
+        add: true,
         edit: false,
         delete: false,
       },
       {
         module: 'orders',
         view: true,
-        read: true,
+        add: true,
         edit: true,
         delete: false,
       },

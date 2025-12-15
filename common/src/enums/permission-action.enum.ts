@@ -1,6 +1,6 @@
 export enum PermissionAction {
   VIEW = 'VIEW',
-  READ = 'READ',
+  ADD = 'ADD',
   EDIT = 'EDIT',
   DELETE = 'DELETE',
 }

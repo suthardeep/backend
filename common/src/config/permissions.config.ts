@@ -20,7 +20,7 @@ export const ADMIN_ROUTES = [
   { path: '/admin/banners', module: 'banners', label: 'Banners' },
 ];
 
-export const PERMISSION_ACTIONS = ['VIEW', 'READ', 'EDIT', 'DELETE'] as const;
+export const PERMISSION_ACTIONS = ['VIEW', 'ADD', 'EDIT', 'DELETE'] as const;
 export type PermissionAction = typeof PERMISSION_ACTIONS[number];
 
 export type FrontendRoute = {

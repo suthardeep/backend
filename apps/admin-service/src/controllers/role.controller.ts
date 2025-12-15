@@ -25,10 +25,7 @@ import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateRoleDto } from '../dto/create-role.dto';
 import { UpdateRoleDto } from '../dto/update-role.dto';
-import {
-  PaginationQueryDto,
-  PaginatedDataDto,
-} from '../../../../common/src';
+import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { RoleListItemDto } from '../dto/role-response.dto';
 
@@ -39,7 +36,7 @@ import { RoleListItemDto } from '../dto/role-response.dto';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class RoleController {
-  constructor(private readonly roleService: RoleService) { }
+  constructor(private readonly roleService: RoleService) {}
 
   @Post()
   @UseGuards(SuperAdminGuard)

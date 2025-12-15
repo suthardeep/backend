@@ -40,7 +40,7 @@ export class AdminUserService {
         moduleMap.set(module, {
           module,
           view: false,
-          read: false,
+          add: false,
           edit: false,
           delete: false,
         });
@@ -52,8 +52,8 @@ export class AdminUserService {
         case PermissionAction.VIEW:
           modulePerms.view = true;
           break;
-        case PermissionAction.READ:
-          modulePerms.read = true;
+        case PermissionAction.ADD:
+          modulePerms.add = true;
           break;
         case PermissionAction.EDIT:
           modulePerms.edit = true;
