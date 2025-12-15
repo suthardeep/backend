@@ -6,12 +6,18 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   UseGuards,
   UseInterceptors,
   UseFilters,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { RoleService } from '../services/role.service';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { SuperAdminGuard } from '../../../../common/src/guards/super-admin.guard';
@@ -19,6 +25,12 @@ import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateRoleDto } from '../dto/create-role.dto';
 import { UpdateRoleDto } from '../dto/update-role.dto';
+import {
+  PaginationQueryDto,
+  PaginatedDataDto,
+} from '../../../../common/src';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { RoleListItemDto } from '../dto/role-response.dto';
 
 @ApiTags('Roles')
 @ApiBearerAuth('bearerAuth')
@@ -27,7 +39,7 @@ import { UpdateRoleDto } from '../dto/update-role.dto';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class RoleController {
-  constructor(private readonly roleService: RoleService) {}
+  constructor(private readonly roleService: RoleService) { }
 
   @Post()
   @UseGuards(SuperAdminGuard)
@@ -37,9 +49,17 @@ export class RoleController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all roles' })
-  async findAll() {
-    return this.roleService.findAll();
+  @ApiOperation({ summary: 'Get all roles with pagination' })
+  @ApiOkResponse({
+    description: 'Paginated list of roles',
+    type: PaginatedDataDto<RoleListItemDto>,
+  })
+  async findAll(@Query() paginationQuery: PaginationQueryDto) {
+    const { data, meta } = await this.roleService.findAll(
+      paginationQuery.page,
+      paginationQuery.pageSize,
+    );
+    return ResponseUtil.paginated(data, meta);
   }
 
   @Get(':id')

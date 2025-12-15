@@ -32,7 +32,7 @@ export class RoleService {
 
     @InjectRepository(AdminUser)
     private adminRepo: Repository<AdminUser>,
-  ) {}
+  ) { }
 
   // Create a new role
   async createRole(
@@ -63,13 +63,55 @@ export class RoleService {
     return this.transformToDetailResponse(created);
   }
 
-  // Get all roles (simplified list view)
-  async findAll(): Promise<RoleListItemDto[]> {
-    const roles = await this.roleRepo.find({
+  // Get all roles (paginated list view)
+  async findAll(
+    page: number = 1,
+    pageSize: number = 10,
+  ): Promise<{
+    data: RoleListItemDto[];
+    meta: {
+      currentPage: number;
+      pageSize: number;
+      totalPages: number;
+      currentRows: number;
+      totalRows: number;
+      hasNextPage: boolean;
+      hasPrevPage: boolean;
+    };
+  }> {
+    const skip = (page - 1) * pageSize;
+
+    const [roles, totalRows] = await this.roleRepo.findAndCount({
       relations: ['rolePermissions'],
       order: { createdAt: 'DESC' },
+      skip,
+      take: pageSize,
     });
-    return roles.map((r) => this.transformToListResponse(r));
+
+    // Calculate admin user count for each role
+    const data = await Promise.all(
+      roles.map(async (r) => {
+        const adminUserCount = await this.adminRepo.count({
+          where: { customRoleId: r.id },
+        });
+        return this.transformToListResponse(r, adminUserCount);
+      }),
+    );
+    const totalPages = Math.ceil(totalRows / pageSize);
+    const currentRows = Math.min(pageSize, totalRows - skip);
+
+    return {
+      data,
+      meta: {
+        currentPage: page,
+        pageSize,
+        totalPages,
+        currentRows: Math.max(0, currentRows),
+        totalRows,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
   // Get single role with full details
@@ -238,10 +280,14 @@ export class RoleService {
   }
 
   // Transform Role entity to list item DTO
-  private transformToListResponse(role: Role): RoleListItemDto {
+  private transformToListResponse(
+    role: Role,
+    adminUserCount: number = 0,
+  ): RoleListItemDto {
     return {
       id: role.id,
       name: role.name,
+      adminUserCount,
       createdAt: role.createdAt,
     };
   }

@@ -46,6 +46,12 @@ export class RoleListItemDto {
   name: string;
 
   @ApiProperty({
+    description: 'Number of admin users assigned to this role',
+    example: 5,
+  })
+  adminUserCount: number;
+
+  @ApiProperty({
     description: 'Role creation timestamp',
     example: '2025-12-11T10:00:00Z',
   })
