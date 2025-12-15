@@ -20,16 +20,16 @@ export class UpdateRoleDto {
       {
         module: 'dashboard',
         view: true,
-        read: true,
+        add: true,
         edit: false,
         delete: false,
       },
       {
         module: 'orders',
         view: true,
-        read: true,
+        add: true,
         edit: true,
-        delete: true,
+        delete: false,
       },
     ],
   })

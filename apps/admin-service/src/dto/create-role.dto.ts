@@ -19,20 +19,20 @@ export class CreateRoleDto {
   name: string;
 
   @ApiPropertyOptional({
-    description: 'Permissions by module with boolean flags for each action',
+    description: 'Array of module permissions',
     type: [ModulePermissionDto],
     example: [
       {
         module: 'dashboard',
         view: true,
-        read: true,
+        add: true,
         edit: false,
         delete: false,
       },
       {
         module: 'orders',
         view: true,
-        read: true,
+        add: true,
         edit: true,
         delete: false,
       },
