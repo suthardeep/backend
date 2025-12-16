@@ -16,6 +16,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { VendorAdminService } from '../services/vendor-admin.service';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
@@ -28,6 +29,10 @@ import { Permission } from '../../../../common/src/enums/permissions.enum';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
+import { PaginationQueryDto } from '../../../../common/src/dto/pagination-query.dto';
+import { PaginatedDataDto } from '../../../../common/src/dto/api-response.dto';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { VendorListSimpleItemDto } from '../dto/vendor-list-simple.dto';
 
 @ApiTags('Admin Vendor Management')
 @Controller('admin/vendors')
@@ -200,5 +205,34 @@ export class VendorAdminController {
   ): Promise<Vendor> {
     rejectDto.vendorId = vendorId;
     return this.vendorAdminService.rejectVendor(rejectDto, req.user.sub);
+  }
+
+  @Get('list')
+  @UseInterceptors(TransformInterceptor)
+  @ApiOperation({
+    summary: 'Get simple vendor list with pagination and search',
+    description:
+      'Returns paginated list of vendors with id, name, and email. Supports search by name or email.',
+  })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+    description: 'Search by vendor name or email',
+  })
+  @ApiOkResponse({
+    description: 'Paginated list of vendors',
+    type: PaginatedDataDto<VendorListSimpleItemDto>,
+  })
+  async getVendorsList(
+    @Query() paginationQuery: PaginationQueryDto,
+    @Query('search') search?: string,
+  ) {
+    const { data, meta } = await this.vendorAdminService.getVendorsListSimple(
+      paginationQuery.page,
+      paginationQuery.pageSize,
+      search,
+    );
+    return ResponseUtil.paginated(data, meta);
   }
 }

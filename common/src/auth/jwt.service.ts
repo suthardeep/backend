@@ -27,7 +27,7 @@ export class CustomJwtService {
     };
 
     const accessToken = this.jwtService.sign(enrichedPayload, {
-      expiresIn: '1h',
+      expiresIn: '3d',
       issuer: 'aavak-backend',
     });
 
@@ -59,7 +59,7 @@ export class CustomJwtService {
     const { iat, exp, ...payloadWithoutTimestamps } = fullPayload;
 
     return this.jwtService.sign(payloadWithoutTimestamps, {
-      expiresIn: '1h',
+      expiresIn: '3d',
       issuer: 'aavak-backend',
     });
   }

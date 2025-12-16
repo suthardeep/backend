@@ -8,6 +8,7 @@ import { Repository, In } from 'typeorm';
 import { AdminUser } from '../entities/admin-user.entity';
 import { Role } from '../entities/role.entity';
 import { CreateSubAdminDto } from '../dto/create-sub-admin.dto';
+import { UpdateSubAdminDto } from '../dto/update-sub-admin.dto';
 import {
   SubAdminListItemDto,
   SubAdminDetailDto,
@@ -114,20 +115,30 @@ export class AdminUserService {
     return await this.findOne(admin.id);
   }
 
-  // List all sub-admins with pagination
+  // List all sub-admins with pagination and search
   async findAll(
     page: number = 1,
     pageSize: number = 10,
+    search?: string,
   ): Promise<{ data: SubAdminListItemDto[]; meta: PaginationMetaDto }> {
     const skip = (page - 1) * pageSize;
 
-    const [admins, total] = await this.adminRepo.findAndCount({
-      where: { role: AdminRole.ADMIN },
-      relations: ['customRoles'],
-      order: { createdAt: 'DESC' },
-      skip,
-      take: pageSize,
-    });
+    const query = this.adminRepo
+      .createQueryBuilder('admin')
+      .where('admin.role = :role', { role: AdminRole.ADMIN })
+      .leftJoinAndSelect('admin.customRoles', 'customRoles');
+
+    if (search) {
+      const searchPattern = `%${search}%`;
+      query.andWhere(
+        '(admin.firstName LIKE :search OR admin.lastName LIKE :search OR admin.email LIKE :search)',
+        { search: searchPattern },
+      );
+    }
+
+    query.orderBy('admin.createdAt', 'DESC').skip(skip).take(pageSize);
+
+    const [admins, total] = await query.getManyAndCount();
 
     const data = admins.map((admin) => ({
       id: admin.id,
@@ -172,5 +183,62 @@ export class AdminUserService {
       isActive: admin.isActive,
       createdAt: admin.createdAt,
     };
+  }
+
+  // Update sub-admin
+  async updateSubAdmin(
+    id: string,
+    updateDto: UpdateSubAdminDto,
+  ): Promise<SubAdminDetailDto> {
+    const admin = await this.adminRepo.findOne({
+      where: { id },
+      relations: ['customRoles'],
+    });
+
+    if (!admin) {
+      throw new NotFoundException('Sub-admin not found');
+    }
+
+    // Update basic fields if provided
+    if (updateDto.firstName) admin.firstName = updateDto.firstName;
+    if (updateDto.lastName) admin.lastName = updateDto.lastName;
+    if (updateDto.profileImageUrl !== undefined)
+      admin.profileImageUrl = updateDto.profileImageUrl;
+    if (updateDto.isActive !== undefined) admin.isActive = updateDto.isActive;
+
+    // Update email if provided and unique
+    if (updateDto.email && updateDto.email !== admin.email) {
+      const emailExists = await this.adminRepo.findOne({
+        where: { email: updateDto.email },
+      });
+      if (emailExists) {
+        throw new ConflictException('Email already in use');
+      }
+      admin.email = updateDto.email;
+    }
+
+    // Update password if provided
+    if (updateDto.password) {
+      admin.passwordHash = await PasswordUtil.hash(updateDto.password);
+    }
+
+    // Update custom roles if provided
+    if (updateDto.customRoleIds && updateDto.customRoleIds.length > 0) {
+      const customRoles = await this.roleRepo.find({
+        where: { id: In(updateDto.customRoleIds) },
+      });
+      if (customRoles.length !== updateDto.customRoleIds.length) {
+        throw new NotFoundException('One or more custom roles not found');
+      }
+      admin.customRoles = customRoles;
+    } else if (updateDto.customRoleIds?.length === 0) {
+      // Clear roles if empty array is provided
+      admin.customRoles = [];
+    }
+
+    await this.adminRepo.save(admin);
+
+    // Return updated admin with full details
+    return this.findOne(id);
   }
 }

@@ -8,6 +8,9 @@ import { Repository } from 'typeorm';
 import { Vendor } from '../entities/vendor.entity';
 import { VendorDetails } from '../entities/vendor-details.entity';
 import { RejectVendorDto } from '../dto/reject-vendor.dto';
+import { VendorListSimpleItemDto } from '../dto/vendor-list-simple.dto';
+import { PaginationMetaDto } from '../../../../common/src/dto/api-response.dto';
+import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 @Injectable()
 export class VendorAdminService {
@@ -251,5 +254,37 @@ export class VendorAdminService {
       })
       .orderBy('details.submittedForVerificationAt', 'DESC')
       .getMany();
+  }
+
+  async getVendorsListSimple(
+    page: number = 1,
+    pageSize: number = 10,
+    search?: string,
+  ): Promise<{ data: VendorListSimpleItemDto[]; meta: PaginationMetaDto }> {
+    const skip = (page - 1) * pageSize;
+
+    const query = this.vendorRepository.createQueryBuilder('vendor');
+
+    if (search) {
+      const searchPattern = `%${search}%`;
+      query.where(
+        '(vendor.fullName LIKE :search OR vendor.email LIKE :search)',
+        { search: searchPattern },
+      );
+    }
+
+    query.orderBy('vendor.fullName', 'ASC').skip(skip).take(pageSize);
+
+    const [vendors, total] = await query.getManyAndCount();
+
+    const data = vendors.map((v) => ({
+      id: v.id,
+      fullName: v.fullName || v.email || v.id,
+      email: v.email || '',
+    }));
+
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
   }
 }

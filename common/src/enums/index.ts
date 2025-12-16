@@ -7,3 +7,4 @@ export * from './vendor-role.enum';
 export * from './document-type.enum';
 export * from './nature-of-business.enum';
 export * from './vendor-verification-status.enum';
+export * from './platform-type.enum';

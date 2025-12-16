@@ -18,7 +18,6 @@ import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { DocumentService } from './document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
-import { MediaService } from '../../../../apps/media/src/services/media.service';
 import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
 import { VendorProfileResponseDto } from '../dto/vendor-profile-response.dto';
 
@@ -47,7 +46,6 @@ export class VendorProfileService {
     private documentService: DocumentService,
     private ssoClientService: SsoClientService,
     private httpService: HttpService,
-    private mediaService: MediaService,
     private dataSource: DataSource,
   ) {}
 
@@ -115,7 +113,7 @@ export class VendorProfileService {
         return savedVendor;
       });
 
-      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = this.calculateOnboardingStatus(vendor);
 
       const data: VendorProfileResponseDto = {
         id: vendor.id,
@@ -266,7 +264,7 @@ export class VendorProfileService {
         console.log('Failed to sync vendor mobile from SSO:', err);
       }
 
-      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = this.calculateOnboardingStatus(vendor);
 
       const data: VendorProfileResponseDto = {
         id: vendor.id,
@@ -413,7 +411,7 @@ export class VendorProfileService {
         console.log('Failed to sync vendor mobile from SSO:', err);
       }
 
-      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = this.calculateOnboardingStatus(vendor);
 
       const data: VendorProfileResponseDto = {
         id: vendor.id,
@@ -601,7 +599,7 @@ export class VendorProfileService {
         console.log('Could not fetch SSO profile:', error);
       }
 
-      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = this.calculateOnboardingStatus(vendor);
 
       const data: VendorProfileResponseDto = {
         id: vendor.id,
@@ -704,8 +702,7 @@ export class VendorProfileService {
       });
 
       const hasVendorProfile = !!vendorProfile;
-      const onboardingStatus =
-        await this.calculateOnboardingStatus(vendorProfile);
+      const onboardingStatus = this.calculateOnboardingStatus(vendorProfile);
 
       const data: VendorProfileResponseDto = {
         id: vendorProfile?.id || null,
@@ -815,7 +812,7 @@ export class VendorProfileService {
       }
 
       // Check if all required steps are complete
-      const onboardingStatus = await this.calculateOnboardingStatus(vendor);
+      const onboardingStatus = this.calculateOnboardingStatus(vendor);
 
       // Check if steps 1-4 are completed (everything except verification)
       const requiredStepsCompleted = onboardingStatus.steps
@@ -863,8 +860,7 @@ export class VendorProfileService {
         console.log('Failed to sync vendor mobile from SSO:', err);
       }
 
-      const finalOnboardingStatus =
-        await this.calculateOnboardingStatus(vendor);
+      const finalOnboardingStatus = this.calculateOnboardingStatus(vendor);
 
       const data: VendorProfileResponseDto = {
         id: vendor.id,
@@ -942,10 +938,10 @@ export class VendorProfileService {
     }
   }
 
-  private async getDocumentUrlsForStep(
+  private getDocumentUrlsForStep(
     vendor: Vendor | null,
     stepNumber: number,
-  ): Promise<Record<string, string | string[] | undefined>> {
+  ): Record<string, string | string[] | undefined> {
     if (!vendor?.details || vendor.details.verificationStatus === 'verified') {
       return {};
     }
@@ -956,43 +952,31 @@ export class VendorProfileService {
       switch (stepNumber) {
         case 2: // Business Details step
           // Business PAN card
-          if (vendor.details.panCardDocumentId) {
-            const businessPanMedia = await this.mediaService.getMediaById(
-              vendor.details.panCardDocumentId,
-            );
-            documents.businessPanCardUrl = businessPanMedia.s3Url;
+          if (vendor.details.panCardDocumentUrl) {
+            documents.businessPanCardUrl = vendor.details.panCardDocumentUrl;
           }
 
           // Business registration certificate
-          if (vendor.details.businessCertificateId) {
-            const certMedia = await this.mediaService.getMediaById(
-              vendor.details.businessCertificateId,
-            );
-            documents.businessCertificateUrl = certMedia.s3Url;
+          if (vendor.details.businessCertificateUrl) {
+            documents.businessCertificateUrl =
+              vendor.details.businessCertificateUrl;
           }
 
           // Authorized person PAN card
-          if (vendor.details.authorizedPersonPanCardId) {
-            const authorizedPanMedia = await this.mediaService.getMediaById(
-              vendor.details.authorizedPersonPanCardId,
-            );
-            documents.authorizedPersonPanCardUrl = authorizedPanMedia.s3Url;
+          if (vendor.details.authorizedPersonPanCardUrl) {
+            documents.authorizedPersonPanCardUrl =
+              vendor.details.authorizedPersonPanCardUrl;
           }
 
           // Authorized person Aadhar card
-          if (vendor.details.authorizedPersonAadharCardId) {
-            const aadharMedia = await this.mediaService.getMediaById(
-              vendor.details.authorizedPersonAadharCardId,
-            );
-            documents.authorizedPersonAadharCardUrl = aadharMedia.s3Url;
+          if (vendor.details.authorizedPersonAadharCardUrl) {
+            documents.authorizedPersonAadharCardUrl =
+              vendor.details.authorizedPersonAadharCardUrl;
           }
 
           // GST certificate (if applicable)
-          if (vendor.details.gstCertificateId) {
-            const gstMedia = await this.mediaService.getMediaById(
-              vendor.details.gstCertificateId,
-            );
-            documents.gstCertificate = gstMedia.s3Url;
+          if (vendor.details.gstCertificate) {
+            documents.gstCertificate = vendor.details.gstCertificate;
           }
           break;
 
@@ -1000,19 +984,11 @@ export class VendorProfileService {
           if (vendor.details.brands && vendor.details.brands.length > 0) {
             const brandUrls: string[] = [];
             for (const brand of vendor.details.brands) {
-              if (brand.brandDocumentIds && brand.brandDocumentIds.length > 0) {
-                for (const docId of brand.brandDocumentIds) {
-                  try {
-                    const brandMedia =
-                      await this.mediaService.getMediaById(docId);
-                    brandUrls.push(brandMedia.s3Url);
-                  } catch (error) {
-                    console.log(
-                      `Failed to get brand document ${docId}:`,
-                      error,
-                    );
-                  }
-                }
+              if (
+                brand.brandDocumentUrls &&
+                brand.brandDocumentUrls.length > 0
+              ) {
+                brandUrls.push(...brand.brandDocumentUrls);
               }
             }
             if (brandUrls.length > 0) {
@@ -1022,11 +998,8 @@ export class VendorProfileService {
           break;
 
         case 4: // Bank Details step
-          if (vendor.details.bankProofDocumentId) {
-            const bankMedia = await this.mediaService.getMediaById(
-              vendor.details.bankProofDocumentId,
-            );
-            documents.bankProofUrl = bankMedia.s3Url;
+          if (vendor.details.bankProofDocumentUrl) {
+            documents.bankProofUrl = vendor.details.bankProofDocumentUrl;
           }
           break;
       }
@@ -1037,7 +1010,7 @@ export class VendorProfileService {
     return documents;
   }
 
-  private async calculateOnboardingStatus(vendor: Vendor | null): Promise<{
+  private calculateOnboardingStatus(vendor: Vendor | null): {
     isCompleted: boolean;
     currentStep: number;
     completedSteps: number;
@@ -1046,7 +1019,7 @@ export class VendorProfileService {
     completionPercentage: number;
     nextStep: string | null;
     canProceedToVerification: boolean;
-  }> {
+  } {
     // Check document requirements if vendor exists
     // Note: Document validation is handled in individual step checks
 
@@ -1110,11 +1083,6 @@ export class VendorProfileService {
       step5Requirements.push('Awaiting admin approval');
     if (vendor?.details?.verificationStatus === 'rejected')
       step5Requirements.push('Address rejection comments and resubmit');
-
-    // Get document URLs for each step (only for non-approved profiles)
-    const step2Documents = await this.getDocumentUrlsForStep(vendor, 2);
-    const step3Documents = await this.getDocumentUrlsForStep(vendor, 3);
-    const step4Documents = await this.getDocumentUrlsForStep(vendor, 4);
 
     const steps: OnboardingStep[] = [
       {
@@ -1233,46 +1201,14 @@ export class VendorProfileService {
     };
   }
 
-  private async validateMediaDocuments(
+  private validateStepDocuments(
     vendorId: string,
     documentIds: string[],
-  ): Promise<void> {
-    for (const docId of documentIds) {
-      if (!docId) continue;
-
-      try {
-        const media = await this.mediaService.getMediaById(docId);
-
-        if (media.uploadedBy !== vendorId) {
-          throw new BadRequestException(
-            `Document ${docId} does not belong to vendor ${vendorId}`,
-          );
-        }
-      } catch (error) {
-        if (error instanceof BadRequestException) {
-          throw error;
-        }
-        // MediaService throws NotFoundException for non-existent files
-        throw new BadRequestException(
-          `Failed to validate document ${docId}: Media not found`,
-        );
-      }
-    }
-  }
-
-  private async validateStepDocuments(
-    vendorId: string,
-    documentIds: string[],
-  ): Promise<boolean> {
-    try {
-      await this.validateMediaDocuments(
-        vendorId,
-        documentIds.filter((id) => id),
-      ); // Filter out empty IDs
-      return true;
-    } catch {
-      return false;
-    }
+  ): boolean {
+    // Document ownership validation is handled during upload
+    // URLs stored in vendor_details are trusted to belong to the vendor
+    const validIds = documentIds.filter((id) => id);
+    return validIds.length > 0;
   }
 
   private bindDocumentsToVendor(

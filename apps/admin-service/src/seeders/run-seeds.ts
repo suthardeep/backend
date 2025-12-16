@@ -44,4 +44,4 @@ async function runSeeds() {
 }
 
 // Run the seeder
-runSeeds();
+void runSeeds();

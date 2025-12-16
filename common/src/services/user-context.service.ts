@@ -14,6 +14,7 @@ export interface UserContext {
   ssoUserId: string | null;
   uploadedBy: string;
   authType: 'sso' | 'jwt';
+  platform?: string;
 }
 
 @Injectable()
@@ -89,7 +90,8 @@ export class UserContextService {
           entityType: 'vendor',
           ssoUserId: ssoUserId,
           uploadedBy: vendor.id,
-          authType: 'sso'
+          authType: 'sso',
+          platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
         };
       }
     } catch (error) {
@@ -134,7 +136,8 @@ export class UserContextService {
         entityType: 'vendor',
         ssoUserId: ssoUserId,
         uploadedBy: vendor.id,
-        authType: 'sso'
+        authType: 'sso',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Vendor not found for SSO user: ${ssoUserId}`);
@@ -156,7 +159,8 @@ export class UserContextService {
         entityType: 'customer',
         ssoUserId: ssoUserId,
         uploadedBy: customer.id,
-        authType: 'sso'
+        authType: 'sso',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Customer not found for SSO user: ${ssoUserId}`);
@@ -216,7 +220,8 @@ export class UserContextService {
         entityType: 'admin',
         ssoUserId: null,
         uploadedBy: adminUser.id,
-        authType: 'jwt'
+        authType: 'jwt',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Admin user not found for JWT user: ${userId}`);
@@ -250,7 +255,8 @@ export class UserContextService {
         entityType: 'warehouse',
         ssoUserId: null,
         uploadedBy: warehouseUser.id,
-        authType: 'jwt'
+        authType: 'jwt',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Warehouse user not found for JWT user: ${userId}`);
@@ -272,7 +278,8 @@ export class UserContextService {
         entityType: 'vendor',
         ssoUserId: null,
         uploadedBy: vendor.id,
-        authType: 'jwt'
+        authType: 'jwt',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Vendor not found for JWT user: ${userId}`);
@@ -294,7 +301,8 @@ export class UserContextService {
         entityType: 'customer',
         ssoUserId: null,
         uploadedBy: customer.id,
-        authType: 'jwt'
+        authType: 'jwt',
+        platform: process.env.CURRENT_PLATFORM || 'aavak-retail'
       };
     } catch (error) {
       throw new BadRequestException(`Customer not found for JWT user: ${userId}`);

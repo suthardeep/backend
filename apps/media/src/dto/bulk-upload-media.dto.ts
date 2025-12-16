@@ -1,7 +1,7 @@
 // apps/media/src/dto/bulk-upload-media.dto.ts
 import { IsEnum, IsString, IsNotEmpty, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { UploaderType } from '../../../../common/src/enums';
+import { UploaderType, PlatformType } from '../../../../common/src/enums';
 
 export class BulkUploadMediaDto {
   @ApiProperty({
@@ -13,6 +13,16 @@ export class BulkUploadMediaDto {
   @IsEnum(UploaderType)
   @IsNotEmpty()
   uploader: UploaderType;
+
+  @ApiProperty({
+    required: true,
+    enum: PlatformType,
+    description: 'Platform type (vendor, admin, warehouse, customer)',
+    example: PlatformType.VENDOR,
+  })
+  @IsEnum(PlatformType)
+  @IsNotEmpty()
+  platformType: PlatformType;
 
   @ApiProperty({
     required: true,

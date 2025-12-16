@@ -1,7 +1,8 @@
 // apps/media/src/dto/media-filter.dto.ts
-import { IsOptional, IsString, IsNumber, Min } from 'class-validator';
+import { IsOptional, IsString, IsNumber, Min, IsEnum } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiHideProperty } from '@nestjs/swagger';
+import { PlatformType } from '../../../../common/src/enums';
 
 export class MediaFilterDto {
   @ApiProperty({
@@ -46,4 +47,22 @@ export class MediaFilterDto {
   @IsOptional()
   @IsString()
   fetchAll?: string;
+
+  @ApiProperty({
+    required: false,
+    enum: PlatformType,
+    description: 'Filter by platform type (admin-only filter)',
+  })
+  @IsOptional()
+  @IsEnum(PlatformType)
+  platformType?: PlatformType;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Filter by specific account/entity ID within platform (admin-only filter). Can filter by vendor ID, customer ID, warehouse ID, etc.',
+  })
+  @IsOptional()
+  @IsString()
+  accountId?: string;
 }

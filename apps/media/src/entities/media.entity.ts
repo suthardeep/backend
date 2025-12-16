@@ -6,12 +6,18 @@ import {
   UpdateDateColumn,
   Index,
 } from 'typeorm';
-import { MediaType, UploaderType } from '../../../../common/src/enums';
+import {
+  MediaType,
+  UploaderType,
+  PlatformType,
+} from '../../../../common/src/enums';
 
 @Entity('media_files')
 @Index(['group', 'uploadedBy'])
 @Index(['uploadedBy', 'createdAt'])
 @Index(['uploaderType', 'createdAt'])
+@Index(['platformType', 'uploadedBy'])
+@Index(['platformType', 'uploaderType', 'createdAt'])
 export class MediaFile {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -40,6 +46,13 @@ export class MediaFile {
 
   @Column({ type: 'varchar', length: 100, nullable: true })
   group: string | null; // Folder/gallery name (vendor-documents, products, categories, etc.)
+
+  @Column({
+    type: 'enum',
+    enum: PlatformType,
+    nullable: true,
+  })
+  platformType: PlatformType | null; // Platform/entity type (vendor, admin, warehouse, customer)
 
   @Column({ type: 'varchar', length: 36 })
   uploadedBy: string; // User/entity ID who uploaded

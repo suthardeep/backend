@@ -63,10 +63,11 @@ export class RoleService {
     return this.transformToDetailResponse(created);
   }
 
-  // Get all roles (paginated list view)
+  // Get all roles (paginated list view with search)
   async findAll(
     page: number = 1,
     pageSize: number = 10,
+    search?: string,
   ): Promise<{
     data: RoleListItemDto[];
     meta: {
@@ -81,12 +82,20 @@ export class RoleService {
   }> {
     const skip = (page - 1) * pageSize;
 
-    const [roles, totalRows] = await this.roleRepo.findAndCount({
-      relations: ['rolePermissions'],
-      order: { createdAt: 'DESC' },
-      skip,
-      take: pageSize,
-    });
+    const query = this.roleRepo
+      .createQueryBuilder('role')
+      .leftJoinAndSelect('role.rolePermissions', 'rolePermissions');
+
+    if (search) {
+      const searchPattern = `%${search}%`;
+      query.where('role.name LIKE :search', { search: searchPattern });
+    }
+
+    const [roles, totalRows] = await query
+      .orderBy('role.createdAt', 'DESC')
+      .skip(skip)
+      .take(pageSize)
+      .getManyAndCount();
 
     // Calculate admin user count for each role
     const data = await Promise.all(

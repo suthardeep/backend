@@ -40,7 +40,7 @@ export class KeycloakStrategy extends PassportStrategy(Strategy, 'keycloak') {
       ignoreExpiration: false,
       algorithms: ['RS256'],
       issuer: keycloakBaseUrl,
-      audience: 'aavak-keycloak',
+      audience: ['aavak-keycloak', 'aavak-retail', 'aavak-invest'],
       secretOrKeyProvider: jwksRsa.passportJwtSecret({
         cache: true,
         rateLimit: true,
@@ -51,6 +51,7 @@ export class KeycloakStrategy extends PassportStrategy(Strategy, 'keycloak') {
     });
 
     this.logger.log(`✓ Keycloak Strategy initialized with JWKS: ${jwksUri}`);
+    this.logger.log(`✓ Keycloak Issuer: ${keycloakBaseUrl}`);
   }
 
   validate(payload: JwtPayload) {

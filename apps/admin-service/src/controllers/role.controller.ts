@@ -28,6 +28,7 @@ import { UpdateRoleDto } from '../dto/update-role.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { RoleListItemDto } from '../dto/role-response.dto';
+import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
 
 @ApiTags('Roles')
 @ApiBearerAuth('bearerAuth')
@@ -41,20 +42,28 @@ export class RoleController {
   @Post()
   @UseGuards(SuperAdminGuard)
   @ApiOperation({ summary: 'Create a new role (Super Admin only)' })
-  async create(@Body() dto: CreateRoleDto, @Req() req) {
-    return this.roleService.createRole(dto.name, dto.permissions, req.user.sub);
+  async create(@Body() dto: CreateRoleDto, @Req() req: AuthenticatedRequest) {
+    return this.roleService.createRole(
+      dto.name,
+      dto.permissions,
+      req.user!.sub!,
+    );
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all roles with pagination' })
+  @ApiOperation({ summary: 'Get all roles with pagination and search' })
   @ApiOkResponse({
     description: 'Paginated list of roles',
     type: PaginatedDataDto<RoleListItemDto>,
   })
-  async findAll(@Query() paginationQuery: PaginationQueryDto) {
+  async findAll(
+    @Query() paginationQuery: PaginationQueryDto,
+    @Query('search') search?: string,
+  ) {
     const { data, meta } = await this.roleService.findAll(
       paginationQuery.page,
       paginationQuery.pageSize,
+      search,
     );
     return ResponseUtil.paginated(data, meta);
   }

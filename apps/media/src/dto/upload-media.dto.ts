@@ -1,7 +1,11 @@
 // apps/media/src/dto/upload-media.dto.ts
 import { IsEnum, IsOptional, IsString, IsNotEmpty } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { MediaType, UploaderType } from '../../../../common/src/enums';
+import {
+  MediaType,
+  UploaderType,
+  PlatformType,
+} from '../../../../common/src/enums';
 
 export class UploadMediaDto {
   @ApiProperty({
@@ -23,6 +27,17 @@ export class UploadMediaDto {
   @IsEnum(UploaderType)
   @IsNotEmpty()
   uploader: UploaderType;
+
+  @ApiProperty({
+    required: true,
+    enum: PlatformType,
+    description: 'Platform type (vendor, admin, warehouse, customer)',
+    example: PlatformType.VENDOR,
+  })
+  @IsEnum(PlatformType)
+  @IsNotEmpty()
+  platformType: PlatformType;
+
   @ApiProperty({
     required: true,
     description:

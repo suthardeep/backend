@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { MediaFile } from '../entities/media.entity';
 import { S3Service } from './s3.service';
-import { MediaType } from '../../../../common/src/enums';
+import { MediaType, PlatformType } from '../../../../common/src/enums';
 import { UploadMediaDto } from '../dto/upload-media.dto';
 import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
@@ -17,6 +17,7 @@ import {
   MediaResponseDto,
 } from '../dto/media-response.dto';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { VendorAdminService } from '../../../vendor-service/src/services/vendor-admin.service';
 
 @Injectable()
 export class MediaService {
@@ -24,12 +25,14 @@ export class MediaService {
     @InjectRepository(MediaFile)
     private readonly mediaRepo: Repository<MediaFile>,
     private readonly s3Service: S3Service,
+    private readonly vendorAdminService: VendorAdminService,
   ) {}
 
   async uploadFile(
     file: Express.Multer.File,
     uploadDto: UploadMediaDto,
     userId: string,
+    platformType?: PlatformType,
   ): Promise<MediaFile> {
     if (!file) {
       throw new BadRequestException('File is required');
@@ -51,6 +54,7 @@ export class MediaService {
 
     // Create media record with resolved userId (UUID from user table)
     // Type is either provided or auto-detected from MIME type
+    // PlatformType is auto-resolved from user context (JWT)
     const media = this.mediaRepo.create({
       originalName: file.originalname,
       fileName: key,
@@ -61,6 +65,7 @@ export class MediaService {
       group: uploadDto.group,
       uploadedBy: userId,
       uploaderType: uploadDto.uploader,
+      platformType: platformType ?? null,
     });
 
     return this.mediaRepo.save(media);
@@ -70,6 +75,7 @@ export class MediaService {
     files: Express.Multer.File[],
     uploadDto: BulkUploadMediaDto,
     userId: string,
+    platformType?: PlatformType,
   ): Promise<{
     succeeded: MediaFile[];
     failed: Array<{ file: string; error: string }>;
@@ -107,6 +113,7 @@ export class MediaService {
           group: uploadDto.group,
           uploadedBy: userId,
           uploaderType: uploadDto.uploader,
+          platformType: platformType ?? null,
         });
 
         const savedMedia = await this.mediaRepo.save(media);
@@ -149,9 +156,30 @@ export class MediaService {
   }
 
   async getMediaList(filterDto: MediaFilterDto): Promise<MediaListResponseDto> {
-    const { page = 1, pageSize = 10, group, search, fetchAll } = filterDto;
+    const {
+      page = 1,
+      pageSize = 10,
+      group,
+      search,
+      fetchAll,
+      platformType,
+      accountId,
+    } = filterDto;
 
     const queryBuilder = this.mediaRepo.createQueryBuilder('media');
+
+    // Admin-only filters: platformType and accountId
+    if (platformType) {
+      queryBuilder.andWhere('media.platformType = :platformType', {
+        platformType,
+      });
+    }
+
+    if (accountId) {
+      queryBuilder.andWhere('media.uploadedBy = :accountId', {
+        accountId,
+      });
+    }
 
     if (group) {
       queryBuilder.andWhere('media.group = :group', { group });
@@ -260,12 +288,131 @@ export class MediaService {
     }
   }
 
-  async getAvailableGroups(): Promise<string[]> {
+  async getAvailableGroups(
+    search?: string,
+    page: number = 1,
+    pageSize: number = 10,
+  ): Promise<{ data: string[]; meta: any }> {
+    let queryBuilder = this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.group', 'group')
+      .where('media.group IS NOT NULL');
+
+    if (search) {
+      queryBuilder = queryBuilder.andWhere('media.group LIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    // Get total count
+    const total = await queryBuilder.getCount();
+
+    // Apply pagination
+    const skip = (page - 1) * pageSize;
+    queryBuilder = queryBuilder
+      .orderBy('media.group', 'ASC')
+      .skip(skip)
+      .take(pageSize);
+
+    const result = await queryBuilder.getRawMany();
+
+    const data = result
+      .map((row: { group?: string }) => row.group)
+      .filter((group): group is string => typeof group === 'string')
+      .sort();
+
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
+  }
+
+  // New method: Get available accounts/entities for a specific platform (admin-only)
+  async getAvailableAccounts(platformType: PlatformType): Promise<string[]> {
     const result = await this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.uploadedBy', 'accountId')
+      .where('media.platformType = :platformType', {
+        platformType: platformType ?? undefined,
+      })
+      .getRawMany();
+
+    return result
+      .map((row: { accountId?: string }) => row.accountId)
+      .filter((accountId): accountId is string => typeof accountId === 'string')
+      .sort();
+  }
+
+  // Get groups for a specific platform with pagination and search (admin-only)
+  async getGroupsByPlatform(
+    platformType: PlatformType,
+    accountId?: string,
+    search?: string,
+    page: number = 1,
+    pageSize: number = 10,
+  ): Promise<{ data: string[]; meta: any }> {
+    let queryBuilder = this.mediaRepo
       .createQueryBuilder('media')
       .select('DISTINCT media.group', 'group')
       .where('media.group IS NOT NULL')
-      .getRawMany();
+      .andWhere('media.platformType = :platformType', {
+        platformType: platformType ?? undefined,
+      });
+
+    if (accountId) {
+      queryBuilder = queryBuilder.andWhere('media.uploadedBy = :accountId', {
+        accountId,
+      });
+    }
+
+    if (search) {
+      queryBuilder = queryBuilder.andWhere('media.group LIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    // Get total count
+    const total = await queryBuilder.getCount();
+
+    // Apply pagination
+    const skip = (page - 1) * pageSize;
+    queryBuilder = queryBuilder
+      .orderBy('media.group', 'ASC')
+      .skip(skip)
+      .take(pageSize);
+
+    const result = await queryBuilder.getRawMany();
+
+    const data = result
+      .map((row: { group?: string }) => row.group)
+      .filter((group): group is string => typeof group === 'string')
+      .sort();
+
+    const totalPages = Math.ceil(total / pageSize);
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
+  }
+
+  // Get groups for a specific platform (admin-only, legacy - returns array only)
+  async getGroupsByPlatformLegacy(
+    platformType: PlatformType,
+    accountId?: string,
+  ): Promise<string[]> {
+    let queryBuilder = this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.group', 'group')
+      .where('media.group IS NOT NULL')
+      .andWhere('media.platformType = :platformType', {
+        platformType: platformType ?? undefined,
+      });
+
+    if (accountId) {
+      queryBuilder = queryBuilder.andWhere('media.uploadedBy = :accountId', {
+        accountId,
+      });
+    }
+
+    const result = await queryBuilder.getRawMany();
 
     return result
       .map((row: { group?: string }) => row.group)
@@ -324,7 +471,52 @@ export class MediaService {
     return { data: mappedData, meta };
   }
 
-  async getVendorGroups(vendorId: string): Promise<string[]> {
+  // Get vendor groups with pagination and search
+  async getVendorGroups(
+    vendorId: string,
+    search?: string,
+    page: number = 1,
+    pageSize: number = 10,
+  ): Promise<{ data: string[]; meta: any }> {
+    let queryBuilder = this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.group', 'group')
+      .where('media.group IS NOT NULL')
+      .andWhere('media.uploadedBy = :vendorId', { vendorId })
+      .andWhere('media.uploaderType = :uploaderType', {
+        uploaderType: 'vendor',
+      });
+
+    if (search) {
+      queryBuilder = queryBuilder.andWhere('media.group LIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    // Get total count
+    const total = await queryBuilder.getCount();
+
+    // Apply pagination
+    const skip = (page - 1) * pageSize;
+    queryBuilder = queryBuilder
+      .orderBy('media.group', 'ASC')
+      .skip(skip)
+      .take(pageSize);
+
+    const result = await queryBuilder.getRawMany();
+
+    const data = result
+      .map((row: { group?: string }) => row.group)
+      .filter((group): group is string => typeof group === 'string')
+      .sort();
+
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
+  }
+
+  // Get vendor groups (legacy - returns array only)
+  async getVendorGroupsLegacy(vendorId: string): Promise<string[]> {
     const result = await this.mediaRepo
       .createQueryBuilder('media')
       .select('DISTINCT media.group', 'group')
@@ -353,6 +545,7 @@ export class MediaService {
       fileSize: media.fileSize,
       type: media.type,
       group: media.group,
+      platformType: media.platformType,
       uploadedBy: media.uploadedBy,
       uploaderType: media.uploaderType,
       createdAt: media.createdAt,
@@ -371,5 +564,82 @@ export class MediaService {
     if (mimeType.startsWith('image/')) return MediaType.IMAGE;
     if (mimeType.startsWith('video/')) return MediaType.VIDEO;
     return MediaType.DOCUMENT;
+  }
+
+  // Get distinct accounts/entities for a specific platform with display info
+  // Calls vendor service to get vendor names (respects service boundaries)
+  // Supports pagination and search by name/email
+  async getAccountsWithNames(
+    platformType: PlatformType,
+    page: number = 1,
+    pageSize: number = 10,
+    search?: string,
+  ): Promise<{
+    data: Array<{
+      id: string;
+      name: string;
+      uploaderType: string;
+      platformType: string;
+    }>;
+    meta: any;
+  }> {
+    // Only handle vendor platform type for now
+    if (platformType !== PlatformType.VENDOR) {
+      return {
+        data: [],
+        meta: ResponseUtil.createPaginationMeta(1, pageSize, 0),
+      };
+    }
+
+    // Get distinct vendor IDs who have uploaded media
+    const distinctVendorIds = await this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.uploadedBy', 'id')
+      .where('media.platformType = :platformType', { platformType })
+      .andWhere('media.uploaderType = :uploaderType', {
+        uploaderType: 'vendor',
+      })
+      .getRawMany();
+
+    const vendorIds = distinctVendorIds
+      .map((row) => row.id)
+      .filter(Boolean) as string[];
+
+    if (vendorIds.length === 0) {
+      return {
+        data: [],
+        meta: ResponseUtil.createPaginationMeta(1, pageSize, 0),
+      };
+    }
+
+    // Get paginated vendor list from vendor service with search
+    // Note: This gets ALL matching vendors, then filters by media uploads
+    // This is a temporary approach; ideally vendor service would accept vendorIds filter
+    const { data: allVendors } =
+      await this.vendorAdminService.getVendorsListSimple(
+        1,
+        1000, // Large page size to get all vendors
+        search,
+      );
+
+    // Filter to only vendors who have uploaded media
+    const vendors = allVendors.filter((v) => vendorIds.includes(v.id));
+
+    // Apply pagination on filtered results
+    const total = vendors.length;
+    const start = (page - 1) * pageSize;
+    const paginatedVendors = vendors.slice(start, start + pageSize);
+
+    // Map to response format
+    const data = paginatedVendors.map((v) => ({
+      id: v.id,
+      name: v.fullName,
+      uploaderType: 'vendor',
+      platformType: platformType as string,
+    }));
+
+    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+
+    return { data, meta };
   }
 }

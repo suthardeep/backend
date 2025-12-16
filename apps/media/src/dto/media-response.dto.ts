@@ -1,6 +1,10 @@
 // apps/media/src/dto/media-response.dto.ts
 import { ApiProperty } from '@nestjs/swagger';
-import { MediaType, UploaderType } from '../../../../common/src/enums';
+import {
+  MediaType,
+  UploaderType,
+  PlatformType,
+} from '../../../../common/src/enums';
 import { PaginationMetaDto } from '../../../../common/src/dto/api-response.dto';
 
 export class MediaResponseDto {
@@ -27,6 +31,13 @@ export class MediaResponseDto {
 
   @ApiProperty({ description: 'Group/folder name', nullable: true })
   group: string | null;
+
+  @ApiProperty({
+    enum: PlatformType,
+    description: 'Platform type',
+    nullable: true,
+  })
+  platformType: PlatformType | null;
 
   @ApiProperty({ description: 'Uploader user/entity ID' })
   uploadedBy: string;
