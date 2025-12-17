@@ -47,7 +47,7 @@ export class VendorProfileService {
     private ssoClientService: SsoClientService,
     private httpService: HttpService,
     private dataSource: DataSource,
-  ) { }
+  ) {}
 
   async createVendorProfile(
     keycloakUserId: string,
@@ -136,35 +136,35 @@ export class VendorProfileService {
         businessName: vendorFromDb.details?.businessName || undefined,
         businessAddress: vendorFromDb.details?.businessAddress
           ? {
-            name: vendorFromDb.details.businessName || null,
-            addressLine1: vendorFromDb.details.businessAddress.street || null,
-            addressLine2:
-              vendorFromDb.details.businessAddress.addressLine2 || null,
-            pinCode: vendorFromDb.details.businessAddress.pincode || null,
-            city: vendorFromDb.details.businessAddress.city || null,
-            state: vendorFromDb.details.businessAddress.state || null,
-            panCard: vendorFromDb.details.panCardDocumentUrl || null,
-            panCardId: vendorFromDb.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendorFromDb.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendorFromDb.details.businessCertificateId || null,
-          }
+              name: vendorFromDb.details.businessName || null,
+              addressLine1: vendorFromDb.details.businessAddress.street || null,
+              addressLine2:
+                vendorFromDb.details.businessAddress.addressLine2 || null,
+              pinCode: vendorFromDb.details.businessAddress.pincode || null,
+              city: vendorFromDb.details.businessAddress.city || null,
+              state: vendorFromDb.details.businessAddress.state || null,
+              panCard: vendorFromDb.details.panCardDocumentUrl || null,
+              panCardId: vendorFromDb.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendorFromDb.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendorFromDb.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendorFromDb.details?.authorisedPersonDetails
           ? {
-            name: vendorFromDb.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendorFromDb.details.authorisedPersonDetails.mobileNumber ||
-              null,
-            email: vendorFromDb.details.authorisedPersonDetails.email || null,
-            panCard: vendorFromDb.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendorFromDb.details.authorizedPersonPanCardId || null,
-            aadharCard:
-              vendorFromDb.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId:
-              vendorFromDb.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendorFromDb.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendorFromDb.details.authorisedPersonDetails.mobileNumber ||
+                null,
+              email: vendorFromDb.details.authorisedPersonDetails.email || null,
+              panCard: vendorFromDb.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendorFromDb.details.authorizedPersonPanCardId || null,
+              aadharCard:
+                vendorFromDb.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId:
+                vendorFromDb.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendorFromDb.details?.gstNumber || undefined,
         selfDeclared: vendorFromDb.details?.selfDeclared ?? false,
@@ -173,12 +173,12 @@ export class VendorProfileService {
         brands: vendorFromDb.details?.brands || undefined,
         bankDetails: vendorFromDb.details?.accountNumber
           ? {
-            accountNumber: vendorFromDb.details.accountNumber,
-            ifscCode: vendorFromDb.details.ifscCode,
-            accountHolderName: vendorFromDb.details.accountHolderName,
-            bankProof: vendorFromDb.details.bankProofDocumentUrl || null,
-            bankProofId: vendorFromDb.details.bankProofDocumentId || null,
-          }
+              accountNumber: vendorFromDb.details.accountNumber,
+              ifscCode: vendorFromDb.details.ifscCode,
+              accountHolderName: vendorFromDb.details.accountHolderName,
+              bankProof: vendorFromDb.details.bankProofDocumentUrl || null,
+              bankProofId: vendorFromDb.details.bankProofDocumentId || null,
+            }
           : null,
         verificationStatus:
           vendorFromDb.details?.verificationStatus || 'pending',
@@ -292,31 +292,31 @@ export class VendorProfileService {
         businessName: vendor.details.businessName,
         businessAddress: vendor.details.businessAddress
           ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
@@ -325,10 +325,10 @@ export class VendorProfileService {
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
           : null,
         verificationStatus: vendor.details.verificationStatus,
         platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
@@ -439,31 +439,31 @@ export class VendorProfileService {
         businessName: vendor.details.businessName,
         businessAddress: vendor.details.businessAddress
           ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
@@ -472,10 +472,10 @@ export class VendorProfileService {
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
           : null,
         verificationStatus: vendor.details.verificationStatus,
         platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
@@ -627,31 +627,31 @@ export class VendorProfileService {
         businessName: vendor.details.businessName,
         businessAddress: vendor.details.businessAddress
           ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
@@ -660,10 +660,10 @@ export class VendorProfileService {
         brands: vendor.details.brands || undefined,
         bankDetails: vendor.details.accountNumber
           ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
           : null,
         verificationStatus: vendor.details.verificationStatus,
         platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
@@ -694,10 +694,7 @@ export class VendorProfileService {
     }
   }
 
-  async getVendorProfile(
-    vendorId: string,
-    authHeader?: string,
-  ): Promise<VendorProfileResponseDto> {
+  async getVendorProfile(vendorId: string): Promise<VendorProfileResponseDto> {
     try {
       // Check if vendor profile exists by vendor.id (not keycloakUserId!)
       const vendorProfile = await this.vendorRepository.findOne({
@@ -724,38 +721,38 @@ export class VendorProfileService {
         businessName: vendorProfile.details?.businessName || undefined,
         businessAddress: vendorProfile.details?.businessAddress
           ? {
-            name: vendorProfile.details.businessName || null,
-            addressLine1:
-              vendorProfile.details.businessAddress.street || null,
-            addressLine2:
-              vendorProfile.details.businessAddress.addressLine2 || null,
-            pinCode: vendorProfile.details.businessAddress.pincode || null,
-            city: vendorProfile.details.businessAddress.city || null,
-            state: vendorProfile.details.businessAddress.state || null,
-            panCard: vendorProfile.details.panCardDocumentUrl || null,
-            panCardId: vendorProfile.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendorProfile.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendorProfile.details.businessCertificateId || null,
-          }
+              name: vendorProfile.details.businessName || null,
+              addressLine1:
+                vendorProfile.details.businessAddress.street || null,
+              addressLine2:
+                vendorProfile.details.businessAddress.addressLine2 || null,
+              pinCode: vendorProfile.details.businessAddress.pincode || null,
+              city: vendorProfile.details.businessAddress.city || null,
+              state: vendorProfile.details.businessAddress.state || null,
+              panCard: vendorProfile.details.panCardDocumentUrl || null,
+              panCardId: vendorProfile.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendorProfile.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendorProfile.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendorProfile.details?.authorisedPersonDetails
           ? {
-            name: vendorProfile.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendorProfile.details.authorisedPersonDetails.mobileNumber ||
-              null,
-            email:
-              vendorProfile.details.authorisedPersonDetails.email || null,
-            panCard: vendorProfile.details.authorizedPersonPanCardUrl || null,
-            panCardId:
-              vendorProfile.details.authorizedPersonPanCardId || null,
-            aadharCard:
-              vendorProfile.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId:
-              vendorProfile.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendorProfile.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendorProfile.details.authorisedPersonDetails.mobileNumber ||
+                null,
+              email:
+                vendorProfile.details.authorisedPersonDetails.email || null,
+              panCard: vendorProfile.details.authorizedPersonPanCardUrl || null,
+              panCardId:
+                vendorProfile.details.authorizedPersonPanCardId || null,
+              aadharCard:
+                vendorProfile.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId:
+                vendorProfile.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendorProfile.details?.gstNumber || undefined,
         selfDeclared: vendorProfile.details?.selfDeclared ?? false,
@@ -764,12 +761,12 @@ export class VendorProfileService {
         brands: vendorProfile.details?.brands || undefined,
         bankDetails: vendorProfile.details?.accountNumber
           ? {
-            accountNumber: vendorProfile.details.accountNumber,
-            ifscCode: vendorProfile.details.ifscCode,
-            accountHolderName: vendorProfile.details.accountHolderName,
-            bankProof: vendorProfile.details.bankProofDocumentUrl || null,
-            bankProofId: vendorProfile.details.bankProofDocumentId || null,
-          }
+              accountNumber: vendorProfile.details.accountNumber,
+              ifscCode: vendorProfile.details.ifscCode,
+              accountHolderName: vendorProfile.details.accountHolderName,
+              bankProof: vendorProfile.details.bankProofDocumentUrl || null,
+              bankProofId: vendorProfile.details.bankProofDocumentId || null,
+            }
           : null,
         verificationStatus:
           vendorProfile.details?.verificationStatus || 'pending',
@@ -882,31 +879,31 @@ export class VendorProfileService {
         businessName: vendor.details.businessName,
         businessAddress: vendor.details.businessAddress
           ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
+              name: vendor.details.businessName || null,
+              addressLine1: vendor.details.businessAddress.street || null,
+              addressLine2: vendor.details.businessAddress.addressLine2 || null,
+              pinCode: vendor.details.businessAddress.pincode || null,
+              city: vendor.details.businessAddress.city || null,
+              state: vendor.details.businessAddress.state || null,
+              panCard: vendor.details.panCardDocumentUrl || null,
+              panCardId: vendor.details.panCardDocumentId || null,
+              registrationCertificate:
+                vendor.details.businessCertificateUrl || null,
+              registrationCertificateId:
+                vendor.details.businessCertificateId || null,
+            }
           : null,
         authorisedPersonDetails: vendor.details.authorisedPersonDetails
           ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
+              name: vendor.details.authorisedPersonDetails.name || null,
+              mobileNumber:
+                vendor.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendor.details.authorisedPersonDetails.email || null,
+              panCard: vendor.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendor.details.authorizedPersonPanCardId || null,
+              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+            }
           : null,
         gstNumber: vendor.details.gstNumber,
         selfDeclared: vendor.details.selfDeclared ?? false,
@@ -915,10 +912,10 @@ export class VendorProfileService {
         brands: vendor.details.brands,
         bankDetails: vendor.details.accountNumber
           ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
+              accountNumber: vendor.details.accountNumber,
+              ifscCode: vendor.details.ifscCode,
+              accountHolderName: vendor.details.accountHolderName,
+            }
           : null,
         verificationStatus: vendor.details.verificationStatus,
         platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],

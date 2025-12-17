@@ -1,58 +1,34 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-export class CategoryListPaginationDto {
-  @ApiProperty()
-  total: number;
-
-  @ApiProperty()
-  page: number;
-
-  @ApiProperty()
-  pageSize: number;
-}
-
-export class CategoryItemDto {
-  @ApiProperty()
+export class CategoryListItemDto {
+  @ApiProperty({ description: 'Category UUID' })
   id: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Category name' })
   name: string;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'URL-friendly slug' })
   slug: string;
 
-  @ApiProperty({ required: false })
-  description?: string;
+  @ApiProperty({
+    description: 'Category images',
+    type: [String],
+    required: false,
+  })
+  images?: string[];
 
-  @ApiProperty({ required: false })
-  image?: string;
+  @ApiProperty({ description: 'Number of direct subcategories' })
+  subcategoryCount: number;
 
-  @ApiProperty({ required: false })
-  parentId?: string;
+  @ApiProperty({ description: 'Number of child categories (grandchildren)' })
+  childCategoryCount: number;
 
-  @ApiProperty()
-  fullPath: string;
-
-  @ApiProperty()
-  level: number;
-
-  @ApiProperty()
+  @ApiProperty({ description: 'Whether category is active' })
   isActive: boolean;
 
-  @ApiProperty()
-  displayOrder: number;
-
-  @ApiProperty()
+  @ApiProperty({ description: 'Creation timestamp' })
   createdAt: Date;
 
-  @ApiProperty()
+  @ApiProperty({ description: 'Last update timestamp' })
   updatedAt: Date;
-}
-
-export class CategoryListResponseDto {
-  @ApiProperty({ type: [CategoryItemDto] })
-  data: CategoryItemDto[];
-
-  @ApiProperty({ type: CategoryListPaginationDto })
-  pagination: CategoryListPaginationDto;
 }

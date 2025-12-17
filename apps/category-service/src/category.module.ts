@@ -11,11 +11,12 @@ import { CategoryService } from './services/category.service';
 
 // Entities
 import { Category } from './entities/category.entity';
+import { CategoryConfig } from './entities/category-config.entity';
 
 @Module({
   imports: [
     ConfigModule.forRoot(),
-    TypeOrmModule.forFeature([Category]),
+    TypeOrmModule.forFeature([Category, CategoryConfig]),
     CommonModule,
   ],
   controllers: [CategoryController],

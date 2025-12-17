@@ -7,6 +7,14 @@ import {
   Index,
 } from 'typeorm';
 
+export enum ReturnPolicyType {
+  NO_RETURN = 'NO_RETURN',
+  RETURN_ONLY = 'RETURN_ONLY',
+  REPLACE_ONLY = 'REPLACE_ONLY',
+  RETURN_REPLACE = 'RETURN_REPLACE',
+  SERVICE_CENTER = 'SERVICE_CENTER',
+}
+
 @Entity('categories')
 @Index('idx_parent_id', ['parentId'])
 @Index('idx_slug_parent', ['slug', 'parentId'], { unique: true })
@@ -17,36 +25,30 @@ export class Category {
   @Column({ type: 'varchar', length: 255 })
   name: string;
 
-  @Column({ type: 'varchar', length: 255, unique: false })
+  @Column({ type: 'varchar', length: 255 })
   slug: string;
-
-  @Column({ type: 'text', nullable: true })
-  description: string;
-
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  image: string;
 
   @Column({ type: 'uuid', nullable: true })
   parentId: string | null;
 
-  @Column({ type: 'varchar', length: 255, default: '' })
+  @Column({ type: 'varchar', length: 1000 })
   fullPath: string;
 
   @Column({ type: 'int', default: 0 })
   level: number;
 
+  @Column({ type: 'json', nullable: true })
+  images: string[] | null;
+
   @Column({ type: 'boolean', default: true })
   isActive: boolean;
 
-  @Column({ type: 'int', default: 0 })
-  displayOrder: number;
+  @Column({ type: 'uuid', nullable: true })
+  createdByAdminId: string;
 
   @CreateDateColumn()
   createdAt: Date;
 
   @UpdateDateColumn()
   updatedAt: Date;
-
-  @Column({ type: 'uuid', nullable: true })
-  createdByAdminId: string;
 }

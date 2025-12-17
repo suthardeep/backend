@@ -5,6 +5,8 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { getCorsConfig } from '../../../common/src/config/cors.config';
 import { removeAuthorizationHeaders } from '../../../common/src/utils/swagger.utils';
+import { CategoryConfigDto } from './dto/category-config.dto';
+import { CategorySearchDto } from './dto/category-search.dto';
 
 async function bootstrap() {
   const app = await NestFactory.create(CategoryModule);
@@ -23,7 +25,11 @@ async function bootstrap() {
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  const document = SwaggerModule.createDocument(app, config);
+
+  const document = SwaggerModule.createDocument(app, config, {
+    extraModels: [CategoryConfigDto, CategorySearchDto],
+  });
+
   removeAuthorizationHeaders(document);
   SwaggerModule.setup('api/docs', app, document);
 

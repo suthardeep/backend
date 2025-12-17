@@ -5,12 +5,15 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike } from 'typeorm';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Category } from '../entities/category.entity';
-import { CreateCategoryDto } from '../dto/create-category.dto';
+import { CategoryConfig } from '../entities/category-config.entity';
+import { CreateCategoryTreeDto } from '../dto/create-category-tree.dto';
+import { CategoryConfigDto } from '../dto/category-config.dto';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
 import { CategoryResponseDto } from '../dto/category-response.dto';
+import { CategoryLevelToNumber } from '../dto/category-search.dto';
 
 @Injectable()
 export class CategoryService {
@@ -19,11 +22,12 @@ export class CategoryService {
   constructor(
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
+    @InjectRepository(CategoryConfig)
+    private readonly categoryConfigRepository: Repository<CategoryConfig>,
+    @InjectDataSource()
+    private readonly dataSource: DataSource,
   ) {}
 
-  /**
-   * Generate slug from name
-   */
   private generateSlug(name: string): string {
     return name
       .toLowerCase()
@@ -33,54 +37,38 @@ export class CategoryService {
       .trim();
   }
 
-  /**
-   * Validate that new parent is not in the current category's subtree
-   */
-  private async validateNoCircularReference(
-    categoryId: string,
-    newParentId: string | null,
+  private async validateUniqueSlug(
+    slug: string,
+    parentId: string | null,
+    excludeId?: string,
   ): Promise<void> {
-    if (!newParentId) return;
+    const query = this.categoryRepository.createQueryBuilder('cat');
+    query.where('LOWER(cat.slug) = LOWER(:slug)', { slug });
 
-    const category = await this.categoryRepository.findOne({
-      where: { id: categoryId },
-    });
-
-    if (!category) {
-      throw new NotFoundException('Category not found');
+    if (parentId === null) {
+      query.andWhere('cat.parentId IS NULL');
+    } else {
+      query.andWhere('cat.parentId = :parentId', { parentId });
     }
 
-    const newParent = await this.categoryRepository.findOne({
-      where: { id: newParentId },
-    });
-
-    if (!newParent) {
-      throw new NotFoundException('Parent category not found');
+    if (excludeId) {
+      query.andWhere('cat.id != :excludeId', { excludeId });
     }
 
-    // Check if newParent.fullPath starts with category.fullPath (circular reference)
-    if (
-      newParent.id === categoryId ||
-      newParent.fullPath.startsWith(category.fullPath + '/')
-    ) {
-      throw new BadRequestException(
-        'Cannot set a child category as parent (circular reference)',
+    const existing = await query.getOne();
+    if (existing) {
+      throw new ConflictException(
+        `Category with slug "${slug}" already exists under this parent`,
       );
     }
   }
 
-  /**
-   * Build full path for a category
-   */
   private async buildFullPath(
     parentId: string | null,
     slug: string,
   ): Promise<{ fullPath: string; level: number }> {
     if (!parentId) {
-      return {
-        fullPath: slug,
-        level: 0,
-      };
+      return { fullPath: slug, level: 0 };
     }
 
     const parent = await this.categoryRepository.findOne({
@@ -97,95 +85,135 @@ export class CategoryService {
     };
   }
 
-  /**
-   * Check for duplicate slug under same parent
-   */
-  private async validateUniqueSlug(
-    slug: string,
-    parentId: string | null,
-    excludeId?: string,
-  ): Promise<void> {
-    const query = this.categoryRepository.createQueryBuilder('cat');
-
-    query.where('LOWER(cat.slug) = LOWER(:slug)', { slug });
-
-    if (parentId === null) {
-      query.andWhere('cat.parentId IS NULL');
-    } else {
-      query.andWhere('cat.parentId = :parentId', { parentId });
-    }
-
-    if (excludeId) {
-      query.andWhere('cat.id != :excludeId', { excludeId });
-    }
-
-    const existing = await query.getOne();
-
-    if (existing) {
-      throw new ConflictException(
-        `Category with slug "${slug}" already exists under this parent`,
-      );
-    }
-  }
-
-  /**
-   * Create a new category
-   */
-  async createCategory(
-    createDto: CreateCategoryDto,
+  async createCategoryTree(
+    dto: CreateCategoryTreeDto,
     adminId: string,
   ): Promise<CategoryResponseDto> {
-    this.logger.log(`Creating category: ${createDto.name}`);
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
-    const slug = createDto.slug || this.generateSlug(createDto.name);
-    const parentId = createDto.parentId || null;
+    try {
+      // 1. Create main category
+      const slug = this.generateSlug(dto.category.name);
+      const mainCategory = queryRunner.manager.create(Category, {
+        name: dto.category.name,
+        slug,
+        images: [dto.category.image],
+        parentId: null,
+        fullPath: slug,
+        level: 0,
+        createdByAdminId: adminId,
+        isActive: true,
+      });
+      const savedMain = await queryRunner.manager.save(Category, mainCategory);
 
-    await this.validateUniqueSlug(slug, parentId);
+      // 2. Create sub categories
+      for (const sub of dto.subCategories) {
+        const subSlug = this.generateSlug(sub.name);
+        const subCategory = queryRunner.manager.create(Category, {
+          name: sub.name,
+          slug: subSlug,
+          images: [sub.image],
+          parentId: savedMain.id,
+          fullPath: `${savedMain.fullPath}/${subSlug}`,
+          level: 1,
+          createdByAdminId: adminId,
+          isActive: true,
+        });
+        const savedSub = await queryRunner.manager.save(Category, subCategory);
 
-    const { fullPath, level } = await this.buildFullPath(parentId, slug);
+        // 3. Create child categories
+        if (sub.children) {
+          for (const child of sub.children) {
+            const childSlug = this.generateSlug(child.name);
+            const childCategory = queryRunner.manager.create(Category, {
+              name: child.name,
+              slug: childSlug,
+              images: [child.image],
+              parentId: savedSub.id,
+              fullPath: `${savedSub.fullPath}/${childSlug}`,
+              level: 2,
+              createdByAdminId: adminId,
+              isActive: true,
+            });
+            await queryRunner.manager.save(Category, childCategory);
+          }
+        }
+      }
 
-    const category = this.categoryRepository.create({
-      name: createDto.name,
-      slug,
-      description: createDto.description,
-      image: createDto.image,
-      parentId,
-      fullPath,
-      level,
-      displayOrder: createDto.displayOrder || 0,
-      createdByAdminId: adminId,
-      isActive: true,
+      // 4. Create configuration
+      const config = queryRunner.manager.create(CategoryConfig, {
+        categoryId: savedMain.id,
+        requiredVendorDocuments: dto.config.requiredVendorDocuments || null,
+        mandatoryProductFields: dto.config.mandatoryProductFields || null,
+        returnPolicy: dto.config.returnPolicy,
+        returnReplacePeriodDays: dto.config.returnReplacePeriodDays || null,
+        minPrice: dto.config.pricing.min,
+        maxPrice: dto.config.pricing.max,
+        pricingTiers: dto.config.pricing.tiers,
+        localCharge: dto.config.charges.local,
+        regionalCharge: dto.config.charges.regional,
+        nationalCharge: dto.config.charges.national,
+      });
+      await queryRunner.manager.save(CategoryConfig, config);
+
+      await queryRunner.commitTransaction();
+      this.logger.log(`Category tree created: ${savedMain.id}`);
+      return this.mapToResponseDto(savedMain);
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error('Failed to create category tree', error);
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async getCategoryConfig(categoryId: string): Promise<CategoryConfigDto> {
+    const category = await this.categoryRepository.findOne({
+      where: { id: categoryId },
     });
 
-    const saved = await this.categoryRepository.save(category);
-    this.logger.log(`Category created: ${saved.id}`);
-    return this.mapToResponseDto(saved);
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+
+    if (category.level !== 0) {
+      throw new BadRequestException(
+        'Configuration only available for main categories',
+      );
+    }
+
+    const config = await this.categoryConfigRepository.findOne({
+      where: { categoryId },
+    });
+
+    if (!config) {
+      throw new NotFoundException('Configuration not found');
+    }
+
+    return {
+      requiredVendorDocuments: config.requiredVendorDocuments || undefined,
+      mandatoryProductFields: config.mandatoryProductFields || undefined,
+      returnPolicy: config.returnPolicy,
+      returnReplacePeriodDays: config.returnReplacePeriodDays || undefined,
+      pricing: {
+        min: Number(config.minPrice),
+        max: Number(config.maxPrice),
+        tiers: config.pricingTiers,
+      },
+      charges: {
+        local: Number(config.localCharge),
+        regional: Number(config.regionalCharge),
+        national: Number(config.nationalCharge),
+      },
+    };
   }
 
-  /**
-   * Get all root categories (level 0)
-   */
-  async getRootCategories(): Promise<CategoryResponseDto[]> {
-    this.logger.log('Fetching root categories');
-
-    const categories = await this.categoryRepository
-      .createQueryBuilder('cat')
-      .where('cat.parentId IS NULL')
-      .orderBy('cat.displayOrder', 'ASC')
-      .addOrderBy('cat.name', 'ASC')
-      .getMany();
-
-    return categories.map((cat) => this.mapToResponseDto(cat));
-  }
-
-  /**
-   * Get category tree (recursive)
-   */
   async getCategoryTree(
     parentId: string | null = null,
   ): Promise<CategoryResponseDto[]> {
-    this.logger.log(`Fetching category tree for parent: ${parentId}`);
-
     const query = this.categoryRepository.createQueryBuilder('cat');
 
     if (parentId === null) {
@@ -195,28 +223,108 @@ export class CategoryService {
     }
 
     const categories = await query
-      .orderBy('cat.displayOrder', 'ASC')
-      .addOrderBy('cat.name', 'ASC')
+      .andWhere('cat.isActive = :isActive', { isActive: true })
+      .orderBy('cat.name', 'ASC')
       .getMany();
 
     const dtos: CategoryResponseDto[] = [];
     for (const cat of categories) {
-      const dto = this.mapToResponseDto(cat);
-      dto.children = await this.getCategoryTree(cat.id);
-      dtos.push(dto);
+      const children = await this.getCategoryTree(cat.id);
+      dtos.push(this.mapToResponseDto(cat, children));
     }
 
     return dtos;
   }
 
-  /**
-   * Get single category by ID
-   */
-  async getCategoryById(id: string): Promise<CategoryResponseDto> {
-    this.logger.log(`Fetching category: ${id}`);
+  async getCategoryTreePaginated(searchDto: {
+    search?: string;
+    level?: string;
+    parentId?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    data: CategoryResponseDto[];
+    meta: {
+      currentPage: number;
+      pageSize: number;
+      totalPages: number;
+      currentRows: number;
+      totalRows: number;
+      hasNextPage: boolean;
+      hasPrevPage: boolean;
+    };
+  }> {
+    const page = searchDto.page || 1;
+    const pageSize = searchDto.pageSize || 20;
+    const skip = (page - 1) * pageSize;
 
+    // Build query for root categories
+    const query = this.categoryRepository
+      .createQueryBuilder('cat')
+      .where('cat.isActive = :isActive', { isActive: true });
+
+    // Apply filters
+    if (searchDto.search) {
+      query.andWhere('LOWER(cat.name) LIKE LOWER(:search)', {
+        search: `%${searchDto.search}%`,
+      });
+    }
+
+    if (searchDto.level !== undefined) {
+      const numericLevel: number | undefined =
+        CategoryLevelToNumber[searchDto.level];
+      if (numericLevel !== undefined) {
+        query.andWhere('cat.level = :level', { level: numericLevel });
+      }
+    }
+
+    if (searchDto.parentId) {
+      query.andWhere('cat.parentId = :parentId', {
+        parentId: searchDto.parentId,
+      });
+    } else if (!searchDto.level && !searchDto.search) {
+      // Default: show only root categories if no filters
+      query.andWhere('cat.parentId IS NULL');
+    }
+
+    // Get total count
+    const totalRows = await query.getCount();
+
+    // Get paginated root categories
+    const categories = await query
+      .orderBy('cat.level', 'ASC')
+      .addOrderBy('cat.name', 'ASC')
+      .skip(skip)
+      .take(pageSize)
+      .getMany();
+
+    // Build tree for each category
+    const data: CategoryResponseDto[] = [];
+    for (const cat of categories) {
+      const children = await this.getCategoryTree(cat.id);
+      data.push(this.mapToResponseDto(cat, children));
+    }
+
+    const totalPages = Math.ceil(totalRows / pageSize);
+    const currentRows = Math.min(pageSize, totalRows - skip);
+
+    return {
+      data,
+      meta: {
+        currentPage: page,
+        pageSize,
+        totalPages,
+        currentRows: Math.max(0, currentRows),
+        totalRows,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
+  }
+
+  async getCategoryById(id: string): Promise<CategoryResponseDto> {
     const category = await this.categoryRepository.findOne({
-      where: { id },
+      where: { id, isActive: true },
     });
 
     if (!category) {
@@ -226,77 +334,260 @@ export class CategoryService {
     return this.mapToResponseDto(category);
   }
 
-  /**
-   * Get all descendants of a category
-   */
-  async getCategorySubtree(categoryId: string): Promise<CategoryResponseDto[]> {
-    this.logger.log(`Fetching subtree for category: ${categoryId}`);
+  async searchCategories(searchDto: {
+    search?: string;
+    level?: string;
+    parentId?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    data: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      level: number;
+      parentId?: string;
+      images?: string[];
+      subcategoryCount: number;
+      childCategoryCount: number;
+      isActive: boolean;
+      createdAt: Date;
+      updatedAt: Date;
+    }>;
+    meta: {
+      currentPage: number;
+      pageSize: number;
+      totalPages: number;
+      currentRows: number;
+      totalRows: number;
+      hasNextPage: boolean;
+      hasPrevPage: boolean;
+    };
+  }> {
+    const page = searchDto.page || 1;
+    const pageSize = searchDto.pageSize || 20;
+    const skip = (page - 1) * pageSize;
 
-    const category = await this.categoryRepository.findOne({
-      where: { id: categoryId },
-    });
+    // Build optimized query with indexes
+    const query = this.categoryRepository
+      .createQueryBuilder('cat')
+      .where('cat.isActive = :isActive', { isActive: true });
 
-    if (!category) {
-      throw new NotFoundException('Category not found');
+    // Search by name (uses LIKE with index)
+    if (searchDto.search) {
+      query.andWhere('LOWER(cat.name) LIKE LOWER(:search)', {
+        search: `%${searchDto.search}%`,
+      });
     }
 
-    const descendants = await this.categoryRepository
-      .createQueryBuilder('cat')
-      .where('cat.fullPath LIKE :path', {
-        path: `${category.fullPath}%`,
-      })
-      .orWhere('cat.id = :id', { id: categoryId })
+    // Filter by level (indexed) - Convert string enum to number
+    if (searchDto.level !== undefined) {
+      const numericLevel: number | undefined =
+        CategoryLevelToNumber[searchDto.level];
+      if (numericLevel !== undefined) {
+        query.andWhere('cat.level = :level', { level: numericLevel });
+      }
+    }
+
+    // Filter by parent (indexed)
+    if (searchDto.parentId) {
+      query.andWhere('cat.parentId = :parentId', {
+        parentId: searchDto.parentId,
+      });
+    } else if (searchDto.parentId === null) {
+      query.andWhere('cat.parentId IS NULL');
+    }
+
+    // Get total count
+    const totalRows = await query.getCount();
+
+    // Get paginated results
+    const categories = await query
       .orderBy('cat.level', 'ASC')
-      .addOrderBy('cat.displayOrder', 'ASC')
+      .addOrderBy('cat.name', 'ASC')
+      .skip(skip)
+      .take(pageSize)
       .getMany();
 
-    return descendants.map((cat) => this.mapToResponseDto(cat));
+    // Efficiently get counts using batch queries
+    const categoryIds = categories.map((c) => c.id);
+    const subcategoryCounts = categoryIds.length
+      ? await this.categoryRepository
+          .createQueryBuilder('cat')
+          .select('cat.parentId', 'parentId')
+          .addSelect('COUNT(*)', 'count')
+          .where('cat.parentId IN (:...ids)', { ids: categoryIds })
+          .andWhere('cat.isActive = :isActive', { isActive: true })
+          .groupBy('cat.parentId')
+          .getRawMany()
+      : [];
+
+    const subcategoryMap = new Map<string, number>(
+      subcategoryCounts.map((sc: { parentId: string; count: string }) => [
+        sc.parentId,
+        parseInt(sc.count, 10),
+      ]),
+    );
+
+    // Get child category counts (grandchildren)
+    const data = await Promise.all(
+      categories.map(async (cat) => {
+        const subcategoryCount = subcategoryMap.get(cat.id) || 0;
+
+        let childCategoryCount = 0;
+        if (subcategoryCount > 0) {
+          // Get subcategory IDs
+          const subcategories = await this.categoryRepository.find({
+            where: { parentId: cat.id, isActive: true },
+            select: ['id'],
+          });
+
+          if (subcategories.length > 0) {
+            childCategoryCount = await this.categoryRepository.count({
+              where: subcategories.map((s) => ({
+                parentId: s.id,
+                isActive: true,
+              })),
+            });
+          }
+        }
+
+        return {
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          level: cat.level,
+          parentId: cat.parentId || undefined,
+          images: cat.images || undefined,
+          subcategoryCount,
+          childCategoryCount,
+          isActive: cat.isActive,
+          createdAt: cat.createdAt,
+          updatedAt: cat.updatedAt,
+        };
+      }),
+    );
+
+    const totalPages = Math.ceil(totalRows / pageSize);
+    const currentRows = Math.min(pageSize, totalRows - skip);
+
+    return {
+      data,
+      meta: {
+        currentPage: page,
+        pageSize,
+        totalPages,
+        currentRows: Math.max(0, currentRows),
+        totalRows,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
-  /**
-   * Get children of a category
-   */
-  async getCategoryChildren(
-    categoryId: string,
-  ): Promise<CategoryResponseDto[]> {
-    this.logger.log(`Fetching children for category: ${categoryId}`);
+  async getRootCategoriesWithCounts(
+    page: number = 1,
+    pageSize: number = 20,
+  ): Promise<{
+    data: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      images?: string[];
+      subcategoryCount: number;
+      childCategoryCount: number;
+      isActive: boolean;
+      createdAt: Date;
+      updatedAt: Date;
+    }>;
+    meta: {
+      currentPage: number;
+      pageSize: number;
+      totalPages: number;
+      currentRows: number;
+      totalRows: number;
+      hasNextPage: boolean;
+      hasPrevPage: boolean;
+    };
+  }> {
+    const skip = (page - 1) * pageSize;
 
-    const category = await this.categoryRepository.findOne({
-      where: { id: categoryId },
-    });
+    const [rootCategories, totalRows] =
+      await this.categoryRepository.findAndCount({
+        where: { parentId: null, isActive: true },
+        order: { name: 'ASC' },
+        skip,
+        take: pageSize,
+      });
 
-    if (!category) {
-      throw new NotFoundException('Category not found');
-    }
+    const data = await Promise.all(
+      rootCategories.map(async (root) => {
+        const subcategories = await this.categoryRepository.find({
+          where: { parentId: root.id, isActive: true },
+        });
 
-    const children = await this.categoryRepository.find({
-      where: { parentId: categoryId },
-      order: { displayOrder: 'ASC', name: 'ASC' },
-    });
+        let childCategoryCount = 0;
+        for (const sub of subcategories) {
+          const childCount = await this.categoryRepository.count({
+            where: { parentId: sub.id, isActive: true },
+          });
+          childCategoryCount += childCount;
+        }
 
-    return children.map((cat) => this.mapToResponseDto(cat));
+        return {
+          id: root.id,
+          name: root.name,
+          slug: root.slug,
+          images: root.images || undefined,
+          subcategoryCount: subcategories.length,
+          childCategoryCount,
+          isActive: root.isActive,
+          createdAt: root.createdAt,
+          updatedAt: root.updatedAt,
+        };
+      }),
+    );
+
+    const totalPages = Math.ceil(totalRows / pageSize);
+    const currentRows = Math.min(pageSize, totalRows - skip);
+
+    return {
+      data,
+      meta: {
+        currentPage: page,
+        pageSize,
+        totalPages,
+        currentRows: Math.max(0, currentRows),
+        totalRows,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    };
   }
 
-  /**
-   * Search categories by name
-   */
-  async searchCategories(searchTerm: string): Promise<CategoryResponseDto[]> {
-    this.logger.log(`Searching categories: ${searchTerm}`);
+  async getAllCategories(filters?: {
+    skip?: number;
+    take?: number;
+  }): Promise<{ data: CategoryResponseDto[]; total: number }> {
+    const skip = filters?.skip || 0;
+    const take = filters?.take || 20;
 
-    const categories = await this.categoryRepository.find({
-      where: { name: ILike(`%${searchTerm}%`) },
-      order: { displayOrder: 'ASC', name: 'ASC' },
+    const [categories, total] = await this.categoryRepository.findAndCount({
+      where: { isActive: true },
+      order: { level: 'ASC', name: 'ASC' },
+      skip,
+      take,
     });
 
-    return categories.map((cat) => this.mapToResponseDto(cat));
+    return {
+      data: categories.map((cat) => this.mapToResponseDto(cat)),
+      total,
+    };
   }
 
-  /**
-   * Update category
-   */
   async updateCategory(
     id: string,
-    updateDto: UpdateCategoryDto,
+    dto: UpdateCategoryDto,
   ): Promise<CategoryResponseDto> {
     this.logger.log(`Updating category: ${id}`);
 
@@ -308,42 +599,34 @@ export class CategoryService {
       throw new NotFoundException('Category not found');
     }
 
-    if (updateDto.slug && updateDto.slug !== category.slug) {
-      await this.validateUniqueSlug(updateDto.slug, category.parentId, id);
-      category.slug = updateDto.slug;
+    if (dto.name) {
+      category.name = dto.name;
+      const newSlug = this.generateSlug(dto.name);
+      if (newSlug !== category.slug) {
+        await this.validateUniqueSlug(newSlug, category.parentId, id);
+        category.slug = newSlug;
 
-      // Rebuild full path and level
-      const { fullPath, level } = await this.buildFullPath(
-        category.parentId,
-        updateDto.slug,
-      );
-      category.fullPath = fullPath;
-      category.level = level;
+        const { fullPath, level } = await this.buildFullPath(
+          category.parentId,
+          newSlug,
+        );
+        category.fullPath = fullPath;
+        category.level = level;
 
-      // Update all descendants
-      await this.updateDescendantPaths(category);
+        await this.updateDescendantPaths(category);
+      }
     }
 
-    if (updateDto.name) category.name = updateDto.name;
-    if (updateDto.description !== undefined)
-      category.description = updateDto.description;
-    if (updateDto.image !== undefined) category.image = updateDto.image;
-    if (updateDto.displayOrder !== undefined)
-      category.displayOrder = updateDto.displayOrder;
-    if (updateDto.isActive !== undefined)
-      category.isActive = updateDto.isActive;
+    if (dto.isActive !== undefined) {
+      category.isActive = dto.isActive;
+    }
 
     const saved = await this.categoryRepository.save(category);
     this.logger.log(`Category updated: ${id}`);
     return this.mapToResponseDto(saved);
   }
 
-  /**
-   * Update all descendants when parent path changes
-   */
   private async updateDescendantPaths(category: Category): Promise<void> {
-    this.logger.log(`Updating descendant paths for: ${category.id}`);
-
     const descendants = await this.categoryRepository
       .createQueryBuilder('cat')
       .where('cat.fullPath LIKE :path', {
@@ -352,49 +635,16 @@ export class CategoryService {
       .getMany();
 
     for (const desc of descendants) {
-      const relativePath = desc.fullPath.slice(category.fullPath.length + 1); // +1 for '/'
+      const relativePath = desc.fullPath.slice(category.fullPath.length + 1);
       desc.fullPath = `${category.fullPath}/${relativePath}`;
       desc.level = category.level + relativePath.split('/').length;
     }
 
     if (descendants.length > 0) {
       await this.categoryRepository.save(descendants);
-      this.logger.log(`Updated ${descendants.length} descendant paths`);
     }
   }
 
-  /**
-   * Delete category (only if no children)
-   */
-  async deleteCategory(id: string): Promise<void> {
-    this.logger.log(`Deleting category: ${id}`);
-
-    const category = await this.categoryRepository.findOne({
-      where: { id },
-    });
-
-    if (!category) {
-      throw new NotFoundException('Category not found');
-    }
-
-    // Check for children
-    const childrenCount = await this.categoryRepository.count({
-      where: { parentId: id },
-    });
-
-    if (childrenCount > 0) {
-      throw new BadRequestException(
-        'Cannot delete category with subcategories. Delete children first.',
-      );
-    }
-
-    await this.categoryRepository.remove(category);
-    this.logger.log(`Category deleted: ${id}`);
-  }
-
-  /**
-   * Soft delete category (mark as inactive)
-   */
   async softDeleteCategory(id: string): Promise<CategoryResponseDto> {
     this.logger.log(`Soft deleting category: ${id}`);
 
@@ -412,37 +662,47 @@ export class CategoryService {
     return this.mapToResponseDto(saved);
   }
 
-  /**
-   * Get all active categories
-   */
-  async getAllActiveCategories(): Promise<CategoryResponseDto[]> {
-    this.logger.log('Fetching all active categories');
+  async deleteCategory(id: string): Promise<void> {
+    this.logger.log(`Deleting category: ${id}`);
 
-    const categories = await this.categoryRepository.find({
-      where: { isActive: true },
-      order: { level: 'ASC', displayOrder: 'ASC', name: 'ASC' },
+    const category = await this.categoryRepository.findOne({
+      where: { id },
     });
 
-    return categories.map((cat) => this.mapToResponseDto(cat));
+    if (!category) {
+      throw new NotFoundException('Category not found');
+    }
+
+    const childrenCount = await this.categoryRepository.count({
+      where: { parentId: id },
+    });
+
+    if (childrenCount > 0) {
+      throw new BadRequestException(
+        'Cannot delete category with subcategories',
+      );
+    }
+
+    await this.categoryRepository.remove(category);
+    this.logger.log(`Category deleted: ${id}`);
   }
 
-  /**
-   * Map entity to response DTO
-   */
-  private mapToResponseDto(category: Category): CategoryResponseDto {
+  private mapToResponseDto(
+    category: Category,
+    children?: CategoryResponseDto[],
+  ): CategoryResponseDto {
     return {
       id: category.id,
       name: category.name,
       slug: category.slug,
-      description: category.description,
-      image: category.image,
       parentId: category.parentId || undefined,
       fullPath: category.fullPath,
       level: category.level,
+      images: category.images || undefined,
       isActive: category.isActive,
-      displayOrder: category.displayOrder,
       createdAt: category.createdAt,
       updatedAt: category.updatedAt,
+      children,
     };
   }
 }

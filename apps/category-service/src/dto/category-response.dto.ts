@@ -1,17 +1,36 @@
+import { ApiProperty } from '@nestjs/swagger';
+
 export class CategoryResponseDto {
+  @ApiProperty()
   id: string;
+
+  @ApiProperty()
   name: string;
+
+  @ApiProperty()
   slug: string;
-  description?: string;
-  image?: string;
+
+  @ApiProperty({ required: false })
   parentId?: string;
+
+  @ApiProperty()
   fullPath: string;
+
+  @ApiProperty()
   level: number;
+
+  @ApiProperty({ type: [String], required: false })
+  images?: string[];
+
+  @ApiProperty()
   isActive: boolean;
-  displayOrder: number;
+
+  @ApiProperty()
   createdAt: Date;
+
+  @ApiProperty()
   updatedAt: Date;
 
-  // For nested responses
+  @ApiProperty({ type: [CategoryResponseDto], required: false })
   children?: CategoryResponseDto[];
 }
