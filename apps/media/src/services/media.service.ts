@@ -293,6 +293,23 @@ export class MediaService {
     page: number = 1,
     pageSize: number = 10,
   ): Promise<{ data: string[]; meta: any }> {
+    // Create base query for counting distinct groups
+    let countQueryBuilder = this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.group', 'group')
+      .where('media.group IS NOT NULL');
+
+    if (search) {
+      countQueryBuilder = countQueryBuilder.andWhere('media.group LIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    // Get total count of distinct groups
+    const allGroups = await countQueryBuilder.getRawMany();
+    const total = allGroups.length;
+
+    // Create query for paginated results
     let queryBuilder = this.mediaRepo
       .createQueryBuilder('media')
       .select('DISTINCT media.group', 'group')
@@ -303,9 +320,6 @@ export class MediaService {
         search: `%${search}%`,
       });
     }
-
-    // Get total count
-    const total = await queryBuilder.getCount();
 
     // Apply pagination
     const skip = (page - 1) * pageSize;
@@ -350,6 +364,32 @@ export class MediaService {
     page: number = 1,
     pageSize: number = 10,
   ): Promise<{ data: string[]; meta: any }> {
+    // Create base query for counting distinct groups
+    let countQueryBuilder = this.mediaRepo
+      .createQueryBuilder('media')
+      .select('DISTINCT media.group', 'group')
+      .where('media.group IS NOT NULL')
+      .andWhere('media.platformType = :platformType', {
+        platformType: platformType ?? undefined,
+      });
+
+    if (accountId) {
+      countQueryBuilder = countQueryBuilder.andWhere('media.uploadedBy = :accountId', {
+        accountId,
+      });
+    }
+
+    if (search) {
+      countQueryBuilder = countQueryBuilder.andWhere('media.group LIKE :search', {
+        search: `%${search}%`,
+      });
+    }
+
+    // Get total count of distinct groups
+    const allGroups = await countQueryBuilder.getRawMany();
+    const total = allGroups.length;
+
+    // Create query for paginated results
     let queryBuilder = this.mediaRepo
       .createQueryBuilder('media')
       .select('DISTINCT media.group', 'group')
@@ -370,9 +410,6 @@ export class MediaService {
       });
     }
 
-    // Get total count
-    const total = await queryBuilder.getCount();
-
     // Apply pagination
     const skip = (page - 1) * pageSize;
     queryBuilder = queryBuilder
@@ -387,7 +424,6 @@ export class MediaService {
       .filter((group): group is string => typeof group === 'string')
       .sort();
 
-    const totalPages = Math.ceil(total / pageSize);
     const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
 
     return { data, meta };

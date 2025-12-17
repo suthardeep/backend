@@ -113,72 +113,82 @@ export class VendorProfileService {
         return savedVendor;
       });
 
-      const onboardingStatus = this.calculateOnboardingStatus(vendor);
+      // Refetch vendor from database to ensure we return correct persisted data
+      const vendorFromDb = await this.vendorRepository.findOne({
+        where: { id: vendor.id },
+        relations: ['details'],
+      });
+
+      if (!vendorFromDb) {
+        throw new NotFoundException('Failed to retrieve created vendor profile');
+      }
+
+      const onboardingStatus = this.calculateOnboardingStatus(vendorFromDb);
 
       const data: VendorProfileResponseDto = {
-        id: vendor.id,
+        id: vendorFromDb.id,
         aavakUserId: keycloakUserId,
-        phone: vendor.mobile || ssoUserData.phone || null,
-        email: vendor.email,
-        fullName: vendor.fullName,
-        businessName: vendor.details?.businessName || undefined,
-        businessAddress: vendor.details?.businessAddress
+        phone: vendorFromDb.mobile || ssoUserData.phone || null,
+        email: vendorFromDb.email,
+        fullName: vendorFromDb.fullName,
+        businessName: vendorFromDb.details?.businessName || undefined,
+        businessAddress: vendorFromDb.details?.businessAddress
           ? {
-              name: vendor.details.businessName || null,
-              addressLine1: vendor.details.businessAddress.street || null,
-              addressLine2: vendor.details.businessAddress.addressLine2 || null,
-              pinCode: vendor.details.businessAddress.pincode || null,
-              city: vendor.details.businessAddress.city || null,
-              state: vendor.details.businessAddress.state || null,
-              panCard: vendor.details.panCardDocumentUrl || null,
-              panCardId: vendor.details.panCardDocumentId || null,
+              name: vendorFromDb.details.businessName || null,
+              addressLine1: vendorFromDb.details.businessAddress.street || null,
+              addressLine2: vendorFromDb.details.businessAddress.addressLine2 || null,
+              pinCode: vendorFromDb.details.businessAddress.pincode || null,
+              city: vendorFromDb.details.businessAddress.city || null,
+              state: vendorFromDb.details.businessAddress.state || null,
+              panCard: vendorFromDb.details.panCardDocumentUrl || null,
+              panCardId: vendorFromDb.details.panCardDocumentId || null,
               registrationCertificate:
-                vendor.details.businessCertificateUrl || null,
+                vendorFromDb.details.businessCertificateUrl || null,
               registrationCertificateId:
-                vendor.details.businessCertificateId || null,
+                vendorFromDb.details.businessCertificateId || null,
             }
           : null,
-        authorisedPersonDetails: vendor.details?.authorisedPersonDetails
+        authorisedPersonDetails: vendorFromDb.details?.authorisedPersonDetails
           ? {
-              name: vendor.details.authorisedPersonDetails.name || null,
+              name: vendorFromDb.details.authorisedPersonDetails.name || null,
               mobileNumber:
-                vendor.details.authorisedPersonDetails.mobileNumber || null,
-              email: vendor.details.authorisedPersonDetails.email || null,
-              panCard: vendor.details.authorizedPersonPanCardUrl || null,
-              panCardId: vendor.details.authorizedPersonPanCardId || null,
-              aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-              aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
+                vendorFromDb.details.authorisedPersonDetails.mobileNumber || null,
+              email: vendorFromDb.details.authorisedPersonDetails.email || null,
+              panCard: vendorFromDb.details.authorizedPersonPanCardUrl || null,
+              panCardId: vendorFromDb.details.authorizedPersonPanCardId || null,
+              aadharCard: vendorFromDb.details.authorizedPersonAadharCardUrl || null,
+              aadharCardId: vendorFromDb.details.authorizedPersonAadharCardId || null,
             }
           : null,
-        gstNumber: vendor.details?.gstNumber || undefined,
-        selfDeclared: vendor.details?.selfDeclared ?? false,
-        gstCertificate: vendor.details?.gstCertificate || undefined,
-        gstCertificateId: vendor.details?.gstCertificateId || undefined,
-        brands: vendor.details?.brands || undefined,
-        bankDetails: vendor.details?.accountNumber
+        gstNumber: vendorFromDb.details?.gstNumber || undefined,
+        selfDeclared: vendorFromDb.details?.selfDeclared ?? false,
+        gstCertificate: vendorFromDb.details?.gstCertificate || undefined,
+        gstCertificateId: vendorFromDb.details?.gstCertificateId || undefined,
+        brands: vendorFromDb.details?.brands || undefined,
+        bankDetails: vendorFromDb.details?.accountNumber
           ? {
-              accountNumber: vendor.details.accountNumber,
-              ifscCode: vendor.details.ifscCode,
-              accountHolderName: vendor.details.accountHolderName,
-              bankProof: vendor.details.bankProofDocumentUrl || null,
-              bankProofId: vendor.details.bankProofDocumentId || null,
+              accountNumber: vendorFromDb.details.accountNumber,
+              ifscCode: vendorFromDb.details.ifscCode,
+              accountHolderName: vendorFromDb.details.accountHolderName,
+              bankProof: vendorFromDb.details.bankProofDocumentUrl || null,
+              bankProofId: vendorFromDb.details.bankProofDocumentId || null,
             }
           : null,
-        verificationStatus: vendor.details?.verificationStatus || 'pending',
+        verificationStatus: vendorFromDb.details?.verificationStatus || 'pending',
         platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendor.mobileIsVerified,
-        emailVerified: vendor.emailIsVerified,
-        isActive: vendor.details?.isActive ?? true,
+        phoneVerified: vendorFromDb.mobileIsVerified,
+        emailVerified: vendorFromDb.emailIsVerified,
+        isActive: vendorFromDb.details?.isActive ?? true,
         deviceId: ssoUserData.devices?.[0]?.deviceId || null,
         fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
         hashToken: ssoUserData.devices?.[0]?.hashToken || null,
         isNewProfile: false,
         hasVendorProfile: true,
-        isCompleted: vendor.details?.isCompleted ?? false,
-        onboardingStep: vendor.details?.onboardingStep ?? 0,
+        isCompleted: vendorFromDb.details?.isCompleted ?? false,
+        onboardingStep: vendorFromDb.details?.onboardingStep ?? 0,
         onboarding: onboardingStatus,
-        createdAt: vendor.createdAt,
-        updatedAt: vendor.updatedAt,
+        createdAt: vendorFromDb.createdAt,
+        updatedAt: vendorFromDb.updatedAt,
       };
 
       return data;

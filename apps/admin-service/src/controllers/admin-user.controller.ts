@@ -15,6 +15,7 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { AdminUserService } from '../services/admin-user.service';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
@@ -34,7 +35,7 @@ import { SubAdminListItemDto } from '../dto/sub-admin-response.dto';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class AdminUserController {
-  constructor(private readonly adminUserService: AdminUserService) {}
+  constructor(private readonly adminUserService: AdminUserService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a new sub-admin (Super Admin only)' })
@@ -59,6 +60,12 @@ export class AdminUserController {
   @ApiOkResponse({
     description: 'Paginated list of sub-admins',
     type: PaginatedDataDto<SubAdminListItemDto>,
+  })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: 'Search by name or email',
+    type: String,
   })
   async findAll(
     @Query() paginationQuery: PaginationQueryDto,

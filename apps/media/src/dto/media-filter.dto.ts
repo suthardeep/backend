@@ -1,32 +1,10 @@
 // apps/media/src/dto/media-filter.dto.ts
-import { IsOptional, IsString, IsNumber, Min, IsEnum } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsOptional, IsString, IsEnum } from 'class-validator';
 import { ApiProperty, ApiHideProperty } from '@nestjs/swagger';
 import { PlatformType } from '../../../../common/src/enums';
+import { PaginationQueryDto } from '../../../../common/src/dto/pagination-query.dto';
 
-export class MediaFilterDto {
-  @ApiProperty({
-    required: false,
-    default: 1,
-    description: 'Page number (1-indexed)',
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  page?: number = 1;
-
-  @ApiProperty({
-    required: false,
-    default: 10,
-    description: 'Number of items per page',
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(1)
-  pageSize?: number = 10;
-
+export class MediaFilterDto extends PaginationQueryDto {
   @ApiProperty({
     required: false,
     description: 'Filter by group/folder name',
