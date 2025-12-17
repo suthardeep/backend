@@ -300,9 +300,12 @@ export class MediaService {
       .where('media.group IS NOT NULL');
 
     if (search) {
-      countQueryBuilder = countQueryBuilder.andWhere('media.group LIKE :search', {
-        search: `%${search}%`,
-      });
+      countQueryBuilder = countQueryBuilder.andWhere(
+        'media.group LIKE :search',
+        {
+          search: `%${search}%`,
+        },
+      );
     }
 
     // Get total count of distinct groups
@@ -374,15 +377,21 @@ export class MediaService {
       });
 
     if (accountId) {
-      countQueryBuilder = countQueryBuilder.andWhere('media.uploadedBy = :accountId', {
-        accountId,
-      });
+      countQueryBuilder = countQueryBuilder.andWhere(
+        'media.uploadedBy = :accountId',
+        {
+          accountId,
+        },
+      );
     }
 
     if (search) {
-      countQueryBuilder = countQueryBuilder.andWhere('media.group LIKE :search', {
-        search: `%${search}%`,
-      });
+      countQueryBuilder = countQueryBuilder.andWhere(
+        'media.group LIKE :search',
+        {
+          search: `%${search}%`,
+        },
+      );
     }
 
     // Get total count of distinct groups

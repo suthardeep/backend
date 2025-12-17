@@ -35,7 +35,7 @@ import { SubAdminListItemDto } from '../dto/sub-admin-response.dto';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class AdminUserController {
-  constructor(private readonly adminUserService: AdminUserService) { }
+  constructor(private readonly adminUserService: AdminUserService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new sub-admin (Super Admin only)' })

@@ -8,6 +8,7 @@ import { CommonModule } from '../../../common/src/common.module';
 import { VendorProfileController } from './controllers/vendor-profile.controller';
 import { EmailOtpController } from './controllers/email-otp.controller';
 import { VendorAdminController } from './controllers/vendor-admin.controller';
+import { VendorAuthController } from './controllers/vendor-auth.controller';
 
 // Services
 import { VendorProfileService } from './services/vendor-profile.service';
@@ -15,6 +16,7 @@ import { DocumentService } from './services/document.service';
 import { VendorService } from './services/vendor.service';
 import { EmailOtpService } from './services/email-otp.service';
 import { VendorAdminService } from './services/vendor-admin.service';
+import { VendorAuthService } from './services/vendor-auth.service';
 
 // Entities
 import { Vendor } from './entities/vendor.entity';
@@ -38,6 +40,7 @@ import { EmailOtpVerification } from './entities/email-otp-verification.entity';
     VendorProfileController,
     EmailOtpController,
     VendorAdminController,
+    VendorAuthController,
   ],
   providers: [
     VendorProfileService,
@@ -45,6 +48,7 @@ import { EmailOtpVerification } from './entities/email-otp-verification.entity';
     DocumentService,
     VendorService,
     EmailOtpService,
+    VendorAuthService,
   ],
   exports: [VendorProfileService, VendorAdminService],
 })

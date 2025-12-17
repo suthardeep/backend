@@ -13,6 +13,8 @@ import { WarehouseGuard } from './guards/warehouse.guard';
 import { VendorGuard } from './guards/vendor.guard';
 import { CustomerGuard } from './guards/customer.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { UserContextService } from './services/user-context.service';
+
 
 
 @Global()
@@ -33,6 +35,7 @@ import { PermissionsGuard } from './guards/permissions.guard';
     CustomJwtService,
     SsoClientService,
     EmailService,
+    UserContextService,
 
     // Strategies
     JwtStrategy,
@@ -51,6 +54,7 @@ import { PermissionsGuard } from './guards/permissions.guard';
     CustomJwtService,
     SsoClientService,
     EmailService,
+    UserContextService,
 
     // Strategies
     JwtStrategy,
@@ -66,4 +70,4 @@ import { PermissionsGuard } from './guards/permissions.guard';
     PermissionsGuard,
   ],
 })
-export class CommonModule {}
+export class CommonModule { }

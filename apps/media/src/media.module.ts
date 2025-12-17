@@ -9,10 +9,7 @@ import { MediaService } from './services/media.service';
 import { S3Service } from './services/s3.service';
 import { MediaController } from './controllers/media.controller';
 import { UserContextService } from '../../../common/src/services/user-context.service';
-import { Vendor } from '../../../apps/vendor-service/src/entities/vendor.entity';
-import { Customer } from '../../../apps/customer-service/src/entities/customer.entity';
-import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.entity';
-import { WarehouseUser } from '../../../apps/warehouse-service/src/entities/warehouse-user.entity';
+// Keeping VendorModule - needed for VendorAdminService (monolith pattern)
 import { VendorModule } from '../../../apps/vendor-service/src/vendor.module';
 
 @Module({
@@ -20,18 +17,13 @@ import { VendorModule } from '../../../apps/vendor-service/src/vendor.module';
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    TypeOrmModule.forFeature([
-      MediaFile,
-      TestTable,
-      Vendor,
-      Customer,
-      AdminUser,
-      WarehouseUser,
-    ]),
+    TypeOrmModule.forFeature([MediaFile, TestTable]),
     HttpModule.register({
       timeout: 10000,
       maxRedirects: 5,
     }),
+    // Keep VendorModule - MediaService uses VendorAdminService for vendor names
+    // TODO: When splitting to microservices, replace with HTTP calls
     VendorModule,
   ],
   controllers: [MediaController],
