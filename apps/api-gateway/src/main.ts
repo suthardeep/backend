@@ -12,6 +12,7 @@ import { AdminModule } from '../../admin-service/src/admin.module';
 import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
 import { CategoryModule } from '../../category-service/src/category.module';
 import { MediaModule } from '../../media/src/media.module';
+import { ProductModule } from '../../products/src/product.module';
 import { getCorsConfig } from '../../../common/src/config/cors.config';
 
 async function bootstrap() {
@@ -47,6 +48,7 @@ async function bootstrap() {
     { name: 'warehouse', module: WarehouseModule },
     { name: 'category', module: CategoryModule },
     { name: 'media', module: MediaModule },
+    { name: 'products', module: ProductModule },
   ];
 
   const expressInstance = app.getHttpAdapter().getInstance() as Express;

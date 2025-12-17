@@ -25,23 +25,24 @@ import { CategoryResponseDto } from '../dto/category-response.dto';
 import { CategoryListItemDto } from '../dto/category-list-response.dto';
 import { CategorySearchDto } from '../dto/category-search.dto';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
-import { AdminGuard } from '../../../../common/src/guards/admin.guard';
+import { RolesGuard, Roles } from '../../../../common/src';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { PaginatedDataDto } from '../../../../common/src';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
-@ApiTags('Admin Categories')
+@ApiTags('Categories')
 @ApiBearerAuth('bearerAuth')
-@Controller('admin/categories')
-@UseGuards(JwtAuthGuard, AdminGuard)
+@Controller('categories')
+@UseGuards(JwtAuthGuard, RolesGuard)
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) {}
+  constructor(private readonly categoryService: CategoryService) { }
 
   @Post()
+  @Roles('admin')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Create category tree (Admin only)',
@@ -60,8 +61,9 @@ export class CategoryController {
   }
 
   @Get()
+  @Roles('admin', 'vendor')
   @ApiOperation({
-    summary: 'Search and filter categories (Admin only)',
+    summary: 'Search and filter categories',
     description:
       'Search categories by name, filter by level (main/sub/child), parent ID, with pagination',
   })
@@ -76,8 +78,9 @@ export class CategoryController {
   }
 
   @Get('tree')
+  @Roles('admin', 'vendor')
   @ApiOperation({
-    summary: 'Get category tree with search and pagination (Admin only)',
+    summary: 'Get category tree with search and pagination',
     description:
       'Returns hierarchical category tree structure with optional search and pagination',
   })
@@ -92,8 +95,9 @@ export class CategoryController {
   }
 
   @Get(':id')
+  @Roles('admin', 'vendor')
   @ApiOperation({
-    summary: 'Get category by ID (Admin only)',
+    summary: 'Get category by ID',
     description: 'Returns single category with its children',
   })
   @ApiOkResponse({

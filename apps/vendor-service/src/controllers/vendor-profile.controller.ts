@@ -66,11 +66,9 @@ export class VendorProfileController {
     @Request() req: AuthenticatedRequest,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Get vendor profile with completion status
-    return this.vendorProfileService.getVendorProfile(userId, authHeader);
+    return this.vendorProfileService.getVendorProfile(userId);
   }
 
   @Post('profile')

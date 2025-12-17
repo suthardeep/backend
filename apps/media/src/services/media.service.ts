@@ -17,7 +17,6 @@ import {
   MediaResponseDto,
 } from '../dto/media-response.dto';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
-import { VendorAdminService } from '../../../vendor-service/src/services/vendor-admin.service';
 
 @Injectable()
 export class MediaService {
@@ -25,8 +24,7 @@ export class MediaService {
     @InjectRepository(MediaFile)
     private readonly mediaRepo: Repository<MediaFile>,
     private readonly s3Service: S3Service,
-    private readonly vendorAdminService: VendorAdminService,
-  ) {}
+  ) { }
 
   async uploadFile(
     file: Express.Multer.File,
@@ -628,63 +626,11 @@ export class MediaService {
     }>;
     meta: any;
   }> {
-    // Only handle vendor platform type for now
-    if (platformType !== PlatformType.VENDOR) {
-      return {
-        data: [],
-        meta: ResponseUtil.createPaginationMeta(1, pageSize, 0),
-      };
-    }
-
-    // Get distinct vendor IDs who have uploaded media
-    const distinctVendorIds = await this.mediaRepo
-      .createQueryBuilder('media')
-      .select('DISTINCT media.uploadedBy', 'id')
-      .where('media.platformType = :platformType', { platformType })
-      .andWhere('media.uploaderType = :uploaderType', {
-        uploaderType: 'vendor',
-      })
-      .getRawMany();
-
-    const vendorIds = distinctVendorIds
-      .map((row) => row.id)
-      .filter(Boolean) as string[];
-
-    if (vendorIds.length === 0) {
-      return {
-        data: [],
-        meta: ResponseUtil.createPaginationMeta(1, pageSize, 0),
-      };
-    }
-
-    // Get paginated vendor list from vendor service with search
-    // Note: This gets ALL matching vendors, then filters by media uploads
-    // This is a temporary approach; ideally vendor service would accept vendorIds filter
-    const { data: allVendors } =
-      await this.vendorAdminService.getVendorsListSimple(
-        1,
-        1000, // Large page size to get all vendors
-        search,
-      );
-
-    // Filter to only vendors who have uploaded media
-    const vendors = allVendors.filter((v) => vendorIds.includes(v.id));
-
-    // Apply pagination on filtered results
-    const total = vendors.length;
-    const start = (page - 1) * pageSize;
-    const paginatedVendors = vendors.slice(start, start + pageSize);
-
-    // Map to response format
-    const data = paginatedVendors.map((v) => ({
-      id: v.id,
-      name: v.fullName,
-      uploaderType: 'vendor',
-      platformType: platformType as string,
-    }));
-
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
-
-    return { data, meta };
+    // TODO: Implement proper vendor name fetching via VendorClient
+    // For now, return empty data to unblock development
+    return {
+      data: [],
+      meta: ResponseUtil.createPaginationMeta(page, pageSize, 0),
+    };
   }
 }

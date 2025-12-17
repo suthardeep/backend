@@ -6,7 +6,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, IsNull } from 'typeorm';
 import { Category } from '../entities/category.entity';
 import { CategoryConfig } from '../entities/category-config.entity';
 import { CreateCategoryTreeDto } from '../dto/create-category-tree.dto';
@@ -514,7 +514,7 @@ export class CategoryService {
 
     const [rootCategories, totalRows] =
       await this.categoryRepository.findAndCount({
-        where: { parentId: null, isActive: true },
+        where: { parentId: IsNull(), isActive: true },
         order: { name: 'ASC' },
         skip,
         take: pageSize,
