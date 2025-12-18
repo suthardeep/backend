@@ -409,7 +409,7 @@ export class MediaController {
   }
 
   // Specific routes MUST come before parameterized routes (:id)
-  @Get('my-files')
+  @Get('my-list')
   @ApiOperation({
     summary: 'Get my uploaded media files',
     description:
