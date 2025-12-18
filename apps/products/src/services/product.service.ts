@@ -73,19 +73,6 @@ export class ProductService {
     }
 
     /**
-     * Get product by ID
-     */
-    async getProductById(id: string): Promise<Product> {
-        const product = await this.productRepository.findOne({ where: { id } });
-
-        if (!product) {
-            throw new NotFoundException('Product not found');
-        }
-
-        return product;
-    }
-
-    /**
      * Update basic details (Step 2)
      */
     async updateBasicDetails(
@@ -122,5 +109,93 @@ export class ProductService {
         product.cessCode = dto.cessCode;
 
         return this.productRepository.save(product);
+    }
+
+    /**
+     * Get products for authenticated user (vendor or admin)
+     */
+    async getMyProducts(filters: {
+        userId: string;
+        userType: 'vendor' | 'admin';
+        search?: string;
+        status?: string;
+        page?: number;
+        pageSize?: number;
+    }): Promise<{
+        data: Product[];
+        meta: any;
+    }> {
+        const page = filters.page || 1;
+        const pageSize = Math.min(filters.pageSize || 20, 100);
+        const skip = (page - 1) * pageSize;
+
+        const queryBuilder = this.productRepository.createQueryBuilder('product');
+
+        // Filter by user type
+        if (filters.userType === 'vendor') {
+            queryBuilder.andWhere('product.vendorId = :userId', { userId: filters.userId });
+        } else if (filters.userType === 'admin') {
+            queryBuilder.andWhere('product.createdByAdminId = :userId', { userId: filters.userId });
+        }
+
+        // Search filter
+        if (filters.search) {
+            queryBuilder.andWhere(
+                '(product.name LIKE :search OR product.sku LIKE :search)',
+                { search: `%${filters.search}%` },
+            );
+        }
+
+        // Status filter
+        if (filters.status) {
+            queryBuilder.andWhere('product.status = :status', { status: filters.status });
+        }
+
+        // Get total count
+        const totalRows = await queryBuilder.getCount();
+
+        // Apply pagination and get results
+        const products = await queryBuilder
+            .orderBy('product.createdAt', 'DESC')
+            .skip(skip)
+            .take(pageSize)
+            .getMany();
+
+        // Calculate pagination metadata
+        const totalPages = Math.ceil(totalRows / pageSize);
+
+        return {
+            data: products,
+            meta: {
+                currentPage: page,
+                pageSize,
+                totalPages,
+                totalRows,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1,
+            },
+        };
+    }
+
+    /**
+     * Get product by ID with ownership verification
+     */
+    async getProductById(productId: string, userId: string): Promise<Product> {
+        const product = await this.productRepository.findOne({
+            where: { id: productId },
+        });
+
+        if (!product) {
+            throw new NotFoundException('Product not found');
+        }
+
+        // Verify ownership (vendor can only view their own products, admin can view their own)
+        const isOwner = product.vendorId === userId || product.createdByAdminId === userId;
+
+        if (!isOwner) {
+            throw new BadRequestException('You do not have access to this product');
+        }
+
+        return product;
     }
 }

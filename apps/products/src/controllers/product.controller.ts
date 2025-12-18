@@ -2,8 +2,10 @@ import {
     Controller,
     Post,
     Patch,
+    Get,
     Param,
     Body,
+    Query,
     UseGuards,
     Request,
     HttpCode,
@@ -14,6 +16,7 @@ import {
     ApiOperation,
     ApiResponse,
     ApiBearerAuth,
+    ApiQuery,
 } from '@nestjs/swagger';
 import { JwtAuthGuard, RolesGuard, Roles } from '../../../../common/src';
 import { ProductService } from '../services/product.service';
@@ -102,6 +105,130 @@ export class ProductController {
             success: true,
             data: product,
             message: 'Basic details updated successfully',
+        };
+    }
+
+    // Specific routes MUST come before parameterized routes
+    @Get('my-products')
+    @Roles('vendor', 'admin')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({
+        summary: 'Get my products',
+        description:
+            'Get all products created by the authenticated user (vendor or admin). User ID is automatically resolved from JWT token.',
+    })
+    @ApiQuery({
+        name: 'search',
+        required: false,
+        description: 'Search by product name or SKU',
+    })
+    @ApiQuery({
+        name: 'status',
+        required: false,
+        enum: ['draft', 'active', 'inactive', 'under_review'],
+        description: 'Filter by product status',
+    })
+    @ApiQuery({
+        name: 'page',
+        required: false,
+        type: Number,
+        description: 'Page number (default: 1)',
+    })
+    @ApiQuery({
+        name: 'pageSize',
+        required: false,
+        type: Number,
+        description: 'Items per page (default: 20, max: 100)',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Products retrieved successfully',
+        schema: {
+            type: 'object',
+            properties: {
+                data: {
+                    type: 'array',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            id: { type: 'string', format: 'uuid' },
+                            name: { type: 'string' },
+                            sku: { type: 'string' },
+                            status: { type: 'string' },
+                            categoryId: { type: 'string', format: 'uuid' },
+                            brandName: { type: 'string' },
+                            createdAt: { type: 'string', format: 'date-time' },
+                        },
+                    },
+                },
+                meta: {
+                    type: 'object',
+                    properties: {
+                        currentPage: { type: 'number' },
+                        pageSize: { type: 'number' },
+                        totalPages: { type: 'number' },
+                        totalRows: { type: 'number' },
+                    },
+                },
+            },
+        },
+    })
+    async getMyProducts(
+        @Request() req: AuthenticatedRequest,
+        @Query('search') search?: string,
+        @Query('status') status?: string,
+        @Query('page') page?: number,
+        @Query('pageSize') pageSize?: number,
+    ) {
+        const userId = req.user.sub;
+        const userType = req.user.type as 'vendor' | 'admin';
+
+        const result = await this.productService.getMyProducts({
+            userId,
+            userType,
+            search,
+            status,
+            page,
+            pageSize,
+        });
+
+        return {
+            success: true,
+            data: result.data,
+            meta: result.meta,
+        };
+    }
+
+    @Get(':id')
+    @Roles('vendor', 'admin')
+    @HttpCode(HttpStatus.OK)
+    @ApiOperation({
+        summary: 'Get product by ID',
+        description:
+            'Get detailed product information by ID. Only the product owner (vendor/admin) can view the product.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Product retrieved successfully',
+    })
+    @ApiResponse({
+        status: 404,
+        description: 'Product not found',
+    })
+    @ApiResponse({
+        status: 403,
+        description: 'Forbidden - You do not have access to this product',
+    })
+    async getProductById(
+        @Param('id') id: string,
+        @Request() req: AuthenticatedRequest,
+    ) {
+        const userId = req.user.sub;
+        const product = await this.productService.getProductById(id, userId);
+
+        return {
+            success: true,
+            data: product,
         };
     }
 }

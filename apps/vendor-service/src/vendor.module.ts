@@ -9,6 +9,7 @@ import { VendorProfileController } from './controllers/vendor-profile.controller
 import { EmailOtpController } from './controllers/email-otp.controller';
 import { VendorAuthController } from './controllers/vendor-auth.controller';
 import { VendorInternalController } from './controllers/vendor-internal.controller';
+import { VendorPublicController } from './controllers/vendor-public.controller';
 
 // Services
 import { VendorProfileService } from './services/vendor-profile.service';
@@ -40,6 +41,7 @@ import { EmailOtpVerification } from './entities/email-otp-verification.entity';
     EmailOtpController,
     VendorAuthController,
     VendorInternalController,
+    VendorPublicController,
   ],
   providers: [
     VendorProfileService,

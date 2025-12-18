@@ -463,19 +463,20 @@ export class MediaService {
       .sort();
   }
 
-  async getVendorMediaList(
-    vendorId: string,
+  /**
+   * Get media files for a specific user (vendor, customer, admin, warehouse)
+   * Generic method - works for any authenticated user
+   */
+  async getMediaByUserId(
+    userId: string,
     filterDto: MediaFilterDto,
   ): Promise<MediaListResponseDto> {
     const { page = 1, pageSize = 10, group, search, fetchAll } = filterDto;
 
     const queryBuilder = this.mediaRepo.createQueryBuilder('media');
 
-    // Filter by vendor (uploadedBy = vendorId and uploaderType = 'vendor')
-    queryBuilder.andWhere('media.uploadedBy = :vendorId', { vendorId });
-    queryBuilder.andWhere('media.uploaderType = :uploaderType', {
-      uploaderType: 'vendor',
-    });
+    // Filter by user ID (uploadedBy = userId)
+    queryBuilder.andWhere('media.uploadedBy = :userId', { userId });
 
     if (group) {
       queryBuilder.andWhere('media.group = :group', { group });
@@ -514,9 +515,12 @@ export class MediaService {
     return { data: mappedData, meta };
   }
 
-  // Get vendor groups with pagination and search
-  async getVendorGroups(
-    vendorId: string,
+  /**
+   * Get media groups/folders for a specific user
+   * Generic method - works for any authenticated user
+   */
+  async getGroupsByUserId(
+    userId: string,
     search?: string,
     page: number = 1,
     pageSize: number = 10,
@@ -525,10 +529,7 @@ export class MediaService {
       .createQueryBuilder('media')
       .select('DISTINCT media.group', 'group')
       .where('media.group IS NOT NULL')
-      .andWhere('media.uploadedBy = :vendorId', { vendorId })
-      .andWhere('media.uploaderType = :uploaderType', {
-        uploaderType: 'vendor',
-      });
+      .andWhere('media.uploadedBy = :userId', { userId });
 
     if (search) {
       queryBuilder = queryBuilder.andWhere('media.group LIKE :search', {

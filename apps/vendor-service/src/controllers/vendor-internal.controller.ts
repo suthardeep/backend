@@ -7,13 +7,15 @@ import {
   Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiExcludeController } from '@nestjs/swagger';
 import { VendorProfileService } from '../services/vendor-profile.service';
 
 /**
  * Internal endpoints for service-to-service communication
  * No authentication required - these are called by other services
+ * Excluded from Swagger documentation
  */
+@ApiExcludeController()
 @ApiTags('Internal - Vendor')
 @Controller('internal/vendors')
 export class VendorInternalController {

@@ -25,6 +25,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiQuery,
+  ApiExcludeEndpoint,
 } from '@nestjs/swagger';
 import { MediaService } from '../services/media.service';
 import { UploadMediaDto } from '../dto/upload-media.dto';
@@ -59,7 +60,7 @@ export class MediaController {
   constructor(
     private readonly mediaService: MediaService,
     private readonly userContextService: UserContextService,
-  ) {}
+  ) { }
 
   @Post('upload')
   @ApiOperation({
@@ -356,6 +357,7 @@ export class MediaController {
   }
 
   @Get('accounts')
+  @ApiExcludeEndpoint()
   @UseGuards(AdminGuard)
   @ApiOperation({
     summary: 'Get list of accounts/entities by platform (Admin Only)',
@@ -403,6 +405,119 @@ export class MediaController {
       search,
     );
     return result;
+  }
+
+  // Specific routes MUST come before parameterized routes (:id)
+  @Get('my-files')
+  @ApiOperation({
+    summary: 'Get my uploaded media files',
+    description:
+      'Get all media files uploaded by the authenticated user (vendor, customer, admin, warehouse). User ID is automatically resolved from JWT token.',
+  })
+  @ApiQuery({
+    name: 'group',
+    required: false,
+    description: 'Filter by group/folder name',
+  })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: 'Search by file name',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Page number (1-indexed)',
+  })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    type: Number,
+    description: 'Items per page',
+  })
+  @ApiResponse({ type: MediaListResponseDto })
+  @UseInterceptors(TransformInterceptor)
+  async getMyMediaList(
+    @Request() req: AuthenticatedRequest,
+    @Query() filterDto: MediaFilterDto,
+  ) {
+    // Resolve user context from JWT
+    const userContext = await this.userContextService.resolveUserContext(req);
+    const userId = userContext.entityId;
+
+    // Get media files for this user
+    const { data, meta } = await this.mediaService.getMediaByUserId(
+      userId,
+      filterDto,
+    );
+    return ResponseUtil.paginated(data, meta);
+  }
+
+  @Get('my-groups')
+  @ApiOperation({
+    summary: 'Get my media groups/folders',
+    description:
+      'Get all folder/group names used by the authenticated user for media organization. User ID is automatically resolved from JWT token. Supports pagination and search.',
+  })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: 'Search by group name',
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    description: 'Page number (1-indexed)',
+    example: 1,
+  })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    description: 'Number of items per page',
+    example: 10,
+  })
+  @ApiResponse({
+    schema: {
+      type: 'object',
+      properties: {
+        data: {
+          type: 'array',
+          items: { type: 'string' },
+          example: ['documents', 'licenses', 'product-images'],
+        },
+        meta: {
+          type: 'object',
+          properties: {
+            page: { type: 'number' },
+            pageSize: { type: 'number' },
+            total: { type: 'number' },
+            totalPages: { type: 'number' },
+            hasMore: { type: 'boolean' },
+          },
+        },
+      },
+    },
+  })
+  @UseInterceptors(TransformInterceptor)
+  async getMyGroups(
+    @Request() req: AuthenticatedRequest,
+    @Query() groupSearchDto?: GroupSearchDto,
+  ): Promise<PaginatedGroupsResponseDto> {
+    // Resolve user context from JWT
+    const userContext = await this.userContextService.resolveUserContext(req);
+    const userId = userContext.entityId;
+
+    const page = groupSearchDto?.page || 1;
+    const pageSize = groupSearchDto?.pageSize || 10;
+    const search = groupSearchDto?.search;
+
+    return await this.mediaService.getGroupsByUserId(
+      userId,
+      search,
+      page,
+      pageSize,
+    );
   }
 
   @Get(':id')
@@ -523,94 +638,4 @@ export class MediaController {
     return { message: 'Media folder changed successfully' };
   }
 
-  @Get('vendor/list')
-  @ApiOperation({
-    summary: 'Get vendor-specific media files',
-    description:
-      'Get all media files uploaded by the authenticated vendor. Uploader type is automatically set to vendor.',
-  })
-  @ApiResponse({ type: MediaListResponseDto })
-  @UseInterceptors(TransformInterceptor)
-  async getVendorMediaList(
-    @Request() req: AuthenticatedRequest,
-    @Query() filterDto: MediaFilterDto,
-  ) {
-    const userContext = await this.userContextService.resolveUserContext(req);
-    if (userContext.entityType !== 'vendor') {
-      throw new ForbiddenException('Only vendors can access this resource');
-    }
-    const vendorId = userContext.entityId;
-    const { data, meta } = await this.mediaService.getVendorMediaList(
-      vendorId,
-      filterDto,
-    );
-    return ResponseUtil.paginated(data, meta);
-  }
-
-  @Get('vendor/groups')
-  @ApiOperation({
-    summary: 'Get vendor-specific media groups/folders',
-    description:
-      'Get all folder/group names used by a specific vendor for media organization. Supports pagination and search.',
-  })
-  @ApiQuery({
-    name: 'search',
-    required: false,
-    description: 'Search by group name',
-  })
-  @ApiQuery({
-    name: 'page',
-    required: false,
-    description: 'Page number (1-indexed)',
-    example: 1,
-  })
-  @ApiQuery({
-    name: 'pageSize',
-    required: false,
-    description: 'Number of items per page',
-    example: 10,
-  })
-  @ApiResponse({
-    schema: {
-      type: 'object',
-      properties: {
-        data: {
-          type: 'array',
-          items: { type: 'string' },
-          example: ['vendor-documents', 'licenses'],
-        },
-        meta: {
-          type: 'object',
-          properties: {
-            page: { type: 'number' },
-            pageSize: { type: 'number' },
-            total: { type: 'number' },
-            totalPages: { type: 'number' },
-            hasMore: { type: 'boolean' },
-          },
-        },
-      },
-    },
-  })
-  @UseInterceptors(TransformInterceptor)
-  async getVendorGroups(
-    @Request() req: AuthenticatedRequest,
-    @Query() groupSearchDto?: GroupSearchDto,
-  ): Promise<PaginatedGroupsResponseDto> {
-    const userContext = await this.userContextService.resolveUserContext(req);
-    if (userContext.entityType !== 'vendor') {
-      throw new ForbiddenException('Only vendors can access this resource');
-    }
-    const vendorId = userContext.entityId;
-    const page = groupSearchDto?.page || 1;
-    const pageSize = groupSearchDto?.pageSize || 10;
-    const search = groupSearchDto?.search;
-
-    return await this.mediaService.getVendorGroups(
-      vendorId,
-      search,
-      page,
-      pageSize,
-    );
-  }
 }

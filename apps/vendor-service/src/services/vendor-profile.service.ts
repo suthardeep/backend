@@ -1502,4 +1502,72 @@ export class VendorProfileService {
       );
     }
   }
+
+  /**
+   * List vendors for public access (simplified response)
+   */
+  async listVendorsPublic(filters: {
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<{
+    data: Array<{ id: string; name: string; isActive: boolean }>;
+    meta: any;
+  }> {
+    try {
+      const page = filters.page || 1;
+      const pageSize = Math.min(filters.pageSize || 20, 100);
+      const skip = (page - 1) * pageSize;
+
+      const queryBuilder = this.vendorRepository
+        .createQueryBuilder('vendor')
+        .leftJoinAndSelect('vendor.details', 'details');
+
+      // Search filter (name only)
+      if (filters.search) {
+        queryBuilder.andWhere('vendor.fullName LIKE :search', {
+          search: `%${filters.search}%`,
+        });
+      }
+
+      // Get total count
+      const totalRows = await queryBuilder.getCount();
+
+      // Apply pagination and get results
+      const vendors = await queryBuilder
+        .orderBy('vendor.fullName', 'ASC')
+        .skip(skip)
+        .take(pageSize)
+        .getMany();
+
+      // Transform to simplified response
+      const data = vendors.map((vendor) => ({
+        id: vendor.id,
+        name: vendor.fullName || 'Unknown',
+        isActive: vendor.details?.isActive ?? false,
+      }));
+
+      // Calculate pagination metadata
+      const totalPages = Math.ceil(totalRows / pageSize);
+      const currentRows = data.length;
+
+      return {
+        data,
+        meta: {
+          currentPage: page,
+          pageSize,
+          totalPages,
+          currentRows,
+          totalRows,
+          hasNextPage: page < totalPages,
+          hasPrevPage: page > 1,
+        },
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new InternalServerErrorException(
+        'Failed to list vendors: ' + message,
+      );
+    }
+  }
 }
