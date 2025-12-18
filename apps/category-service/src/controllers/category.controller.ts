@@ -104,50 +104,8 @@ export class CategoryController {
     return ResponseUtil.paginated(data, meta);
   }
 
-  @Get(':id')
-  @Roles('admin', 'vendor')
-  @ApiOperation({
-    summary: 'Get category by ID',
-    description: 'Returns single category with its children',
-  })
-  @ApiOkResponse({
-    description: 'Category details',
-    type: CategoryResponseDto,
-  })
-  async getCategoryById(@Param('id') id: string) {
-    return this.categoryService.getCategoryById(id);
-  }
-
-  @Put(':id')
-  @Roles('admin')
-  @ApiOperation({
-    summary: 'Update category (Admin only)',
-    description: 'Update category name or active status',
-  })
-  @ApiOkResponse({
-    description: 'Category updated successfully',
-    type: CategoryResponseDto,
-  })
-  async updateCategory(
-    @Param('id') id: string,
-    @Body() dto: UpdateCategoryDto,
-  ): Promise<CategoryResponseDto> {
-    return this.categoryService.updateCategory(id, dto);
-  }
-
-  @Delete(':id')
-  @Roles('admin')
-  @HttpCode(HttpStatus.NO_CONTENT)
-  @ApiOperation({
-    summary: 'Delete category (Admin only)',
-    description:
-      'Permanently delete a category. Cannot delete if it has subcategories.',
-  })
-  async deleteCategory(@Param('id') id: string): Promise<void> {
-    return this.categoryService.deleteCategory(id);
-  }
-
   // ===== PRICING TIER ENDPOINTS =====
+  // IMPORTANT: These must come BEFORE :id route to avoid route conflicts
 
   @Post('pricing-tiers')
   @Roles('admin')
@@ -223,6 +181,49 @@ export class CategoryController {
   })
   async deletePricingTier(@Param('id') id: string): Promise<void> {
     return this.pricingTierService.delete(id);
+  }
+
+  @Get(':id')
+  @Roles('admin', 'vendor')
+  @ApiOperation({
+    summary: 'Get category by ID',
+    description: 'Returns single category with its children',
+  })
+  @ApiOkResponse({
+    description: 'Category details',
+    type: CategoryResponseDto,
+  })
+  async getCategoryById(@Param('id') id: string) {
+    return this.categoryService.getCategoryById(id);
+  }
+
+  @Put(':id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Update category (Admin only)',
+    description: 'Update category name or active status',
+  })
+  @ApiOkResponse({
+    description: 'Category updated successfully',
+    type: CategoryResponseDto,
+  })
+  async updateCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    return this.categoryService.updateCategory(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete category (Admin only)',
+    description:
+      'Permanently delete a category. Cannot delete if it has subcategories.',
+  })
+  async deleteCategory(@Param('id') id: string): Promise<void> {
+    return this.categoryService.deleteCategory(id);
   }
 
   // @Get(':id/config')
