@@ -42,12 +42,41 @@ export class PricingTierService {
         return this.mapToResponseDto(saved);
     }
 
-    async findAll(): Promise<PricingTierResponseDto[]> {
-        const tiers = await this.tierRepo.find({
-            order: { createdAt: 'DESC' },
-        });
+    async findAll(
+        page: number = 1,
+        pageSize: number = 20,
+        search?: string,
+    ): Promise<{ data: PricingTierResponseDto[]; meta: any }> {
+        const limit = Math.min(pageSize, 100); // Max 100 items per page
+        const skip = (page - 1) * limit;
 
-        return tiers.map((tier) => this.mapToResponseDto(tier));
+        const queryBuilder = this.tierRepo.createQueryBuilder('tier');
+
+        // Add search filter if provided
+        if (search) {
+            queryBuilder.where('tier.name LIKE :search', {
+                search: `%${search}%`,
+            });
+        }
+
+        queryBuilder.orderBy('tier.createdAt', 'DESC').skip(skip).take(limit);
+
+        const [tiers, totalRows] = await queryBuilder.getManyAndCount();
+
+        const totalPages = Math.ceil(totalRows / limit);
+
+        return {
+            data: tiers.map((tier) => this.mapToResponseDto(tier)),
+            meta: {
+                currentPage: page,
+                pageSize: limit,
+                totalPages,
+                currentRows: tiers.length,
+                totalRows,
+                hasNextPage: page < totalPages,
+                hasPrevPage: page > 1,
+            },
+        };
     }
 
     async findOne(id: string): Promise<PricingTierResponseDto> {

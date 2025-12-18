@@ -128,14 +128,23 @@ export class CategoryController {
   @Roles('admin')
   @ApiOperation({
     summary: 'Get all pricing tiers (Admin only)',
-    description: 'Returns list of all pricing tier configurations',
+    description: 'Returns paginated list of pricing tier configurations with optional search',
   })
   @ApiOkResponse({
-    description: 'List of pricing tiers',
-    type: [PricingTierResponseDto],
+    description: 'Paginated list of pricing tiers',
+    type: PaginatedDataDto<PricingTierResponseDto>,
   })
-  async getAllPricingTiers(): Promise<PricingTierResponseDto[]> {
-    return this.pricingTierService.findAll();
+  async getAllPricingTiers(
+    @Query('page') page: number = 1,
+    @Query('pageSize') pageSize: number = 20,
+    @Query('search') search?: string,
+  ) {
+    const { data, meta } = await this.pricingTierService.findAll(
+      Number(page),
+      Number(pageSize),
+      search,
+    );
+    return ResponseUtil.paginated(data, meta);
   }
 
   @Get('pricing-tiers/:id')
