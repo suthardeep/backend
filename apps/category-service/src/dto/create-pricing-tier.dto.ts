@@ -60,20 +60,11 @@ export class CreatePricingTierDto {
     referralFeeType: ChargeType;
 
     @ApiPropertyOptional({
-        description: 'Aavak coins amount',
-        example: 1
+        description: 'Aavak coins amount (direct number, not percentage or fixed)',
+        example: 100
     })
     @IsNumber()
     @Min(0)
     @IsOptional()
     aavakCoins?: number;
-
-    @ApiPropertyOptional({
-        description: 'Aavak coins type',
-        enum: ChargeType,
-        example: ChargeType.PERCENTAGE
-    })
-    @IsEnum(ChargeType)
-    @IsOptional()
-    aavakCoinsType?: ChargeType;
 }

@@ -8,8 +8,8 @@ import { CommonModule } from '../../../common/src/common.module';
 import { VendorProfileController } from './controllers/vendor-profile.controller';
 import { EmailOtpController } from './controllers/email-otp.controller';
 import { VendorAuthController } from './controllers/vendor-auth.controller';
-import { VendorInternalController } from './controllers/vendor-internal.controller';
 import { VendorPublicController } from './controllers/vendor-public.controller';
+import { VendorAdminController } from './controllers/vendor-admin.controller';
 
 // Services
 import { VendorProfileService } from './services/vendor-profile.service';
@@ -40,8 +40,8 @@ import { EmailOtpVerification } from './entities/email-otp-verification.entity';
     VendorProfileController,
     EmailOtpController,
     VendorAuthController,
-    VendorInternalController,
     VendorPublicController,
+    VendorAdminController,
   ],
   providers: [
     VendorProfileService,

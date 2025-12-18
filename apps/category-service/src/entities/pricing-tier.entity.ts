@@ -39,11 +39,8 @@ export class PricingTier {
     @Column({ type: 'enum', enum: ChargeType })
     referralFeeType: ChargeType;
 
-    @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+    @Column({ type: 'int', default: 0 })
     aavakCoins: number;
-
-    @Column({ type: 'enum', enum: ChargeType, default: ChargeType.PERCENTAGE })
-    aavakCoinsType: ChargeType;
 
     @CreateDateColumn()
     createdAt: Date;

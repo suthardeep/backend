@@ -36,7 +36,6 @@ export class PricingTierService {
         const tier = this.tierRepo.create({
             ...dto,
             aavakCoins: dto.aavakCoins ?? 0,
-            aavakCoinsType: dto.aavakCoinsType ?? ChargeType.PERCENTAGE,
         });
 
         const saved = await this.tierRepo.save(tier);
@@ -127,7 +126,6 @@ export class PricingTierService {
             referralFee: Number(tier.referralFee),
             referralFeeType: tier.referralFeeType,
             aavakCoins: Number(tier.aavakCoins),
-            aavakCoinsType: tier.aavakCoinsType,
             createdAt: tier.createdAt,
             updatedAt: tier.updatedAt,
         };

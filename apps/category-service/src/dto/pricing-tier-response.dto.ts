@@ -29,9 +29,6 @@ export class PricingTierResponseDto {
     @ApiProperty()
     aavakCoins: number;
 
-    @ApiProperty({ enum: ChargeType })
-    aavakCoinsType: ChargeType;
-
     @ApiProperty()
     createdAt: Date;
 
