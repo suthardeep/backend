@@ -19,7 +19,7 @@ export class VendorAuthService {
     private readonly vendorRepository: Repository<Vendor>,
     private readonly customJwtService: CustomJwtService,
     private readonly ssoClientService: SsoClientService,
-  ) {}
+  ) { }
 
   /**
    * Verify OTP and return custom JWT with vendor.id in sub
@@ -31,9 +31,6 @@ export class VendorAuthService {
       const ssoResponse = await this.ssoClientService.verifyOtp(
         dto.phone,
         dto.otp,
-        dto.deviceId,
-        dto.fcmToken,
-        dto.referralCode,
       );
 
       if (!ssoResponse || !ssoResponse.user || !ssoResponse.user.id) {

@@ -65,6 +65,24 @@ export class BrandDetailObject {
   @IsArray()
   @IsString({ each: true })
   brandDocumentIds?: string[];
+
+  @ApiProperty({
+    required: false,
+    example: 'https://bucket.s3.amazonaws.com/brand-logos/logo.png',
+    description: 'Brand logo S3 URL (optional)',
+  })
+  @IsOptional()
+  @IsString()
+  brandLogo?: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'uuid-logo-123',
+    description: 'Brand logo media ID for audit trail (optional)',
+  })
+  @IsOptional()
+  @IsString()
+  brandLogoId?: string;
 }
 
 export class CreateBrandDetailsDto {
@@ -83,6 +101,8 @@ export class CreateBrandDetailsDto {
           'https://bucket.s3.amazonaws.com/vendor-documents/doc2.pdf',
         ],
         brandDocumentIds: ['uuid-1', 'uuid-2'],
+        brandLogo: 'https://bucket.s3.amazonaws.com/brand-logos/mybrand-logo.png',
+        brandLogoId: 'uuid-logo-123',
       },
     ],
   })

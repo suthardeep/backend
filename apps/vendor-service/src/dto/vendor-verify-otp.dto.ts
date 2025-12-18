@@ -17,41 +17,7 @@ export class VendorVerifyOtpDto {
   @IsString()
   @IsNotEmpty()
   otp: string;
-
-  @ApiProperty({
-    description: 'Device ID (optional)',
-    example: 'device-uuid-123',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  deviceId?: string;
-
-  @ApiProperty({
-    description: 'FCM token for push notifications (optional)',
-    example: 'fcm-token-123',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  fcmToken?: string;
-
-  @ApiProperty({
-    description: 'Referral code (optional)',
-    example: 'REF123',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  referralCode?: string;
 }
 
-export class RefreshTokenDto {
-  @ApiProperty({
-    description: 'Refresh token',
-    example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-  })
-  @IsString()
-  @IsNotEmpty()
-  refreshToken: string;
-}
+// Re-export RefreshTokenDto from common to avoid duplication
+export { RefreshTokenDto } from '../../../../common/src/dto/refresh-token.dto';

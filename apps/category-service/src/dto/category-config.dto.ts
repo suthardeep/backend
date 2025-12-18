@@ -25,22 +25,13 @@ export class PricingDto {
   @Min(0)
   max: number;
 
-  @ApiProperty({
-    description: 'Pricing tiers',
-    type: [PricingTierDto],
-    example: [
-      {
-        platformCharges: 2.5,
-        closingFee: 50,
-        referralFee: 5,
-        aavakCoins: 1,
-      },
-    ],
+  @ApiPropertyOptional({
+    description: 'Pricing tier ID reference',
+    example: 'tier-uuid-123',
   })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => PricingTierDto)
-  tiers: PricingTierDto[];
+  @IsOptional()
+  @IsString()
+  tierId?: string;
 }
 
 export class ChargesDto {

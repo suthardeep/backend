@@ -5,19 +5,12 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   OneToOne,
+  ManyToOne,
   JoinColumn,
 } from 'typeorm';
 import { Category } from './category.entity';
+import { PricingTier } from './pricing-tier.entity';
 import { ReturnPolicyType } from './category.entity';
-
-interface PricingTier {
-  minPrice: number;
-  maxPrice: number;
-  platformCharges: number;
-  closingFee: number;
-  referralFee: number;
-  aavakCoins?: number;
-}
 
 @Entity('category_config')
 export class CategoryConfig {
@@ -56,8 +49,12 @@ export class CategoryConfig {
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   maxPrice: number;
 
-  @Column({ type: 'json' })
-  pricingTiers: PricingTier[];
+  @Column({ type: 'uuid', nullable: true })
+  pricingTierId: string | null;
+
+  @ManyToOne(() => PricingTier)
+  @JoinColumn({ name: 'pricingTierId' })
+  pricingTier?: PricingTier;
 
   // Charges
   @Column({ type: 'decimal', precision: 10, scale: 2 })

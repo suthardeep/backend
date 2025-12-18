@@ -2,6 +2,8 @@ import {
   Controller,
   Get,
   Post,
+  Put,
+  Delete,
   Body,
   Param,
   UseGuards,
@@ -20,7 +22,12 @@ import {
   ApiCreatedResponse,
 } from '@nestjs/swagger';
 import { CategoryService } from '../services/category.service';
+import { PricingTierService } from '../services/pricing-tier.service';
 import { CreateCategoryTreeDto } from '../dto/create-category-tree.dto';
+import { UpdateCategoryDto } from '../dto/update-category.dto';
+import { CreatePricingTierDto } from '../dto/create-pricing-tier.dto';
+import { UpdatePricingTierDto } from '../dto/update-pricing-tier.dto';
+import { PricingTierResponseDto } from '../dto/pricing-tier-response.dto';
 import { CategoryResponseDto } from '../dto/category-response.dto';
 import { CategoryListItemDto } from '../dto/category-list-response.dto';
 import { CategorySearchDto } from '../dto/category-search.dto';
@@ -39,7 +46,10 @@ import { ResponseUtil } from '../../../../common/src/utils/response.util';
 @UseInterceptors(TransformInterceptor)
 @UseFilters(HttpExceptionFilter)
 export class CategoryController {
-  constructor(private readonly categoryService: CategoryService) { }
+  constructor(
+    private readonly categoryService: CategoryService,
+    private readonly pricingTierService: PricingTierService,
+  ) { }
 
   @Post()
   @Roles('admin')
@@ -106,6 +116,113 @@ export class CategoryController {
   })
   async getCategoryById(@Param('id') id: string) {
     return this.categoryService.getCategoryById(id);
+  }
+
+  @Put(':id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Update category (Admin only)',
+    description: 'Update category name or active status',
+  })
+  @ApiOkResponse({
+    description: 'Category updated successfully',
+    type: CategoryResponseDto,
+  })
+  async updateCategory(
+    @Param('id') id: string,
+    @Body() dto: UpdateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    return this.categoryService.updateCategory(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles('admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete category (Admin only)',
+    description:
+      'Permanently delete a category. Cannot delete if it has subcategories.',
+  })
+  async deleteCategory(@Param('id') id: string): Promise<void> {
+    return this.categoryService.deleteCategory(id);
+  }
+
+  // ===== PRICING TIER ENDPOINTS =====
+
+  @Post('pricing-tiers')
+  @Roles('admin')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary: 'Create pricing tier (Admin only)',
+    description: 'Create a new pricing tier configuration for categories',
+  })
+  @ApiCreatedResponse({
+    description: 'Pricing tier created successfully',
+    type: PricingTierResponseDto,
+  })
+  async createPricingTier(
+    @Body() dto: CreatePricingTierDto,
+  ): Promise<PricingTierResponseDto> {
+    return this.pricingTierService.create(dto);
+  }
+
+  @Get('pricing-tiers')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Get all pricing tiers (Admin only)',
+    description: 'Returns list of all pricing tier configurations',
+  })
+  @ApiOkResponse({
+    description: 'List of pricing tiers',
+    type: [PricingTierResponseDto],
+  })
+  async getAllPricingTiers(): Promise<PricingTierResponseDto[]> {
+    return this.pricingTierService.findAll();
+  }
+
+  @Get('pricing-tiers/:id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Get pricing tier by ID (Admin only)',
+    description: 'Returns single pricing tier configuration',
+  })
+  @ApiOkResponse({
+    description: 'Pricing tier details',
+    type: PricingTierResponseDto,
+  })
+  async getPricingTierById(
+    @Param('id') id: string,
+  ): Promise<PricingTierResponseDto> {
+    return this.pricingTierService.findOne(id);
+  }
+
+  @Put('pricing-tiers/:id')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Update pricing tier (Admin only)',
+    description: 'Update an existing pricing tier configuration',
+  })
+  @ApiOkResponse({
+    description: 'Pricing tier updated successfully',
+    type: PricingTierResponseDto,
+  })
+  async updatePricingTier(
+    @Param('id') id: string,
+    @Body() dto: UpdatePricingTierDto,
+  ): Promise<PricingTierResponseDto> {
+    return this.pricingTierService.update(id, dto);
+  }
+
+  @Delete('pricing-tiers/:id')
+  @Roles('admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Delete pricing tier (Admin only)',
+    description:
+      'Delete a pricing tier if it is not being used in any category configuration',
+  })
+  async deletePricingTier(@Param('id') id: string): Promise<void> {
+    return this.pricingTierService.delete(id);
   }
 
   // @Get(':id/config')

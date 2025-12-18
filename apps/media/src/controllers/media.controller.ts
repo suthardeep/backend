@@ -31,6 +31,7 @@ import { MediaService } from '../services/media.service';
 import { UploadMediaDto } from '../dto/upload-media.dto';
 import { BulkUploadMediaDto } from '../dto/bulk-upload-media.dto';
 import { MediaFilterDto } from '../dto/media-filter.dto';
+import { MyMediaFilterDto } from '../dto/my-media-filter.dto';
 import { GroupSearchDto } from '../dto/group-search.dto';
 import { PaginatedGroupsResponseDto } from '../dto/paginated-groups-response.dto';
 import { AccountListResponseDto } from '../dto/account-list.dto';
@@ -440,7 +441,7 @@ export class MediaController {
   @UseInterceptors(TransformInterceptor)
   async getMyMediaList(
     @Request() req: AuthenticatedRequest,
-    @Query() filterDto: MediaFilterDto,
+    @Query() filterDto: MyMediaFilterDto,
   ) {
     // Resolve user context from JWT
     const userContext = await this.userContextService.resolveUserContext(req);

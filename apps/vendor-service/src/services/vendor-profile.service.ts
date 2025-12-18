@@ -16,8 +16,6 @@ import { CreateVendorProfileDto } from '../dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
 import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
-import { DocumentService } from './document.service';
-import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
 import { VendorProfileResponseDto } from '../dto/vendor-profile-response.dto';
 
@@ -43,42 +41,68 @@ export class VendorProfileService {
     @InjectRepository(EmailOtpVerification)
     private emailOtpRepository: Repository<EmailOtpVerification>,
 
-    private documentService: DocumentService,
-    private ssoClientService: SsoClientService,
-    private httpService: HttpService,
     private dataSource: DataSource,
   ) { }
 
-  async createVendorProfile(
+  /**
+   * Centralized helper to fetch vendor with details and validate existence
+   * @throws BadRequestException if vendor or details not found
+   */
+  private async fetchVendorWithDetails(vendorId: string): Promise<Vendor> {
+    const vendor = await this.vendorRepository.findOne({
+      where: { id: vendorId },
+      relations: ['details'],
+    });
+
+    if (!vendor) {
+      throw new BadRequestException(
+        'Vendor profile not found. Please create profile first.',
+      );
+    }
+
+    if (!vendor.details) {
+      throw new BadRequestException(
+        'Vendor details not found. Please contact support.',
+      );
+    }
+
+    return vendor;
+  }
+
+  /**
+   * Centralized helper to refetch vendor and return mapped response
+   * @throws NotFoundException if vendor not found after update
+   */
+  private async refetchAndMapResponse(
+    vendorId: string,
     keycloakUserId: string,
+  ): Promise<VendorProfileResponseDto> {
+    const updatedVendor = await this.vendorRepository.findOne({
+      where: { id: vendorId },
+      relations: ['details'],
+    });
+
+    if (!updatedVendor) {
+      throw new NotFoundException('Failed to retrieve updated vendor profile');
+    }
+
+    return this.mapVendorToResponse(updatedVendor, keycloakUserId);
+  }
+
+  async createVendorProfile(
+    vendorId: string, // vendor.id from JWT sub
     profileData: CreateVendorProfileDto,
     authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
-      let ssoUserData;
-      try {
-        if (authHeader) {
-          ssoUserData = await this.ssoClientService.getUserProfile(
-            keycloakUserId,
-            authHeader.replace('Bearer ', ''),
-          );
-        }
-      } catch (error) {
-        if (error instanceof HttpException) {
-          throw error;
-        }
-        throw new NotFoundException('User not found in SSO system');
-      }
-
-      if (!ssoUserData) {
-        throw new NotFoundException('User not found');
-      }
-
+      // Find existing vendor by id from JWT
       const existingVendor = await this.vendorRepository.findOne({
-        where: { keycloakUserId },
+        where: { id: vendorId },
+        relations: ['details'],
       });
 
-      if (existingVendor) {
+      // If vendor exists and profile is already complete, throw error
+      if (existingVendor && existingVendor.fullName && existingVendor.details?.acceptedTC) {
         throw new ConflictException('Vendor profile already exists');
       }
 
@@ -87,31 +111,63 @@ export class VendorProfileService {
         ? await this.checkEmailVerificationStatus(profileData.email)
         : false;
 
-      const vendor = await this.dataSource.transaction(async (manager) => {
-        const newVendor = manager.create(Vendor, {
-          keycloakUserId,
-          email: profileData.email,
-          fullName: profileData.fullName,
-          mobile: ssoUserData?.phone || null,
-          mobileIsVerified: !!ssoUserData?.phone,
-          emailIsVerified: isEmailPreVerified,
-        });
-        const savedVendor = await manager.save(newVendor);
+      let vendor: Vendor;
 
-        // Create VendorDetails (business data)
-        const vendorDetails = manager.create(VendorDetails, {
-          vendorId: savedVendor.id,
-          acceptedTC: profileData.acceptedTC,
-          onboardingStep: 1,
-          isCompleted: false,
-          verificationStatus: 'pending',
-          isActive: true,
-        });
-        const savedDetails = await manager.save(vendorDetails);
+      if (existingVendor) {
+        // Update existing vendor profile
+        vendor = await this.dataSource.transaction(async (manager) => {
+          existingVendor.email = profileData.email;
+          existingVendor.fullName = profileData.fullName;
+          existingVendor.emailIsVerified = isEmailPreVerified;
 
-        savedVendor.details = savedDetails;
-        return savedVendor;
-      });
+          const savedVendor = await manager.save(existingVendor);
+
+          // Update or create VendorDetails
+          if (existingVendor.details) {
+            existingVendor.details.acceptedTC = profileData.acceptedTC;
+            await manager.save(existingVendor.details);
+          } else {
+            const vendorDetails = manager.create(VendorDetails, {
+              vendorId: savedVendor.id,
+              acceptedTC: profileData.acceptedTC,
+              onboardingStep: 1,
+              isCompleted: false,
+              verificationStatus: 'pending',
+              isActive: true,
+            });
+            const savedDetails = await manager.save(vendorDetails);
+            savedVendor.details = savedDetails;
+          }
+
+          return savedVendor;
+        });
+      } else {
+        // Create new vendor profile
+        vendor = await this.dataSource.transaction(async (manager) => {
+          const newVendor = manager.create(Vendor, {
+            keycloakUserId: vendorId, // Set keycloakUserId field to vendor.id
+            email: profileData.email,
+            fullName: profileData.fullName,
+            mobileIsVerified: false,
+            emailIsVerified: isEmailPreVerified,
+          });
+          const savedVendor = await manager.save(newVendor);
+
+          // Create VendorDetails (business data)
+          const vendorDetails = manager.create(VendorDetails, {
+            vendorId: savedVendor.id,
+            acceptedTC: profileData.acceptedTC,
+            onboardingStep: 1,
+            isCompleted: false,
+            verificationStatus: 'pending',
+            isActive: true,
+          });
+          const savedDetails = await manager.save(vendorDetails);
+
+          savedVendor.details = savedDetails;
+          return savedVendor;
+        });
+      }
 
       // Refetch vendor from database to ensure we return correct persisted data
       const vendorFromDb = await this.vendorRepository.findOne({
@@ -125,80 +181,8 @@ export class VendorProfileService {
         );
       }
 
-      const onboardingStatus = this.calculateOnboardingStatus(vendorFromDb);
-
-      const data: VendorProfileResponseDto = {
-        id: vendorFromDb.id,
-        aavakUserId: keycloakUserId,
-        phone: vendorFromDb.mobile || ssoUserData.phone || null,
-        email: vendorFromDb.email,
-        fullName: vendorFromDb.fullName,
-        businessName: vendorFromDb.details?.businessName || undefined,
-        businessAddress: vendorFromDb.details?.businessAddress
-          ? {
-            name: vendorFromDb.details.businessName || null,
-            addressLine1: vendorFromDb.details.businessAddress.street || null,
-            addressLine2:
-              vendorFromDb.details.businessAddress.addressLine2 || null,
-            pinCode: vendorFromDb.details.businessAddress.pincode || null,
-            city: vendorFromDb.details.businessAddress.city || null,
-            state: vendorFromDb.details.businessAddress.state || null,
-            panCard: vendorFromDb.details.panCardDocumentUrl || null,
-            panCardId: vendorFromDb.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendorFromDb.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendorFromDb.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendorFromDb.details?.authorisedPersonDetails
-          ? {
-            name: vendorFromDb.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendorFromDb.details.authorisedPersonDetails.mobileNumber ||
-              null,
-            email: vendorFromDb.details.authorisedPersonDetails.email || null,
-            panCard: vendorFromDb.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendorFromDb.details.authorizedPersonPanCardId || null,
-            aadharCard:
-              vendorFromDb.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId:
-              vendorFromDb.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendorFromDb.details?.gstNumber || undefined,
-        selfDeclared: vendorFromDb.details?.selfDeclared ?? false,
-        gstCertificate: vendorFromDb.details?.gstCertificate || undefined,
-        gstCertificateId: vendorFromDb.details?.gstCertificateId || undefined,
-        brands: vendorFromDb.details?.brands || undefined,
-        bankDetails: vendorFromDb.details?.accountNumber
-          ? {
-            accountNumber: vendorFromDb.details.accountNumber,
-            ifscCode: vendorFromDb.details.ifscCode,
-            accountHolderName: vendorFromDb.details.accountHolderName,
-            bankProof: vendorFromDb.details.bankProofDocumentUrl || null,
-            bankProofId: vendorFromDb.details.bankProofDocumentId || null,
-          }
-          : null,
-        verificationStatus:
-          vendorFromDb.details?.verificationStatus || 'pending',
-        platforms: ssoUserData.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendorFromDb.mobileIsVerified,
-        emailVerified: vendorFromDb.emailIsVerified,
-        isActive: vendorFromDb.details?.isActive ?? true,
-        deviceId: ssoUserData.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData.devices?.[0]?.hashToken || null,
-        isNewProfile: false,
-        hasVendorProfile: true,
-        isCompleted: vendorFromDb.details?.isCompleted ?? false,
-        onboardingStep: vendorFromDb.details?.onboardingStep ?? 0,
-        onboarding: onboardingStatus,
-        createdAt: vendorFromDb.createdAt,
-        updatedAt: vendorFromDb.updatedAt,
-      };
-
-      return data;
+      // Use centralized mapper
+      return this.mapVendorToResponse(vendorFromDb, vendorId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -211,28 +195,13 @@ export class VendorProfileService {
   }
 
   async createBrandDetails(
-    keycloakUserId: string,
+    vendorId: string, // vendor.id from JWT sub
     brandData: CreateBrandDetailsDto,
     authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
-      // Find vendor profile with details
-      const vendor = await this.vendorRepository.findOne({
-        where: { keycloakUserId },
-        relations: ['details'],
-      });
-
-      if (!vendor) {
-        throw new BadRequestException(
-          'Vendor profile not found. Please create profile first.',
-        );
-      }
-
-      if (!vendor.details) {
-        throw new BadRequestException(
-          'Vendor details not found. Please contact support.',
-        );
-      }
+      // Use centralized helper to fetch and validate vendor
+      const vendor = await this.fetchVendorWithDetails(vendorId);
 
       // Collect all brand document URLs from all brands and validate
       brandData.brands.forEach((brand) => {
@@ -246,10 +215,27 @@ export class VendorProfileService {
             );
           }
         }
+
+        // Validate brand logo URL if provided
+        if (brand.brandLogo && !this.isValidS3Url(brand.brandLogo)) {
+          throw new BadRequestException(
+            `Brand "${brand.brandName}" has invalid logo URL`,
+          );
+        }
       });
 
-      // Update brand details (Step 3) - save as array with S3 URLs
-      vendor.details.brands = brandData.brands;
+      // Update brand details (Step 3) - save as array with S3 URLs and logos
+      vendor.details.brands = brandData.brands.map((brand) => ({
+        brandName: brand.brandName,
+        natureOfBusiness: brand.natureOfBusiness,
+        selectedCategories: brand.selectedCategories,
+        website: brand.website,
+        socialMedia: brand.socialMedia,
+        brandDocumentUrls: brand.brandDocuments,
+        brandDocumentIds: brand.brandDocumentIds,
+        brandLogo: brand.brandLogo,
+        brandLogoId: brand.brandLogoId,
+      }));
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
         3,
@@ -257,97 +243,8 @@ export class VendorProfileService {
 
       await this.vendorDetailsRepository.save(vendor.details);
 
-      // Get SSO user data
-      let ssoUserData;
-      try {
-        if (authHeader) {
-          ssoUserData = await this.ssoClientService.getUserProfile(
-            keycloakUserId,
-            authHeader.replace('Bearer ', ''),
-          );
-        }
-      } catch (error) {
-        console.log('Could not fetch SSO profile:', error);
-      }
-
-      // Sync mobile information from SSO to vendor record if available
-      try {
-        if (ssoUserData?.phone && vendor.mobile !== ssoUserData.phone) {
-          vendor.mobile = ssoUserData.phone;
-          vendor.mobileIsVerified = true;
-          await this.vendorRepository.save(vendor);
-        }
-      } catch (err) {
-        console.log('Failed to sync vendor mobile from SSO:', err);
-      }
-
-      const onboardingStatus = this.calculateOnboardingStatus(vendor);
-
-      const data: VendorProfileResponseDto = {
-        id: vendor.id,
-        aavakUserId: keycloakUserId,
-        phone: vendor.mobile || ssoUserData?.phone || null,
-        email: vendor.email,
-        fullName: vendor.fullName,
-        businessName: vendor.details.businessName,
-        businessAddress: vendor.details.businessAddress
-          ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendor.details.authorisedPersonDetails
-          ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendor.details.gstNumber,
-        selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || undefined,
-        gstCertificateId: vendor.details.gstCertificateId || undefined,
-        brands: vendor.details.brands,
-        bankDetails: vendor.details.accountNumber
-          ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
-          : null,
-        verificationStatus: vendor.details.verificationStatus,
-        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-        emailVerified: vendor.emailIsVerified,
-        isActive: vendor.details.isActive,
-        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-        isNewProfile: false,
-        hasVendorProfile: true,
-        isCompleted: vendor.details.isCompleted ?? false,
-        onboardingStep: vendor.details.onboardingStep,
-        onboarding: onboardingStatus,
-        createdAt: vendor.createdAt,
-        updatedAt: vendor.updatedAt,
-      };
-
-      return data;
+      // Use centralized helper to refetch and map response
+      return this.refetchAndMapResponse(vendor.id, vendorId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -360,28 +257,13 @@ export class VendorProfileService {
   }
 
   async createBankDetails(
-    keycloakUserId: string,
+    vendorId: string, // vendor.id from JWT sub
     bankData: CreateBankDetailsDto,
     authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
-      // Find vendor profile with details
-      const vendor = await this.vendorRepository.findOne({
-        where: { keycloakUserId },
-        relations: ['details'],
-      });
-
-      if (!vendor) {
-        throw new BadRequestException(
-          'Vendor profile not found. Please create profile first.',
-        );
-      }
-
-      if (!vendor.details) {
-        throw new BadRequestException(
-          'Vendor details not found. Please contact support.',
-        );
-      }
+      // Use centralized helper to fetch and validate vendor
+      const vendor = await this.fetchVendorWithDetails(vendorId);
 
       // Validate required bank proof document S3 URL
       if (!this.isValidS3Url(bankData.bankProofDocument)) {
@@ -404,97 +286,8 @@ export class VendorProfileService {
 
       await this.vendorDetailsRepository.save(vendor.details);
 
-      // Get SSO user data
-      let ssoUserData;
-      try {
-        if (authHeader) {
-          ssoUserData = await this.ssoClientService.getUserProfile(
-            keycloakUserId,
-            authHeader.replace('Bearer ', ''),
-          );
-        }
-      } catch (error) {
-        console.log('Could not fetch SSO profile:', error);
-      }
-
-      // Sync mobile information from SSO to vendor record if available
-      try {
-        if (ssoUserData?.phone && vendor.mobile !== ssoUserData.phone) {
-          vendor.mobile = ssoUserData.phone;
-          vendor.mobileIsVerified = true;
-          await this.vendorRepository.save(vendor);
-        }
-      } catch (err) {
-        console.log('Failed to sync vendor mobile from SSO:', err);
-      }
-
-      const onboardingStatus = this.calculateOnboardingStatus(vendor);
-
-      const data: VendorProfileResponseDto = {
-        id: vendor.id,
-        aavakUserId: keycloakUserId,
-        phone: vendor.mobile || ssoUserData?.phone || null,
-        email: vendor.email,
-        fullName: vendor.fullName,
-        businessName: vendor.details.businessName,
-        businessAddress: vendor.details.businessAddress
-          ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendor.details.authorisedPersonDetails
-          ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendor.details.gstNumber,
-        selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || undefined,
-        gstCertificateId: vendor.details.gstCertificateId || undefined,
-        brands: vendor.details.brands,
-        bankDetails: vendor.details.accountNumber
-          ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
-          : null,
-        verificationStatus: vendor.details.verificationStatus,
-        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-        emailVerified: vendor.emailIsVerified,
-        isActive: vendor.details.isActive,
-        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-        isNewProfile: false,
-        hasVendorProfile: true,
-        isCompleted: vendor.details.isCompleted ?? false,
-        onboardingStep: vendor.details.onboardingStep,
-        onboarding: onboardingStatus,
-        createdAt: vendor.createdAt,
-        updatedAt: vendor.updatedAt,
-      };
-
-      return data;
+      // Use centralized helper to refetch and map response
+      return this.refetchAndMapResponse(vendor.id, vendorId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -507,28 +300,13 @@ export class VendorProfileService {
   }
 
   async createBusinessDetails(
-    keycloakUserId: string,
+    vendorId: string, // vendor.id from JWT sub
     businessData: CreateBusinessDetailsDto,
     authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
-      // Find vendor profile with details
-      const vendor = await this.vendorRepository.findOne({
-        where: { keycloakUserId },
-        relations: ['details'],
-      });
-
-      if (!vendor) {
-        throw new BadRequestException(
-          'Vendor profile not found. Please create profile first.',
-        );
-      }
-
-      if (!vendor.details) {
-        throw new BadRequestException(
-          'Vendor details not found. Please contact support.',
-        );
-      }
+      // Use centralized helper to fetch and validate vendor
+      const vendor = await this.fetchVendorWithDetails(vendorId);
 
       // Update business details (Step 2)
       vendor.details.businessName = businessData.businessDetails.name;
@@ -603,86 +381,18 @@ export class VendorProfileService {
 
       await this.vendorDetailsRepository.save(vendor.details);
 
-      // Get SSO user data
-      let ssoUserData;
-      try {
-        if (authHeader) {
-          ssoUserData = await this.ssoClientService.getUserProfile(
-            keycloakUserId,
-            authHeader.replace('Bearer ', ''),
-          );
-        }
-      } catch (error) {
-        console.log('Could not fetch SSO profile:', error);
+      // Refetch vendor with relations to ensure fresh data
+      const updatedVendor = await this.vendorRepository.findOne({
+        where: { id: vendor.id },
+        relations: ['details'],
+      });
+
+      if (!updatedVendor) {
+        throw new NotFoundException('Failed to retrieve updated vendor profile');
       }
 
-      const onboardingStatus = this.calculateOnboardingStatus(vendor);
-
-      const data: VendorProfileResponseDto = {
-        id: vendor.id,
-        aavakUserId: keycloakUserId,
-        phone: vendor.mobile || ssoUserData?.phone || null,
-        email: vendor.email,
-        fullName: vendor.fullName,
-        businessName: vendor.details.businessName,
-        businessAddress: vendor.details.businessAddress
-          ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendor.details.authorisedPersonDetails
-          ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendor.details.gstNumber,
-        selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || undefined,
-        gstCertificateId: vendor.details.gstCertificateId || undefined,
-        brands: vendor.details.brands || undefined,
-        bankDetails: vendor.details.accountNumber
-          ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
-          : null,
-        verificationStatus: vendor.details.verificationStatus,
-        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-        emailVerified: vendor.emailIsVerified,
-        isActive: vendor.details.isActive,
-        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-        isNewProfile: false,
-        hasVendorProfile: true,
-        isCompleted: vendor.details.isCompleted ?? false,
-        onboardingStep: vendor.details.onboardingStep,
-        onboarding: onboardingStatus,
-        createdAt: vendor.createdAt,
-        updatedAt: vendor.updatedAt,
-      };
-
-      return data;
+      // Use centralized mapper
+      return this.mapVendorToResponse(updatedVendor, vendorId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -706,87 +416,8 @@ export class VendorProfileService {
         throw new NotFoundException('Vendor not found');
       }
 
-      // hasVendorProfile = true only if basic profile is complete (fullName + acceptedTC)
-      const hasVendorProfile = !!(
-        vendorProfile.fullName && vendorProfile.details?.acceptedTC
-      );
-      const onboardingStatus = this.calculateOnboardingStatus(vendorProfile);
-
-      const data: VendorProfileResponseDto = {
-        id: vendorProfile.id,
-        aavakUserId: vendorProfile.keycloakUserId, // Still return keycloakUserId for reference
-        phone: vendorProfile.mobile || null,
-        email: vendorProfile.email || undefined,
-        fullName: vendorProfile.fullName || undefined,
-        businessName: vendorProfile.details?.businessName || undefined,
-        businessAddress: vendorProfile.details?.businessAddress
-          ? {
-            name: vendorProfile.details.businessName || null,
-            addressLine1:
-              vendorProfile.details.businessAddress.street || null,
-            addressLine2:
-              vendorProfile.details.businessAddress.addressLine2 || null,
-            pinCode: vendorProfile.details.businessAddress.pincode || null,
-            city: vendorProfile.details.businessAddress.city || null,
-            state: vendorProfile.details.businessAddress.state || null,
-            panCard: vendorProfile.details.panCardDocumentUrl || null,
-            panCardId: vendorProfile.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendorProfile.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendorProfile.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendorProfile.details?.authorisedPersonDetails
-          ? {
-            name: vendorProfile.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendorProfile.details.authorisedPersonDetails.mobileNumber ||
-              null,
-            email:
-              vendorProfile.details.authorisedPersonDetails.email || null,
-            panCard: vendorProfile.details.authorizedPersonPanCardUrl || null,
-            panCardId:
-              vendorProfile.details.authorizedPersonPanCardId || null,
-            aadharCard:
-              vendorProfile.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId:
-              vendorProfile.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendorProfile.details?.gstNumber || undefined,
-        selfDeclared: vendorProfile.details?.selfDeclared ?? false,
-        gstCertificate: vendorProfile.details?.gstCertificate || undefined,
-        gstCertificateId: vendorProfile.details?.gstCertificateId || undefined,
-        brands: vendorProfile.details?.brands || undefined,
-        bankDetails: vendorProfile.details?.accountNumber
-          ? {
-            accountNumber: vendorProfile.details.accountNumber,
-            ifscCode: vendorProfile.details.ifscCode,
-            accountHolderName: vendorProfile.details.accountHolderName,
-            bankProof: vendorProfile.details.bankProofDocumentUrl || null,
-            bankProofId: vendorProfile.details.bankProofDocumentId || null,
-          }
-          : null,
-        verificationStatus:
-          vendorProfile.details?.verificationStatus || 'pending',
-        platforms: [], // No longer from SSO - can be added to vendor entity if needed
-        phoneVerified: vendorProfile.mobileIsVerified ?? false,
-        emailVerified: vendorProfile.emailIsVerified ?? false,
-        isActive: vendorProfile.details?.isActive ?? false,
-        deviceId: null, // No longer from SSO
-        fcmToken: null, // No longer from SSO
-        hashToken: null, // No longer from SSO
-        isNewProfile: !hasVendorProfile,
-        hasVendorProfile,
-        isCompleted: vendorProfile.details?.isCompleted ?? false,
-        onboardingStep: vendorProfile.details?.onboardingStep ?? 0,
-        onboarding: onboardingStatus,
-        createdAt: vendorProfile.createdAt || new Date(),
-        updatedAt: vendorProfile.updatedAt || new Date(),
-      };
-
-      return data;
+      // Use centralized mapper
+      return this.mapVendorToResponse(vendorProfile, vendorProfile.keycloakUserId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -799,13 +430,13 @@ export class VendorProfileService {
   }
 
   async submitForVerification(
-    keycloakUserId: string,
+    vendorId: string, // vendor.id from JWT sub
     notes?: string,
     authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
-        where: { keycloakUserId },
+        where: { id: vendorId },
         relations: ['details'],
       });
 
@@ -844,97 +475,8 @@ export class VendorProfileService {
 
       await this.vendorDetailsRepository.save(vendor.details);
 
-      // Get SSO user data
-      let ssoUserData;
-      try {
-        if (authHeader) {
-          ssoUserData = await this.ssoClientService.getUserProfile(
-            keycloakUserId,
-            authHeader.replace('Bearer ', ''),
-          );
-        }
-      } catch (error) {
-        console.log('Could not fetch SSO profile:', error);
-      }
-
-      // Sync mobile information from SSO to vendor record if available
-      try {
-        if (ssoUserData?.phone && vendor.mobile !== ssoUserData.phone) {
-          vendor.mobile = ssoUserData.phone;
-          vendor.mobileIsVerified = true;
-          await this.vendorRepository.save(vendor);
-        }
-      } catch (err) {
-        console.log('Failed to sync vendor mobile from SSO:', err);
-      }
-
-      const finalOnboardingStatus = this.calculateOnboardingStatus(vendor);
-
-      const data: VendorProfileResponseDto = {
-        id: vendor.id,
-        aavakUserId: keycloakUserId,
-        phone: vendor.mobile || ssoUserData?.phone || null,
-        email: vendor.email,
-        fullName: vendor.fullName,
-        businessName: vendor.details.businessName,
-        businessAddress: vendor.details.businessAddress
-          ? {
-            name: vendor.details.businessName || null,
-            addressLine1: vendor.details.businessAddress.street || null,
-            addressLine2: vendor.details.businessAddress.addressLine2 || null,
-            pinCode: vendor.details.businessAddress.pincode || null,
-            city: vendor.details.businessAddress.city || null,
-            state: vendor.details.businessAddress.state || null,
-            panCard: vendor.details.panCardDocumentUrl || null,
-            panCardId: vendor.details.panCardDocumentId || null,
-            registrationCertificate:
-              vendor.details.businessCertificateUrl || null,
-            registrationCertificateId:
-              vendor.details.businessCertificateId || null,
-          }
-          : null,
-        authorisedPersonDetails: vendor.details.authorisedPersonDetails
-          ? {
-            name: vendor.details.authorisedPersonDetails.name || null,
-            mobileNumber:
-              vendor.details.authorisedPersonDetails.mobileNumber || null,
-            email: vendor.details.authorisedPersonDetails.email || null,
-            panCard: vendor.details.authorizedPersonPanCardUrl || null,
-            panCardId: vendor.details.authorizedPersonPanCardId || null,
-            aadharCard: vendor.details.authorizedPersonAadharCardUrl || null,
-            aadharCardId: vendor.details.authorizedPersonAadharCardId || null,
-          }
-          : null,
-        gstNumber: vendor.details.gstNumber,
-        selfDeclared: vendor.details.selfDeclared ?? false,
-        gstCertificate: vendor.details.gstCertificate || undefined,
-        gstCertificateId: vendor.details.gstCertificateId || undefined,
-        brands: vendor.details.brands,
-        bankDetails: vendor.details.accountNumber
-          ? {
-            accountNumber: vendor.details.accountNumber,
-            ifscCode: vendor.details.ifscCode,
-            accountHolderName: vendor.details.accountHolderName,
-          }
-          : null,
-        verificationStatus: vendor.details.verificationStatus,
-        platforms: ssoUserData?.platforms?.map((p: any) => p.platform) || [],
-        phoneVerified: vendor.mobileIsVerified || !!ssoUserData,
-        emailVerified: vendor.emailIsVerified,
-        isActive: vendor.details.isActive,
-        deviceId: ssoUserData?.devices?.[0]?.deviceId || null,
-        fcmToken: ssoUserData?.devices?.[0]?.fcmToken || null,
-        hashToken: ssoUserData?.devices?.[0]?.hashToken || null,
-        isNewProfile: false,
-        hasVendorProfile: true,
-        isCompleted: vendor.details.isCompleted ?? false,
-        onboardingStep: vendor.details.onboardingStep,
-        onboarding: finalOnboardingStatus,
-        createdAt: vendor.createdAt,
-        updatedAt: vendor.updatedAt,
-      };
-
-      return data;
+      // Use centralized helper to refetch and map response
+      return this.refetchAndMapResponse(vendor.id, vendorId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -946,331 +488,7 @@ export class VendorProfileService {
     }
   }
 
-  private getDocumentUrlsForStep(
-    vendor: Vendor | null,
-    stepNumber: number,
-  ): Record<string, string | string[] | undefined> {
-    if (!vendor?.details || vendor.details.verificationStatus === 'verified') {
-      return {};
-    }
 
-    const documents: Record<string, string | string[] | undefined> = {};
-
-    try {
-      switch (stepNumber) {
-        case 2: // Business Details step
-          // Business PAN card
-          if (vendor.details.panCardDocumentUrl) {
-            documents.businessPanCardUrl = vendor.details.panCardDocumentUrl;
-          }
-
-          // Business registration certificate
-          if (vendor.details.businessCertificateUrl) {
-            documents.businessCertificateUrl =
-              vendor.details.businessCertificateUrl;
-          }
-
-          // Authorized person PAN card
-          if (vendor.details.authorizedPersonPanCardUrl) {
-            documents.authorizedPersonPanCardUrl =
-              vendor.details.authorizedPersonPanCardUrl;
-          }
-
-          // Authorized person Aadhar card
-          if (vendor.details.authorizedPersonAadharCardUrl) {
-            documents.authorizedPersonAadharCardUrl =
-              vendor.details.authorizedPersonAadharCardUrl;
-          }
-
-          // GST certificate (if applicable)
-          if (vendor.details.gstCertificate) {
-            documents.gstCertificate = vendor.details.gstCertificate;
-          }
-          break;
-
-        case 3: // Brand Details step
-          if (vendor.details.brands && vendor.details.brands.length > 0) {
-            const brandUrls: string[] = [];
-            for (const brand of vendor.details.brands) {
-              if (
-                brand.brandDocumentUrls &&
-                brand.brandDocumentUrls.length > 0
-              ) {
-                brandUrls.push(...brand.brandDocumentUrls);
-              }
-            }
-            if (brandUrls.length > 0) {
-              documents.brandDocuments = brandUrls;
-            }
-          }
-          break;
-
-        case 4: // Bank Details step
-          if (vendor.details.bankProofDocumentUrl) {
-            documents.bankProofUrl = vendor.details.bankProofDocumentUrl;
-          }
-          break;
-      }
-    } catch (error) {
-      console.log(`Failed to get document URLs for step ${stepNumber}:`, error);
-    }
-
-    return documents;
-  }
-
-  private calculateOnboardingStatus(vendor: Vendor | null): {
-    isCompleted: boolean;
-    currentStep: number;
-    completedSteps: number;
-    totalSteps: number;
-    steps: OnboardingStep[];
-    completionPercentage: number;
-    nextStep: string | null;
-    canProceedToVerification: boolean;
-  } {
-    // Check document requirements if vendor exists
-    // Note: Document validation is handled in individual step checks
-
-    // Step 1: Account Creation with T&C
-    const step1Requirements: string[] = [];
-    if (!vendor) step1Requirements.push('Create vendor profile');
-    if (!vendor?.fullName) step1Requirements.push('Full name');
-    if (!vendor?.details?.acceptedTC)
-      step1Requirements.push('Accept Terms & Conditions');
-    // Email is now optional - can be verified separately via /vendor/email/verify-otp
-
-    // Step 2: Business Details with GST Logic
-    const step2Requirements: string[] = [];
-    if (!vendor?.details?.businessName) step2Requirements.push('Business name');
-    if (!vendor?.details?.businessAddress)
-      step2Requirements.push('Business address');
-    if (!vendor?.details?.hasGST && !vendor?.details?.selfDeclared) {
-      step2Requirements.push('GST number or self-declaration');
-    }
-    if (!vendor?.details?.panCardDocumentId)
-      step2Requirements.push('Business PAN card document');
-    if (!vendor?.details?.authorizedPersonPanCardId)
-      step2Requirements.push('Authorized person PAN card document');
-    if (!vendor?.details?.authorizedPersonAadharCardId)
-      step2Requirements.push('Authorized person Aadhar card document');
-    if (!vendor?.details?.businessCertificateId)
-      step2Requirements.push('Business registration certificate');
-    if (vendor?.details?.hasGST && !vendor?.details?.gstCertificateId)
-      step2Requirements.push('GST certificate document');
-
-    // Step 3: Brand Details
-    const step3Requirements: string[] = [];
-    if (!vendor?.details?.brands || vendor.details.brands.length === 0) {
-      step3Requirements.push('At least 1 brand detail');
-    } else {
-      vendor.details.brands.forEach((brand, index) => {
-        if (!brand.brandName)
-          step3Requirements.push(`Brand ${index + 1}: Brand name`);
-        if (!brand.natureOfBusiness)
-          step3Requirements.push(`Brand ${index + 1}: Nature of business`);
-        if (!brand.selectedCategories || brand.selectedCategories.length === 0)
-          step3Requirements.push(`Brand ${index + 1}: Category selection`);
-      });
-    }
-
-    // Step 4: Bank Details
-    const step4Requirements: string[] = [];
-    if (!vendor?.details?.accountNumber)
-      step4Requirements.push('Account number');
-    if (!vendor?.details?.ifscCode) step4Requirements.push('IFSC code');
-    if (!vendor?.details?.accountHolderName)
-      step4Requirements.push('Account holder name');
-    if (!vendor?.details?.bankProofDocumentId)
-      step4Requirements.push('Bank proof document');
-
-    // Step 5: Verification
-    const step5Requirements: string[] = [];
-    if (vendor?.details?.verificationStatus === 'pending')
-      step5Requirements.push('Submit for verification');
-    if (vendor?.details?.verificationStatus === 'under_review')
-      step5Requirements.push('Awaiting admin approval');
-    if (vendor?.details?.verificationStatus === 'rejected')
-      step5Requirements.push('Address rejection comments and resubmit');
-
-    const steps: OnboardingStep[] = [
-      {
-        step: 1,
-        name: 'Create Profile',
-        description:
-          'Set up your basic vendor profile with full name and accept T&C (email verification is optional)',
-        completed: !!(vendor && vendor.fullName && vendor.details?.acceptedTC),
-        required: true,
-        missingRequirements: step1Requirements,
-        completedAt: vendor?.createdAt,
-      },
-      {
-        step: 2,
-        name: 'Business Details',
-        description:
-          'Provide business information, GST details, address and upload documents',
-        completed: !!(
-          vendor?.details?.businessName &&
-          vendor?.details?.businessAddress &&
-          (vendor?.details?.hasGST || vendor?.details?.selfDeclared) &&
-          vendor?.details?.panCardDocumentId &&
-          vendor?.details?.authorizedPersonPanCardId &&
-          vendor?.details?.authorizedPersonAadharCardId &&
-          vendor?.details?.businessCertificateId &&
-          (!vendor?.details?.hasGST || vendor?.details?.gstCertificateId)
-        ),
-        required: true,
-        missingRequirements: step2Requirements,
-        completedAt: vendor?.details?.businessName
-          ? vendor?.updatedAt
-          : undefined,
-      },
-      {
-        step: 3,
-        name: 'Brand Details',
-        description: 'Submit brand information, category, and business nature',
-        completed: !!(
-          vendor?.details?.brands &&
-          vendor.details.brands.length > 0 &&
-          vendor.details.brands.every(
-            (brand) =>
-              !!(
-                brand.brandName &&
-                brand.natureOfBusiness &&
-                brand.selectedCategories?.length > 0
-              ),
-          )
-        ),
-        required: true,
-        missingRequirements: step3Requirements,
-        completedAt:
-          vendor?.details?.brands && vendor.details.brands.length > 0
-            ? vendor?.updatedAt
-            : undefined,
-      },
-      {
-        step: 4,
-        name: 'Bank Details',
-        description: 'Provide bank account information and upload bank proof',
-        completed: !!(
-          vendor?.details?.accountNumber &&
-          vendor?.details?.ifscCode &&
-          vendor?.details?.accountHolderName &&
-          vendor?.details?.bankProofDocumentId
-        ),
-        required: true,
-        missingRequirements: step4Requirements,
-        completedAt: vendor?.details?.accountNumber
-          ? vendor?.updatedAt
-          : undefined,
-      },
-      {
-        step: 5,
-        name: 'Admin Verification',
-        description: 'Submit profile for admin review and get verified status',
-        completed: vendor?.details?.verificationStatus === 'verified',
-        required: true,
-        missingRequirements: step5Requirements,
-        completedAt:
-          vendor?.details?.verificationStatus === 'verified'
-            ? vendor?.updatedAt
-            : undefined,
-      },
-    ];
-
-    const completedSteps = steps.filter((step) => step.completed).length;
-    const currentStep = Math.max(
-      vendor?.details?.onboardingStep || 1,
-      completedSteps + 1,
-    );
-    const totalSteps = steps.length;
-    const isCompleted = completedSteps === totalSteps;
-    const completionPercentage = Math.round(
-      (completedSteps / totalSteps) * 100,
-    );
-
-    // Find the next incomplete step
-    const nextIncompleteStep = steps.find((step) => !step.completed);
-    const nextStep = nextIncompleteStep ? nextIncompleteStep.name : null;
-
-    // Check if vendor can proceed to verification (steps 1-4 complete)
-    const canProceedToVerification =
-      steps.slice(0, 4).every((step) => step.completed) &&
-      vendor?.details?.verificationStatus !== 'verified';
-
-    return {
-      isCompleted,
-      currentStep,
-      completedSteps,
-      totalSteps,
-      steps,
-      completionPercentage,
-      nextStep,
-      canProceedToVerification,
-    };
-  }
-
-  private validateStepDocuments(
-    vendorId: string,
-    documentIds: string[],
-  ): boolean {
-    // Document ownership validation is handled during upload
-    // URLs stored in vendor_details are trusted to belong to the vendor
-    const validIds = documentIds.filter((id) => id);
-    return validIds.length > 0;
-  }
-
-  private bindDocumentsToVendor(
-    vendorId: string,
-    documentIds: string[],
-  ): Promise<void> {
-    // Filter out empty/undefined IDs
-    const validIds = documentIds.filter((id) => id);
-
-    if (validIds.length === 0) {
-      return Promise.resolve();
-    }
-    return Promise.resolve();
-  }
-
-  private isValidS3Url(url: string): boolean {
-    if (!url || typeof url !== 'string') {
-      return false;
-    }
-
-    try {
-      const urlObj = new URL(url);
-
-      return urlObj.protocol === 'https:' || urlObj.protocol === 'http:';
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Check if an email has a verified OTP record that hasn't expired
-   * @param email - Email address to check
-   * @returns true if verified and not expired, false otherwise
-   */
-  private async checkEmailVerificationStatus(email: string): Promise<boolean> {
-    // Find the most recent verified OTP for this email
-    const verifiedOtp = await this.emailOtpRepository.findOne({
-      where: { email, verified: true },
-      order: { createdAt: 'DESC' },
-    });
-
-    if (!verifiedOtp) {
-      return false;
-    }
-
-    // Check if OTP is still within valid timeframe
-    const isStillValid = new Date() <= verifiedOtp.expiresAt;
-
-    return isStillValid;
-  }
-
-  /**
-   * List vendors with filters and pagination (for admin service)
-   */
   async listVendors(filters: {
     search?: string;
     status?: string;
@@ -1569,5 +787,327 @@ export class VendorProfileService {
         'Failed to list vendors: ' + message,
       );
     }
+  }
+
+  /**
+   * Map vendor entity to response DTO
+   * Centralized mapping to avoid repetition - now simplified with direct entity mapping
+   */
+  private mapVendorToResponse(
+    vendor: Vendor,
+    vendorId: string,
+  ): VendorProfileResponseDto {
+    const details = vendor.details;
+    const onboardingStatus = this.calculateOnboardingStatus(vendor);
+    const hasVendorProfile = !!(vendor.fullName && details?.acceptedTC);
+
+    // Build response by directly using entity properties where possible
+    const response: VendorProfileResponseDto = {
+      // Vendor basic info - direct mapping
+      id: vendor.id,
+      aavakUserId: vendorId,
+      phone: vendor.mobile || null,
+      email: vendor.email,
+      fullName: vendor.fullName,
+      phoneVerified: vendor.mobileIsVerified,
+      emailVerified: vendor.emailIsVerified,
+      createdAt: vendor.createdAt || new Date(),
+      updatedAt: vendor.updatedAt || new Date(),
+
+      // VendorDetails basic info - direct mapping
+      businessName: details?.businessName,
+      gstNumber: details?.gstNumber,
+      selfDeclared: details?.selfDeclared ?? false,
+      gstCertificate: details?.gstCertificate,
+      gstCertificateId: details?.gstCertificateId,
+      brands: details?.brands,
+      verificationStatus: details?.verificationStatus || 'pending',
+      isActive: details?.isActive ?? true,
+      isCompleted: details?.isCompleted ?? false,
+      onboardingStep: details?.onboardingStep ?? 0,
+
+      // Business address - transform from entity JSON to DTO structure
+      businessAddress: details?.businessAddress
+        ? {
+          name: details.businessName || null,
+          addressLine1: details.businessAddress.street || null,
+          addressLine2: details.businessAddress.addressLine2 || null,
+          pinCode: details.businessAddress.pincode || null,
+          city: details.businessAddress.city || null,
+          state: details.businessAddress.state || null,
+          panCard: details.panCardDocumentUrl || null,
+          panCardId: details.panCardDocumentId || null,
+          registrationCertificate: details.businessCertificateUrl || null,
+          registrationCertificateId: details.businessCertificateId || null,
+        }
+        : null,
+
+      // Authorised person - transform from entity JSON to DTO structure
+      authorisedPersonDetails: details?.authorisedPersonDetails
+        ? {
+          name: details.authorisedPersonDetails.name || null,
+          mobileNumber: details.authorisedPersonDetails.mobileNumber || null,
+          email: details.authorisedPersonDetails.email || null,
+          panCard: details.authorizedPersonPanCardUrl || null,
+          panCardId: details.authorizedPersonPanCardId || null,
+          aadharCard: details.authorizedPersonAadharCardUrl || null,
+          aadharCardId: details.authorizedPersonAadharCardId || null,
+        }
+        : null,
+
+      // Bank details - transform from entity columns to DTO structure
+      bankDetails: details?.accountNumber
+        ? {
+          accountNumber: details.accountNumber,
+          ifscCode: details.ifscCode,
+          accountHolderName: details.accountHolderName,
+          bankProof: details.bankProofDocumentUrl || null,
+          bankProofId: details.bankProofDocumentId || null,
+        }
+        : null,
+
+      // Onboarding and status
+      hasVendorProfile,
+      onboarding: onboardingStatus,
+
+      // Legacy/deprecated fields - kept for backward compatibility
+      platforms: [],
+      deviceId: null,
+      fcmToken: null,
+      hashToken: null,
+      isNewProfile: false,
+    };
+
+    return response;
+  }
+
+
+
+  private calculateOnboardingStatus(vendor: Vendor | null): {
+    isCompleted: boolean;
+    currentStep: number;
+    completedSteps: number;
+    totalSteps: number;
+    steps: OnboardingStep[];
+    completionPercentage: number;
+    nextStep: string | null;
+    canProceedToVerification: boolean;
+  } {
+    // Check document requirements if vendor exists
+    // Note: Document validation is handled in individual step checks
+
+    // Step 1: Account Creation with T&C
+    const step1Requirements: string[] = [];
+    if (!vendor) step1Requirements.push('Create vendor profile');
+    if (!vendor?.fullName) step1Requirements.push('Full name');
+    if (!vendor?.details?.acceptedTC)
+      step1Requirements.push('Accept Terms & Conditions');
+    // Email is now optional - can be verified separately via /vendor/email/verify-otp
+
+    // Step 2: Business Details with GST Logic
+    const step2Requirements: string[] = [];
+    if (!vendor?.details?.businessName) step2Requirements.push('Business name');
+    if (!vendor?.details?.businessAddress)
+      step2Requirements.push('Business address');
+    if (!vendor?.details?.hasGST && !vendor?.details?.selfDeclared) {
+      step2Requirements.push('GST number or self-declaration');
+    }
+    if (!vendor?.details?.panCardDocumentId)
+      step2Requirements.push('Business PAN card document');
+    if (!vendor?.details?.authorizedPersonPanCardId)
+      step2Requirements.push('Authorized person PAN card document');
+    if (!vendor?.details?.authorizedPersonAadharCardId)
+      step2Requirements.push('Authorized person Aadhar card document');
+    if (!vendor?.details?.businessCertificateId)
+      step2Requirements.push('Business registration certificate');
+    if (vendor?.details?.hasGST && !vendor?.details?.gstCertificateId)
+      step2Requirements.push('GST certificate document');
+
+    // Step 3: Brand Details
+    const step3Requirements: string[] = [];
+    if (!vendor?.details?.brands || vendor.details.brands.length === 0) {
+      step3Requirements.push('At least 1 brand detail');
+    } else {
+      vendor.details.brands.forEach((brand, index) => {
+        if (!brand.brandName)
+          step3Requirements.push(`Brand ${index + 1}: Brand name`);
+        if (!brand.natureOfBusiness)
+          step3Requirements.push(`Brand ${index + 1}: Nature of business`);
+        if (!brand.selectedCategories || brand.selectedCategories.length === 0)
+          step3Requirements.push(`Brand ${index + 1}: Category selection`);
+      });
+    }
+
+    // Step 4: Bank Details
+    const step4Requirements: string[] = [];
+    if (!vendor?.details?.accountNumber)
+      step4Requirements.push('Account number');
+    if (!vendor?.details?.ifscCode) step4Requirements.push('IFSC code');
+    if (!vendor?.details?.accountHolderName)
+      step4Requirements.push('Account holder name');
+    if (!vendor?.details?.bankProofDocumentId)
+      step4Requirements.push('Bank proof document');
+
+    // Step 5: Verification
+    const step5Requirements: string[] = [];
+    if (vendor?.details?.verificationStatus === 'pending')
+      step5Requirements.push('Submit for verification');
+    if (vendor?.details?.verificationStatus === 'under_review')
+      step5Requirements.push('Awaiting admin approval');
+    if (vendor?.details?.verificationStatus === 'rejected')
+      step5Requirements.push('Address rejection comments and resubmit');
+
+    const steps: OnboardingStep[] = [
+      {
+        step: 1,
+        name: 'Create Profile',
+        description:
+          'Set up your basic vendor profile with full name and accept T&C (email verification is optional)',
+        completed: !!(vendor && vendor.fullName && vendor.details?.acceptedTC),
+        required: true,
+        missingRequirements: step1Requirements,
+        completedAt: vendor?.createdAt,
+      },
+      {
+        step: 2,
+        name: 'Business Details',
+        description:
+          'Provide business information, GST details, address and upload documents',
+        completed: !!(
+          vendor?.details?.businessName &&
+          vendor?.details?.businessAddress &&
+          (vendor?.details?.hasGST || vendor?.details?.selfDeclared) &&
+          vendor?.details?.panCardDocumentId &&
+          vendor?.details?.authorizedPersonPanCardId &&
+          vendor?.details?.authorizedPersonAadharCardId &&
+          vendor?.details?.businessCertificateId &&
+          (!vendor?.details?.hasGST || vendor?.details?.gstCertificateId)
+        ),
+        required: true,
+        missingRequirements: step2Requirements,
+        completedAt: vendor?.details?.businessName
+          ? vendor?.updatedAt
+          : undefined,
+      },
+      {
+        step: 3,
+        name: 'Brand Details',
+        description: 'Submit brand information, category, and business nature',
+        completed: !!(
+          vendor?.details?.brands &&
+          vendor.details.brands.length > 0 &&
+          vendor.details.brands.every(
+            (brand) =>
+              !!(
+                brand.brandName &&
+                brand.natureOfBusiness &&
+                brand.selectedCategories?.length > 0
+              ),
+          )
+        ),
+        required: true,
+        missingRequirements: step3Requirements,
+        completedAt:
+          vendor?.details?.brands && vendor.details.brands.length > 0
+            ? vendor?.updatedAt
+            : undefined,
+      },
+      {
+        step: 4,
+        name: 'Bank Details',
+        description: 'Provide bank account information and upload bank proof',
+        completed: !!(
+          vendor?.details?.accountNumber &&
+          vendor?.details?.ifscCode &&
+          vendor?.details?.accountHolderName &&
+          vendor?.details?.bankProofDocumentId
+        ),
+        required: true,
+        missingRequirements: step4Requirements,
+        completedAt: vendor?.details?.accountNumber
+          ? vendor?.updatedAt
+          : undefined,
+      },
+      {
+        step: 5,
+        name: 'Admin Verification',
+        description: 'Submit profile for admin review and get verified status',
+        completed: vendor?.details?.verificationStatus === 'verified',
+        required: true,
+        missingRequirements: step5Requirements,
+        completedAt:
+          vendor?.details?.verificationStatus === 'verified'
+            ? vendor?.updatedAt
+            : undefined,
+      },
+    ];
+
+    const completedSteps = steps.filter((step) => step.completed).length;
+    const currentStep = Math.max(
+      vendor?.details?.onboardingStep || 1,
+      completedSteps + 1,
+    );
+    const totalSteps = steps.length;
+    const isCompleted = completedSteps === totalSteps;
+    const completionPercentage = Math.round(
+      (completedSteps / totalSteps) * 100,
+    );
+
+    // Find the next incomplete step
+    const nextIncompleteStep = steps.find((step) => !step.completed);
+    const nextStep = nextIncompleteStep ? nextIncompleteStep.name : null;
+
+    // Check if vendor can proceed to verification (steps 1-4 complete)
+    const canProceedToVerification =
+      steps.slice(0, 4).every((step) => step.completed) &&
+      vendor?.details?.verificationStatus !== 'verified';
+
+    return {
+      isCompleted,
+      currentStep,
+      completedSteps,
+      totalSteps,
+      steps,
+      completionPercentage,
+      nextStep,
+      canProceedToVerification,
+    };
+  }
+
+
+  private isValidS3Url(url: string): boolean {
+    if (!url || typeof url !== 'string') {
+      return false;
+    }
+
+    try {
+      const urlObj = new URL(url);
+
+      return urlObj.protocol === 'https:' || urlObj.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Check if an email has a verified OTP record that hasn't expired
+   * @param email - Email address to check
+   * @returns true if verified and not expired, false otherwise
+   */
+  private async checkEmailVerificationStatus(email: string): Promise<boolean> {
+    // Find the most recent verified OTP for this email
+    const verifiedOtp = await this.emailOtpRepository.findOne({
+      where: { email, verified: true },
+      order: { createdAt: 'DESC' },
+    });
+
+    if (!verifiedOtp) {
+      return false;
+    }
+
+    // Check if OTP is still within valid timeframe
+    const isStillValid = new Date() <= verifiedOtp.expiresAt;
+
+    return isStillValid;
   }
 }

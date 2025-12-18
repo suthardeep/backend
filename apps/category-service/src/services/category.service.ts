@@ -26,7 +26,7 @@ export class CategoryService {
     private readonly categoryConfigRepository: Repository<CategoryConfig>,
     @InjectDataSource()
     private readonly dataSource: DataSource,
-  ) {}
+  ) { }
 
   private generateSlug(name: string): string {
     return name
@@ -151,7 +151,7 @@ export class CategoryService {
         returnReplacePeriodDays: dto.config.returnReplacePeriodDays || null,
         minPrice: dto.config.pricing.min,
         maxPrice: dto.config.pricing.max,
-        pricingTiers: dto.config.pricing.tiers,
+        pricingTierId: dto.config.pricing.tierId || null,
         localCharge: dto.config.charges.local,
         regionalCharge: dto.config.charges.regional,
         nationalCharge: dto.config.charges.national,
@@ -201,7 +201,7 @@ export class CategoryService {
       pricing: {
         min: Number(config.minPrice),
         max: Number(config.maxPrice),
-        tiers: config.pricingTiers,
+        tierId: config.pricingTierId || undefined,
       },
       charges: {
         local: Number(config.localCharge),
@@ -413,13 +413,13 @@ export class CategoryService {
     const categoryIds = categories.map((c) => c.id);
     const subcategoryCounts = categoryIds.length
       ? await this.categoryRepository
-          .createQueryBuilder('cat')
-          .select('cat.parentId', 'parentId')
-          .addSelect('COUNT(*)', 'count')
-          .where('cat.parentId IN (:...ids)', { ids: categoryIds })
-          .andWhere('cat.isActive = :isActive', { isActive: true })
-          .groupBy('cat.parentId')
-          .getRawMany()
+        .createQueryBuilder('cat')
+        .select('cat.parentId', 'parentId')
+        .addSelect('COUNT(*)', 'count')
+        .where('cat.parentId IN (:...ids)', { ids: categoryIds })
+        .andWhere('cat.isActive = :isActive', { isActive: true })
+        .groupBy('cat.parentId')
+        .getRawMany()
       : [];
 
     const subcategoryMap = new Map<string, number>(

@@ -79,6 +79,8 @@ export class VendorDetails {
     socialMedia?: string;
     brandDocumentIds?: string[]; // Legacy: Media IDs for audit
     brandDocumentUrls?: string[]; // S3 URLs (primary storage)
+    brandLogo?: string; // Brand logo S3 URL
+    brandLogoId?: string; // Brand logo media ID for audit
   }>;
 
   // Banking Details
