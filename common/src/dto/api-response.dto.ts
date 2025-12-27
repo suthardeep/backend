@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { PaginationMetaDto } from './pagination-response.dto';
 
 export class ApiResponseDto<T = any> {
   @ApiProperty({
@@ -25,29 +26,6 @@ export class ApiResponseDto<T = any> {
     this.data = data;
     this.message = message;
   }
-}
-
-export class PaginationMetaDto {
-  @ApiProperty({ description: 'Current page number (1-indexed)' })
-  currentPage: number;
-
-  @ApiProperty({ description: 'Number of items per page' })
-  pageSize: number;
-
-  @ApiProperty({ description: 'Total number of pages' })
-  totalPages: number;
-
-  @ApiProperty({ description: 'Number of items in current page' })
-  currentRows: number;
-
-  @ApiProperty({ description: 'Total number of items' })
-  totalRows: number;
-
-  @ApiProperty({ description: 'Whether there is a next page' })
-  hasNextPage: boolean;
-
-  @ApiProperty({ description: 'Whether there is a previous page' })
-  hasPrevPage: boolean;
 }
 
 export class PaginatedDataDto<T = any> {

@@ -13,7 +13,11 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { ReturnPolicyType } from '../entities/category.entity';
-import { PricingTierDto } from './pricing-tier.dto';
+import { CreatePricingTierDto } from './pricing-tier.dto';
+import {
+  VendorDocumentGroupDto,
+  ProductFieldGroupDto,
+} from './category-config.dto';
 
 export class CreateCategoryDto {
   @ApiProperty({
@@ -34,23 +38,23 @@ export class CreateCategoryDto {
 
   @ApiPropertyOptional({
     description: 'Required vendor documents for this category',
-    type: [String],
-    example: ['GST Certificate', 'Trade License'],
+    type: [VendorDocumentGroupDto],
   })
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  requiredVendorDocuments?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => VendorDocumentGroupDto)
+  requiredVendorDocuments?: VendorDocumentGroupDto[];
 
   @ApiPropertyOptional({
     description: 'Mandatory product fields for this category',
-    type: [String],
-    example: ['brand', 'model', 'warranty'],
+    type: [ProductFieldGroupDto],
   })
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  mandatoryProductFields?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => ProductFieldGroupDto)
+  mandatoryProductFields?: ProductFieldGroupDto[];
 
   @ApiPropertyOptional({
     description: 'Return policy type',
@@ -91,7 +95,7 @@ export class CreateCategoryDto {
   @ApiPropertyOptional({
     description:
       'Pricing tiers configuration with platform charges, fees, and rewards',
-    type: [PricingTierDto],
+    type: [CreatePricingTierDto],
     example: [
       {
         minPrice: 0,
@@ -106,8 +110,8 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => PricingTierDto)
-  pricingTiers?: PricingTierDto[];
+  @Type(() => CreatePricingTierDto)
+  pricingTiers?: CreatePricingTierDto[];
 
   @ApiPropertyOptional({
     description: 'Delivery charges by region',

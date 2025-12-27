@@ -1,10 +1,9 @@
 import { HttpStatus } from '@nestjs/common';
-import { PaginationMetaDto } from '../dto/api-response.dto';
 
 /**
  * ResponseUtil - Helper for creating controller responses
  * Returns raw objects that will be wrapped by TransformInterceptor
- * Following foodboss pattern
+ * Use PaginationHelper for paginated responses
  */
 export class ResponseUtil {
   /**
@@ -47,47 +46,6 @@ export class ResponseUtil {
     return {
       message,
       error: data,
-    };
-  }
-
-  /**
-   * Create a paginated response
-   * Returns raw object with data and meta for interceptor to wrap
-   */
-  static paginated<T>(
-    data: T[],
-    meta: PaginationMetaDto,
-    message?: string | string[],
-  ): Record<string, unknown> {
-    return {
-      message: message || 'Resources retrieved successfully',
-      data,
-      meta,
-    };
-  }
-
-  /**
-   * Create pagination metadata
-   */
-  static createPaginationMeta(
-    currentPage: number,
-    pageSize: number,
-    totalRows: number,
-  ): PaginationMetaDto {
-    const totalPages = Math.ceil(totalRows / pageSize);
-    const currentRows = Math.min(
-      pageSize,
-      totalRows - (currentPage - 1) * pageSize,
-    );
-
-    return {
-      currentPage,
-      pageSize,
-      totalPages,
-      currentRows: Math.max(0, currentRows),
-      totalRows,
-      hasNextPage: currentPage < totalPages,
-      hasPrevPage: currentPage > 1,
     };
   }
 }

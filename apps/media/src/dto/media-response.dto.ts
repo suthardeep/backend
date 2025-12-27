@@ -5,7 +5,7 @@ import {
   UploaderType,
   PlatformType,
 } from '../../../../common/src/enums';
-import { PaginationMetaDto } from '../../../../common/src/dto/api-response.dto';
+import { PaginationMetaDto } from '../../../../common/src/dto/pagination-response.dto';
 
 export class MediaResponseDto {
   @ApiProperty({ description: 'Media file ID' })

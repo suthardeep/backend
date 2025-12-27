@@ -15,11 +15,9 @@
  * This file will be removed in a future release.
  */
 
-import { Permission } from '../enums/permissions.enum';
-
-export const ROLE_PERMISSIONS: Record<string, Permission[]> = {
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
   // DEPRECATED: Do not use this mapping
-  super_admin: [...Object.values(Permission)],
+  super_admin: [],
   admin: [],
   warehouse_manager: [],
   vendor_owner: [],

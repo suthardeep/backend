@@ -80,4 +80,12 @@ export class UpdateSubAdminDto {
   @IsBoolean()
   @IsOptional()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Allow access to sensitive information',
+    example: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  allowSensitiveInfo?: boolean;
 }

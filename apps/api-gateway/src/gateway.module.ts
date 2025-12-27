@@ -14,6 +14,7 @@ import { WarehouseModule } from '../../warehouse-service/src/warehouse.module';
 import { CategoryModule } from '../../category-service/src/category.module';
 import { MediaModule } from '../../media/src/media.module';
 import { ProductModule } from '../../products/src/product.module';
+import { CmsModule } from '../../cms-service/src/cms.module';
 
 // Global providers
 import { APP_FILTER } from '@nestjs/core';
@@ -24,7 +25,6 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
     // Global configuration
     ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: `.env`,
       load: [configuration],
     }),
 
@@ -41,6 +41,7 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
     CategoryModule,
     MediaModule,
     ProductModule,
+    CmsModule,
   ],
   providers: [
     {
@@ -49,4 +50,4 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
     },
   ],
 })
-export class GatewayModule { }
+export class GatewayModule {}

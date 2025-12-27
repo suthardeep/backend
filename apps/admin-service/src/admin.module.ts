@@ -27,16 +27,8 @@ import { RolePermission } from './entities/role-permission.entity';
     TypeOrmModule.forFeature([AdminUser, Role, Permission, RolePermission]),
     CommonModule,
   ],
-  controllers: [
-    AdminAuthController,
-    RoleController,
-    AdminUserController,
-  ],
-  providers: [
-    AdminAuthService,
-    RoleService,
-    AdminUserService,
-  ],
+  controllers: [AdminAuthController, RoleController, AdminUserController],
+  providers: [AdminAuthService, RoleService, AdminUserService],
   exports: [AdminAuthService, RoleService, AdminUserService],
 })
-export class AdminModule { }
+export class AdminModule {}

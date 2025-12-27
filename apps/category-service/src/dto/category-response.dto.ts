@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { CategoryConfigDto } from './category-config.dto';
 
 export class CategoryResponseDto {
   @ApiProperty()
@@ -19,8 +20,8 @@ export class CategoryResponseDto {
   @ApiProperty()
   level: number;
 
-  @ApiProperty({ type: [String], required: false })
-  images?: string[];
+  @ApiProperty({ required: false })
+  image?: string;
 
   @ApiProperty()
   isActive: boolean;
@@ -33,4 +34,18 @@ export class CategoryResponseDto {
 
   @ApiProperty({ type: [CategoryResponseDto], required: false })
   children?: CategoryResponseDto[];
+
+  @ApiProperty({ type: () => CategoryConfigDto, required: false })
+  config?: CategoryConfigDto;
+}
+
+export class CategoryTreeResponseDto {
+  @ApiProperty()
+  category: CategoryResponseDto;
+
+  @ApiProperty({ type: [CategoryResponseDto] })
+  subCategories: CategoryResponseDto[];
+
+  @ApiProperty({ type: () => CategoryConfigDto, required: false })
+  config?: CategoryConfigDto;
 }

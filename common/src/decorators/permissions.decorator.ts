@@ -1,5 +1,4 @@
 import { SetMetadata } from '@nestjs/common';
-import { Permission } from '../enums/permissions.enum';
 
-export const RequirePermissions = (...permissions: Permission[]) =>
+export const RequirePermissions = (...permissions: string[]) =>
   SetMetadata('permissions', permissions);

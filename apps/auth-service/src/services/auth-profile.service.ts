@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { AavakUser } from '../entities/aavak-user.entity';
+import { AavakUser } from '../../../../common/src/entities';
 
 @Injectable()
 export class AuthProfileService {

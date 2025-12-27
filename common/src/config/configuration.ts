@@ -27,4 +27,11 @@ export default () => ({
   sso: {
     baseUrl: process.env.SSO_BASE_URL || 'http://localhost:3001/api/v1',
   },
+  gateway: {
+      port: parseInt(process.env.GATEWAY_PORT || '3000', 10),
+    },
+  rabbitmq: {
+    url: process.env.RABBITMQ_URL || 'amqp://aavak:aavak123@localhost:5672',
+    categoryQueue: process.env.RABBITMQ_CATEGORY_QUEUE || 'category_rpc_queue',
+  },
 });

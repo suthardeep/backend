@@ -6,10 +6,10 @@ import {
   Req,
   HttpException,
   InternalServerErrorException,
-  UnauthorizedException,
   HttpStatus,
   UseFilters,
   UseInterceptors,
+  UseGuards,
   NotFoundException,
 } from '@nestjs/common';
 import { Request } from 'express';
@@ -23,6 +23,7 @@ import {
 
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
+import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 
 import { AuthService } from '../services/auth.service';
 import { AuthProfileService } from '../services/auth-profile.service';
@@ -114,6 +115,7 @@ export class AuthController {
   }
 
   @Get('profile')
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(TransformInterceptor)
   @ApiBearerAuth('bearerAuth')
   @ApiOperation({
@@ -124,12 +126,8 @@ export class AuthController {
     description: 'Auth profile retrieved successfully',
   })
   @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Missing authorization header',
-  })
-  @ApiResponse({
     status: HttpStatus.UNAUTHORIZED,
-    description: 'Invalid token',
+    description: 'Invalid or expired token',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -138,12 +136,9 @@ export class AuthController {
   async getAuthProfile(@Req() req: Request): Promise<AuthProfileResponseDto> {
     console.log('[AUTH PROFILE] Request started');
 
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Authorization header required');
-    }
+    // JwtAuthGuard already validated the token
+    // Extract it for SSO service call
+    const authHeader = req.headers.authorization || '';
 
     try {
       console.log('[AUTH PROFILE] Getting profile from aavak-sso directly');
@@ -218,16 +213,19 @@ export class AuthController {
   async crossPlatformLogin(
     @Body() dto: CrossPlatformLoginDto,
   ): Promise<CrossPlatformLoginResponseDto> {
+    // Support both targetApp (new) and targetPlatform (deprecated) for backward compatibility
+    const targetPlatform =
+      dto.targetApp || dto.targetPlatform || 'aavak-invest';
+
+    // Allow sourceApp to be passed, default to aavak-retail
+    const sourceApp = dto.sourceApp || 'aavak-retail';
+
     console.log(
-      '[CROSS PLATFORM LOGIN] Request started for target platform:',
-      dto.targetPlatform || 'aavak-invest',
+      '[CROSS PLATFORM LOGIN] Request started - Source:',
+      sourceApp,
+      'Target:',
+      targetPlatform,
     );
-
-    // Set default target platform if not provided
-    const targetPlatform = dto.targetPlatform || 'aavak-invest';
-
-    // Source platform is always the current platform (aavak-retail)
-    const sourceApp = 'aavak-retail';
 
     return await this.authService.crossPlatformLogin({
       hashToken: dto.hashToken,

@@ -11,7 +11,49 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ReturnPolicyType } from '../entities/category.entity';
-import { PricingTierDto } from './pricing-tier.dto';
+import { ChargeType } from '../entities/pricing-tier.entity';
+
+// Pricing Tier details DTO
+export class PricingTierDto {
+  @ApiProperty({ description: 'Tier ID', example: 'uuid-123' })
+  id: string;
+
+  @ApiProperty({ description: 'Tier name', example: 'Fashion Tier' })
+  name: string;
+
+  @ApiProperty({ description: 'Platform charges value', example: 5 })
+  platformCharges: number;
+
+  @ApiProperty({
+    description: 'Platform charges type',
+    enum: ChargeType,
+    example: ChargeType.PERCENTAGE,
+  })
+  platformChargesType: ChargeType;
+
+  @ApiProperty({ description: 'Closing fee value', example: 10 })
+  closingFee: number;
+
+  @ApiProperty({
+    description: 'Closing fee type',
+    enum: ChargeType,
+    example: ChargeType.FIXED,
+  })
+  closingFeeType: ChargeType;
+
+  @ApiProperty({ description: 'Referral fee value', example: 3 })
+  referralFee: number;
+
+  @ApiProperty({
+    description: 'Referral fee type',
+    enum: ChargeType,
+    example: ChargeType.PERCENTAGE,
+  })
+  referralFeeType: ChargeType;
+
+  @ApiProperty({ description: 'Aavak coins reward', example: 100 })
+  aavakCoins: number;
+}
 
 // Define these classes FIRST before CategoryConfigDto uses them
 export class PricingDto {
@@ -26,8 +68,15 @@ export class PricingDto {
   max: number;
 
   @ApiPropertyOptional({
-    description: 'Pricing tier ID reference',
-    example: 'tier-uuid-123',
+    description: 'Pricing tier details',
+    type: () => PricingTierDto,
+  })
+  @IsOptional()
+  tier?: PricingTierDto;
+
+  @ApiPropertyOptional({
+    description: 'Pricing tier ID (for CREATE/UPDATE)',
+    example: '8a15b752-6172-4e2d-a255-2eec3ab18ace',
   })
   @IsOptional()
   @IsString()
@@ -51,27 +100,56 @@ export class ChargesDto {
   national: number;
 }
 
+export class VendorDocumentGroupDto {
+  @ApiProperty({ description: 'Group name', example: 'Certificates' })
+  @IsString()
+  groupName: string;
+
+  @ApiProperty({
+    description: 'List of required document names',
+    type: [String],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  documents: string[];
+}
+
+export class ProductFieldGroupDto {
+  @ApiProperty({ description: 'Group name', example: 'Basic Info' })
+  @IsString()
+  groupName: string;
+
+  @ApiProperty({
+    description: 'List of mandatory field names',
+    type: [String],
+    example: ['Fabric Material', 'Color', 'Brand'],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  fieldNames: string[];
+}
+
 // Now CategoryConfigDto can reference them
 export class CategoryConfigDto {
   @ApiPropertyOptional({
-    description: 'Required vendor documents',
-    type: [String],
-    example: ['GST Certificate', 'Trade License'],
+    description: 'Required vendor documents grouped',
+    type: [VendorDocumentGroupDto],
   })
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  requiredVendorDocuments?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => VendorDocumentGroupDto)
+  requiredVendorDocuments?: VendorDocumentGroupDto[];
 
   @ApiPropertyOptional({
-    description: 'Mandatory product fields',
-    type: [String],
-    example: ['brand', 'model', 'warranty'],
+    description: 'Mandatory product fields grouped',
+    type: [ProductFieldGroupDto],
   })
   @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  mandatoryProductFields?: string[];
+  @ValidateNested({ each: true })
+  @Type(() => ProductFieldGroupDto)
+  mandatoryProductFields?: ProductFieldGroupDto[];
 
   @ApiProperty({
     description: 'Return/replacement policy',

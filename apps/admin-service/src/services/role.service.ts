@@ -11,7 +11,7 @@ import { RolePermission } from '../entities/role-permission.entity';
 import { Permission } from '../entities/permission.entity';
 import { AdminUser } from '../entities/admin-user.entity';
 import { PermissionAction } from '../../../../common/src/enums';
-import { ModulePermissionDto } from '../dto/module-permission.dto';
+import { ModulePermissionDto } from '../dto/role.dto';
 import {
   RoleListItemDto,
   RoleDetailDto,
@@ -171,16 +171,17 @@ export class RoleService {
   async deleteRole(id: string) {
     const role = await this.findOneInternal(id);
 
-    // TODO: Uncomment when AdminUser entity has customRoleId field
-    // const countAdmins = await this.adminRepo.count({
-    //   where: { customRoleId: id },
-    // });
-    //
-    // if (countAdmins > 0) {
-    //   throw new BadRequestException(
-    //     `Cannot delete role — it is assigned to ${countAdmins} admin(s)`,
-    //   );
-    // }
+    // Check if role is assigned to any sub-admins
+    const countAdmins = await this.adminRepo.count({
+      where: { customRoleId: id },
+    });
+
+    if (countAdmins > 0) {
+      throw new ConflictException(
+        `Cannot delete role "${role.name}" — it is assigned to ${countAdmins} admin(s). ` +
+          `Please unassign this role from all admins before deletion.`,
+      );
+    }
 
     await this.roleRepo.remove(role);
   }

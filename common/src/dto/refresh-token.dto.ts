@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsNotEmpty } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class RefreshTokenDto {
   @ApiProperty({
@@ -9,4 +9,20 @@ export class RefreshTokenDto {
   @IsString()
   @IsNotEmpty()
   refreshToken: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional device identifier',
+    example: 'device123'
+  })
+  @IsOptional()
+  @IsString()
+  deviceId?: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional Firebase Cloud Messaging token',
+    example: 'fcm_token_here'
+  })
+  @IsOptional()
+  @IsString()
+  fcmToken?: string;
 }

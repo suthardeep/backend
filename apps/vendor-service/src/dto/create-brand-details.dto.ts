@@ -5,6 +5,7 @@ import {
   ValidateNested,
   IsArray,
   ArrayMinSize,
+  IsUUID,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -13,6 +14,16 @@ export enum NatureOfBusiness {
   BRAND_OWNER = 'brandowner',
   MANUFACTURER = 'manufacturer',
   IMPORTER = 'importer',
+}
+
+export class BrandDocumentDto {
+  @ApiProperty({ example: 'FSSAI' })
+  @IsString()
+  name: string;
+
+  @ApiProperty({ example: 'https://bucket.s3.amazonaws.com/doc.pdf' })
+  @IsString()
+  url: string;
 }
 
 export class BrandDetailObject {
@@ -28,10 +39,10 @@ export class BrandDetailObject {
   @IsEnum(NatureOfBusiness)
   natureOfBusiness: NatureOfBusiness;
 
-  @ApiProperty({ example: ['Electronics & Gadgets', 'Home & Kitchen'] })
+  @ApiProperty({ example: ['550e8400-e29b-41d4-a716-446655440000'] })
   @IsArray()
-  @IsString({ each: true })
-  selectedCategories: string[];
+  @IsUUID('4', { each: true })
+  selectedCategoryIds: string[];
 
   @ApiProperty({ required: false, example: 'https://mybrand.com' })
   @IsOptional()
@@ -47,14 +58,24 @@ export class BrandDetailObject {
     required: false,
     example: [
       'https://bucket.s3.amazonaws.com/vendor-documents/brand-doc1.pdf',
-      'https://bucket.s3.amazonaws.com/vendor-documents/brand-doc2.pdf',
     ],
-    description: 'Brand document S3 URLs (optional)',
+    description: 'Legacy: Brand document S3 URLs',
   })
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
   brandDocuments?: string[];
+
+  @ApiProperty({
+    required: false,
+    type: [BrandDocumentDto],
+    description: 'Labeled brand documents',
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BrandDocumentDto)
+  documents?: BrandDocumentDto[];
 
   @ApiProperty({
     required: false,
@@ -89,22 +110,6 @@ export class CreateBrandDetailsDto {
   @ApiProperty({
     type: [BrandDetailObject],
     description: 'Array of brand details (minimum 1 brand required)',
-    example: [
-      {
-        brandName: 'My Brand',
-        natureOfBusiness: 'brandowner',
-        selectedCategories: ['Electronics & Gadgets'],
-        website: 'https://mybrand.com',
-        socialMedia: '@mybrand_official',
-        brandDocuments: [
-          'https://bucket.s3.amazonaws.com/vendor-documents/doc1.pdf',
-          'https://bucket.s3.amazonaws.com/vendor-documents/doc2.pdf',
-        ],
-        brandDocumentIds: ['uuid-1', 'uuid-2'],
-        brandLogo: 'https://bucket.s3.amazonaws.com/brand-logos/mybrand-logo.png',
-        brandLogoId: 'uuid-logo-123',
-      },
-    ],
   })
   @IsArray()
   @ArrayMinSize(1)

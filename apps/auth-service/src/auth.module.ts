@@ -12,13 +12,10 @@ import { AuthProfileService } from './services/auth-profile.service';
 
 // Entities
 import { OtpVerification } from './entities/otp-verification.entity';
-import { AavakUser } from './entities/aavak-user.entity';
+import { AavakUser } from '../../../common/src/entities';
 
 // Import Common Module
 import { CommonModule } from '../../../common/src/common.module';
-
-// Import SSO Client Service from common module
-import { SsoClientService } from '../../../common/src/services/sso-client.service';
 
 @Module({
   imports: [
@@ -28,7 +25,7 @@ import { SsoClientService } from '../../../common/src/services/sso-client.servic
     CommonModule,
   ],
   controllers: [AuthController],
-  providers: [AuthService, AuthProfileService, SsoClientService],
+  providers: [AuthService, AuthProfileService],
   exports: [AuthService, AuthProfileService],
 })
 export class AuthModule {}

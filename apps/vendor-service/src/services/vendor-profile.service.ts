@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return */
 import {
   Injectable,
   BadRequestException,
@@ -6,18 +5,32 @@ import {
   HttpException,
   InternalServerErrorException,
   ConflictException,
+  Inject,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, DataSource } from 'typeorm';
-import { HttpService } from '@nestjs/axios';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom, timeout } from 'rxjs';
 import { Vendor } from '../entities/vendor.entity';
 import { VendorDetails } from '../entities/vendor-details.entity';
+import { VendorBrand } from '../entities/vendor-brand.entity';
+import { VendorBrandCategory } from '../entities/vendor-brand-category.entity';
 import { CreateVendorProfileDto } from '../dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
 import { CreateBrandDetailsDto } from '../dto/create-brand-details.dto';
 import { CreateBankDetailsDto } from '../dto/create-bank-details.dto';
 import { EmailOtpVerification } from '../entities/email-otp-verification.entity';
 import { VendorProfileResponseDto } from '../dto/vendor-profile-response.dto';
+import {
+  VendorListItemDto,
+  VendorVerificationResponseDto,
+  VendorRejectionResponseDto,
+} from '../dto/vendor-admin-response.dto';
+import { PaginationMetaDto } from '../../../../common/src/dto/pagination-response.dto';
+import {
+  mapDtoToBrandEntity,
+  mapBrandToMyBrandsResponse,
+} from '../utils/brand-mapper.util';
 
 export interface OnboardingStep {
   step: number;
@@ -41,8 +54,17 @@ export class VendorProfileService {
     @InjectRepository(EmailOtpVerification)
     private emailOtpRepository: Repository<EmailOtpVerification>,
 
+    @InjectRepository(VendorBrand)
+    private vendorBrandRepository: Repository<VendorBrand>,
+
+    @InjectRepository(VendorBrandCategory)
+    private vendorBrandCategoryRepository: Repository<VendorBrandCategory>,
+
+    @Inject('CATEGORY_SERVICE')
+    private categoryClient: ClientProxy,
+
     private dataSource: DataSource,
-  ) { }
+  ) {}
 
   /**
    * Centralized helper to fetch vendor with details and validate existence
@@ -92,7 +114,6 @@ export class VendorProfileService {
   async createVendorProfile(
     vendorId: string, // vendor.id from JWT sub
     profileData: CreateVendorProfileDto,
-    authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
       // Find existing vendor by id from JWT
@@ -102,7 +123,11 @@ export class VendorProfileService {
       });
 
       // If vendor exists and profile is already complete, throw error
-      if (existingVendor && existingVendor.fullName && existingVendor.details?.acceptedTC) {
+      if (
+        existingVendor &&
+        existingVendor.fullName &&
+        existingVendor.details?.acceptedTC
+      ) {
         throw new ConflictException('Vendor profile already exists');
       }
 
@@ -197,8 +222,11 @@ export class VendorProfileService {
   async createBrandDetails(
     vendorId: string, // vendor.id from JWT sub
     brandData: CreateBrandDetailsDto,
-    authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
     try {
       // Use centralized helper to fetch and validate vendor
       const vendor = await this.fetchVendorWithDetails(vendorId);
@@ -224,14 +252,37 @@ export class VendorProfileService {
         }
       });
 
-      // Update brand details (Step 3) - save as array with S3 URLs and logos
+      // ===== DUAL WRITE PATTERN =====
+      // 1. Delete existing brands from normalized tables (replace operation)
+      await queryRunner.manager.delete(VendorBrand, { vendorId });
+
+      // 2. Insert new brands into normalized tables
+      for (const brandDto of brandData.brands) {
+        // Create brand entity
+        const brandEntity = mapDtoToBrandEntity(vendorId, brandDto);
+        const savedBrand = await queryRunner.manager.save(
+          VendorBrand,
+          brandEntity,
+        );
+
+        // Create brand-category relationships
+        for (const categoryId of brandDto.selectedCategoryIds) {
+          await queryRunner.manager.save(VendorBrandCategory, {
+            brandId: savedBrand.id,
+            categoryId,
+          });
+        }
+      }
+
+      // 3. ALSO update JSON column (for backward compatibility during migration)
       vendor.details.brands = brandData.brands.map((brand) => ({
         brandName: brand.brandName,
         natureOfBusiness: brand.natureOfBusiness,
-        selectedCategories: brand.selectedCategories,
+        selectedCategoryIds: brand.selectedCategoryIds,
         website: brand.website,
         socialMedia: brand.socialMedia,
         brandDocumentUrls: brand.brandDocuments,
+        documents: brand.documents,
         brandDocumentIds: brand.brandDocumentIds,
         brandLogo: brand.brandLogo,
         brandLogoId: brand.brandLogoId,
@@ -241,11 +292,14 @@ export class VendorProfileService {
         3,
       );
 
-      await this.vendorDetailsRepository.save(vendor.details);
+      await queryRunner.manager.save(vendor.details);
+
+      await queryRunner.commitTransaction();
 
       // Use centralized helper to refetch and map response
       return this.refetchAndMapResponse(vendor.id, vendorId);
     } catch (error) {
+      await queryRunner.rollbackTransaction();
       if (error instanceof HttpException) {
         throw error;
       }
@@ -253,13 +307,14 @@ export class VendorProfileService {
       throw new InternalServerErrorException(
         'Failed to update brand details: ' + message,
       );
+    } finally {
+      await queryRunner.release();
     }
   }
 
   async createBankDetails(
     vendorId: string, // vendor.id from JWT sub
     bankData: CreateBankDetailsDto,
-    authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
       // Use centralized helper to fetch and validate vendor
@@ -302,7 +357,6 @@ export class VendorProfileService {
   async createBusinessDetails(
     vendorId: string, // vendor.id from JWT sub
     businessData: CreateBusinessDetailsDto,
-    authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
       // Use centralized helper to fetch and validate vendor
@@ -388,7 +442,9 @@ export class VendorProfileService {
       });
 
       if (!updatedVendor) {
-        throw new NotFoundException('Failed to retrieve updated vendor profile');
+        throw new NotFoundException(
+          'Failed to retrieve updated vendor profile',
+        );
       }
 
       // Use centralized mapper
@@ -404,9 +460,15 @@ export class VendorProfileService {
     }
   }
 
-  async getVendorProfile(vendorId: string): Promise<VendorProfileResponseDto> {
+  async getVendorProfile(
+    vendorId: string,
+  ): Promise<VendorProfileResponseDto | any> {
+    console.log(
+      `🔍 [VendorProfileService] Fetching vendor profile: ${vendorId}`,
+    );
+
     try {
-      // Check if vendor profile exists by vendor.id (not keycloakUserId!)
+      // 1. Fetch vendor with details
       const vendorProfile = await this.vendorRepository.findOne({
         where: { id: vendorId },
         relations: ['details'],
@@ -416,8 +478,94 @@ export class VendorProfileService {
         throw new NotFoundException('Vendor not found');
       }
 
+      console.log(
+        `✅ [VendorProfileService] Vendor found: ${vendorProfile.email}`,
+      );
+      console.log(
+        `📦 [VendorProfileService] Brands count: ${vendorProfile.details?.brands?.length || 0}`,
+      );
+
+      // 2. Extract all unique category IDs from all brands
+      const allCategoryIds =
+        vendorProfile.details?.brands?.flatMap(
+          (brand) => brand.selectedCategoryIds || [],
+        ) || [];
+
+      const uniqueCategoryIds = [...new Set(allCategoryIds)];
+      console.log(
+        `🏷️  [VendorProfileService] Unique category IDs to fetch: ${uniqueCategoryIds.length}`,
+        uniqueCategoryIds,
+      );
+
+      // 3. Fetch category details via RabbitMQ RPC (if any IDs exist)
+      let categories: Array<{ id: string; name: string; image?: string }> = [];
+
+      if (uniqueCategoryIds.length > 0) {
+        try {
+          console.log(
+            `🐰 [VendorProfileService] Sending RPC request to CATEGORY_SERVICE...`,
+          );
+
+          categories = await firstValueFrom(
+            this.categoryClient
+              .send('get-categories-by-ids', {
+                ids: uniqueCategoryIds,
+              })
+              .pipe(timeout(5000)), // 5 second timeout
+          );
+
+          console.log(
+            `✅ [VendorProfileService] Received ${categories.length} categories from RPC`,
+            categories,
+          );
+        } catch (error) {
+          console.error(
+            `❌ [VendorProfileService] RPC call failed:`,
+            error.message,
+          );
+          // Fallback: Return IDs with placeholder names
+          categories = uniqueCategoryIds.map((id) => ({
+            id,
+            name: 'Unknown (RPC failed)',
+            image: undefined,
+          }));
+        }
+      } else {
+        console.log(`ℹ️  [VendorProfileService] No category IDs to fetch`);
+      }
+
+      // 4. Create category lookup map
+      const categoryMap = new Map(categories.map((cat) => [cat.id, cat]));
+
+      // 5. Enrich brands with full category details
+      if (vendorProfile.details?.brands) {
+        vendorProfile.details.brands = vendorProfile.details.brands.map(
+          (brand) => {
+            const selectedCategories = (brand.selectedCategoryIds || [])
+              .map((id) => categoryMap.get(id))
+              .filter(Boolean); // Remove undefined values
+
+            console.log(
+              `🎨 [VendorProfileService] Brand "${brand.brandName}" enriched with ${selectedCategories.length} categories`,
+            );
+
+            return {
+              ...brand,
+              selectedCategories, // Add enriched categories
+            };
+          },
+        );
+      }
+
+      console.log(
+        `🎉 [VendorProfileService] Returning enriched vendor profile`,
+      );
+
       // Use centralized mapper
-      return this.mapVendorToResponse(vendorProfile, vendorProfile.keycloakUserId);
+      return this.mapVendorToResponse(
+        vendorProfile,
+        vendorProfile.keycloakUserId,
+      );
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;
@@ -429,10 +577,66 @@ export class VendorProfileService {
     }
   }
 
+  /**
+   * Get vendor's registered brands (id, name, logo, categories)
+   * Now reads from normalized vendor_brands table with real UUIDs
+   */
+  async getMyBrands(vendorId: string) {
+    try {
+      const vendor = await this.vendorRepository.findOne({
+        where: { id: vendorId },
+        relations: ['details'],
+      });
+
+      if (!vendor) {
+        throw new NotFoundException('Vendor not found');
+      }
+
+      if (!vendor.details) {
+        throw new NotFoundException('Vendor details not found');
+      }
+
+      // Read from normalized tables (NEW)
+      const brands = await this.vendorBrandRepository.find({
+        where: { vendorId, isActive: true },
+      });
+
+      // Fetch categories for each brand
+      const brandsWithCategories = await Promise.all(
+        brands.map(async (brand) => {
+          const categories = await this.vendorBrandCategoryRepository.find({
+            where: { brandId: brand.id },
+          });
+          return {
+            ...brand,
+            categories,
+          };
+        }),
+      );
+
+      // Map to response format using mapper utility
+      const brandsData = brandsWithCategories.map((brand) =>
+        mapBrandToMyBrandsResponse(brand),
+      );
+
+      return {
+        brands: brandsData,
+        totalBrands: brandsData.length,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      throw new InternalServerErrorException(
+        'Failed to get vendor brands: ' + message,
+      );
+    }
+  }
+
   async submitForVerification(
     vendorId: string, // vendor.id from JWT sub
     notes?: string,
-    authHeader?: string,
   ): Promise<VendorProfileResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
@@ -488,7 +692,6 @@ export class VendorProfileService {
     }
   }
 
-
   async listVendors(filters: {
     search?: string;
     status?: string;
@@ -498,7 +701,7 @@ export class VendorProfileService {
     dateTo?: string;
     page?: number;
     pageSize?: number;
-  }): Promise<{ data: any[]; meta: any }> {
+  }): Promise<{ data: VendorListItemDto[]; meta: PaginationMetaDto }> {
     try {
       const page = filters.page || 1;
       const pageSize = Math.min(filters.pageSize || 20, 100); // Max 100 items per page
@@ -519,16 +722,23 @@ export class VendorProfileService {
 
       // Verification status filter
       if (filters.verificationStatus) {
-        queryBuilder.andWhere('details.verificationStatus = :verificationStatus', {
-          verificationStatus: filters.verificationStatus,
-        });
+        queryBuilder.andWhere(
+          'details.verificationStatus = :verificationStatus',
+          {
+            verificationStatus: filters.verificationStatus,
+          },
+        );
       }
 
       // Active status filter
       if (filters.status === 'active') {
-        queryBuilder.andWhere('details.isActive = :isActive', { isActive: true });
+        queryBuilder.andWhere('details.isActive = :isActive', {
+          isActive: true,
+        });
       } else if (filters.status === 'inactive') {
-        queryBuilder.andWhere('details.isActive = :isActive', { isActive: false });
+        queryBuilder.andWhere('details.isActive = :isActive', {
+          isActive: false,
+        });
       }
 
       // Onboarding step filter
@@ -568,6 +778,8 @@ export class VendorProfileService {
         email: vendor.email,
         mobile: vendor.mobile,
         businessName: vendor.details?.businessName,
+        city: vendor.details?.businessAddress?.city,
+        state: vendor.details?.businessAddress?.state,
         verificationStatus: vendor.details?.verificationStatus || 'pending',
         onboardingStep: vendor.details?.onboardingStep || 0,
         isCompleted: vendor.details?.isCompleted || false,
@@ -605,9 +817,9 @@ export class VendorProfileService {
    */
   async verifyVendor(
     vendorId: string,
-    adminNotes: string,
+    adminNotes: string | undefined,
     verifiedBy: string,
-  ): Promise<any> {
+  ): Promise<VendorVerificationResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
         where: { id: vendorId },
@@ -658,7 +870,7 @@ export class VendorProfileService {
     rejectionReason: string,
     rejectedBy: string,
     rejectedFields?: string[],
-  ): Promise<any> {
+  ): Promise<VendorRejectionResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
         where: { id: vendorId },
@@ -730,7 +942,7 @@ export class VendorProfileService {
     pageSize?: number;
   }): Promise<{
     data: Array<{ id: string; name: string; isActive: boolean }>;
-    meta: any;
+    meta: PaginationMetaDto;
   }> {
     try {
       const page = filters.page || 1;
@@ -790,8 +1002,87 @@ export class VendorProfileService {
   }
 
   /**
+   * Fragment mappers - organize related fields into logical groups
+   * These are used internally for code organization while keeping API responses flat
+   */
+
+  private mapBusinessDetails(vendor: Vendor) {
+    const details = vendor.details;
+    return {
+      businessName: details?.businessName,
+      gstNumber: details?.gstNumber,
+      selfDeclared: details?.selfDeclared ?? false,
+    };
+  }
+
+  private mapBusinessAddress(vendor: Vendor) {
+    const details = vendor.details;
+    if (!details?.businessAddress) return null;
+
+    return {
+      name: details.businessName || null,
+      addressLine1: details.businessAddress.street || null,
+      addressLine2: details.businessAddress.addressLine2 || null,
+      pinCode: details.businessAddress.pincode || null,
+      city: details.businessAddress.city || null,
+      state: details.businessAddress.state || null,
+      panCard: details.panCardDocumentUrl || null,
+      panCardId: details.panCardDocumentId || null,
+      registrationCertificate: details.businessCertificateUrl || null,
+      registrationCertificateId: details.businessCertificateId || null,
+    };
+  }
+
+  private mapAuthorisedPersonDetails(vendor: Vendor) {
+    const details = vendor.details;
+    if (!details?.authorisedPersonDetails) return null;
+
+    return {
+      name: details.authorisedPersonDetails.name || null,
+      mobileNumber: details.authorisedPersonDetails.mobileNumber || null,
+      email: details.authorisedPersonDetails.email || null,
+      panCard: details.authorizedPersonPanCardUrl || null,
+      panCardId: details.authorizedPersonPanCardId || null,
+      aadharCard: details.authorizedPersonAadharCardUrl || null,
+      aadharCardId: details.authorizedPersonAadharCardId || null,
+    };
+  }
+
+  private mapBankDetails(vendor: Vendor) {
+    const details = vendor.details;
+    if (!details?.accountNumber) return null;
+
+    return {
+      accountNumber: details.accountNumber,
+      ifscCode: details.ifscCode,
+      accountHolderName: details.accountHolderName,
+      bankProof: details.bankProofDocumentUrl || null,
+      bankProofId: details.bankProofDocumentId || null,
+    };
+  }
+
+  private mapDocumentUrls(vendor: Vendor) {
+    const details = vendor.details;
+    return {
+      gstCertificate: details?.gstCertificate,
+      gstCertificateId: details?.gstCertificateId,
+    };
+  }
+
+  private mapRejectionDetails(vendor: Vendor) {
+    const details = vendor.details;
+    return {
+      rejectionStep: details?.rejectionStep,
+      rejectionReason: details?.rejectionReason,
+      rejectionHistory: details?.rejectionHistory,
+      lastRejectionAt: details?.lastRejectionAt,
+    };
+  }
+
+  /**
    * Map vendor entity to response DTO
-   * Centralized mapping to avoid repetition - now simplified with direct entity mapping
+   * Centralized mapping using fragment mappers for better code organization
+   * API response remains flat for backward compatibility
    */
   private mapVendorToResponse(
     vendor: Vendor,
@@ -801,7 +1092,12 @@ export class VendorProfileService {
     const onboardingStatus = this.calculateOnboardingStatus(vendor);
     const hasVendorProfile = !!(vendor.fullName && details?.acceptedTC);
 
-    // Build response by directly using entity properties where possible
+    // Use fragment mappers to organize code while keeping response flat
+    const businessDetails = this.mapBusinessDetails(vendor);
+    const documentUrls = this.mapDocumentUrls(vendor);
+    const rejectionDetails = this.mapRejectionDetails(vendor);
+
+    // Build response by combining fragments and direct mappings
     const response: VendorProfileResponseDto = {
       // Vendor basic info - direct mapping
       id: vendor.id,
@@ -814,57 +1110,28 @@ export class VendorProfileService {
       createdAt: vendor.createdAt || new Date(),
       updatedAt: vendor.updatedAt || new Date(),
 
-      // VendorDetails basic info - direct mapping
-      businessName: details?.businessName,
-      gstNumber: details?.gstNumber,
-      selfDeclared: details?.selfDeclared ?? false,
-      gstCertificate: details?.gstCertificate,
-      gstCertificateId: details?.gstCertificateId,
+      // Business details - from fragment
+      ...businessDetails,
+
+      // Document URLs - from fragment
+      ...documentUrls,
+
+      // Brands - direct mapping
       brands: details?.brands,
+
+      // Status fields
       verificationStatus: details?.verificationStatus || 'pending',
       isActive: details?.isActive ?? true,
       isCompleted: details?.isCompleted ?? false,
       onboardingStep: details?.onboardingStep ?? 0,
 
-      // Business address - transform from entity JSON to DTO structure
-      businessAddress: details?.businessAddress
-        ? {
-          name: details.businessName || null,
-          addressLine1: details.businessAddress.street || null,
-          addressLine2: details.businessAddress.addressLine2 || null,
-          pinCode: details.businessAddress.pincode || null,
-          city: details.businessAddress.city || null,
-          state: details.businessAddress.state || null,
-          panCard: details.panCardDocumentUrl || null,
-          panCardId: details.panCardDocumentId || null,
-          registrationCertificate: details.businessCertificateUrl || null,
-          registrationCertificateId: details.businessCertificateId || null,
-        }
-        : null,
+      // Complex nested objects - from fragment mappers
+      businessAddress: this.mapBusinessAddress(vendor),
+      authorisedPersonDetails: this.mapAuthorisedPersonDetails(vendor),
+      bankDetails: this.mapBankDetails(vendor),
 
-      // Authorised person - transform from entity JSON to DTO structure
-      authorisedPersonDetails: details?.authorisedPersonDetails
-        ? {
-          name: details.authorisedPersonDetails.name || null,
-          mobileNumber: details.authorisedPersonDetails.mobileNumber || null,
-          email: details.authorisedPersonDetails.email || null,
-          panCard: details.authorizedPersonPanCardUrl || null,
-          panCardId: details.authorizedPersonPanCardId || null,
-          aadharCard: details.authorizedPersonAadharCardUrl || null,
-          aadharCardId: details.authorizedPersonAadharCardId || null,
-        }
-        : null,
-
-      // Bank details - transform from entity columns to DTO structure
-      bankDetails: details?.accountNumber
-        ? {
-          accountNumber: details.accountNumber,
-          ifscCode: details.ifscCode,
-          accountHolderName: details.accountHolderName,
-          bankProof: details.bankProofDocumentUrl || null,
-          bankProofId: details.bankProofDocumentId || null,
-        }
-        : null,
+      // Rejection tracking - from fragment
+      ...rejectionDetails,
 
       // Onboarding and status
       hasVendorProfile,
@@ -880,8 +1147,6 @@ export class VendorProfileService {
 
     return response;
   }
-
-
 
   private calculateOnboardingStatus(vendor: Vendor | null): {
     isCompleted: boolean;
@@ -933,7 +1198,10 @@ export class VendorProfileService {
           step3Requirements.push(`Brand ${index + 1}: Brand name`);
         if (!brand.natureOfBusiness)
           step3Requirements.push(`Brand ${index + 1}: Nature of business`);
-        if (!brand.selectedCategories || brand.selectedCategories.length === 0)
+        if (
+          !brand.selectedCategoryIds ||
+          brand.selectedCategoryIds.length === 0
+        )
           step3Requirements.push(`Brand ${index + 1}: Category selection`);
       });
     }
@@ -1001,7 +1269,7 @@ export class VendorProfileService {
               !!(
                 brand.brandName &&
                 brand.natureOfBusiness &&
-                brand.selectedCategories?.length > 0
+                brand.selectedCategoryIds?.length > 0
               ),
           )
         ),
@@ -1032,11 +1300,14 @@ export class VendorProfileService {
         step: 5,
         name: 'Admin Verification',
         description: 'Submit profile for admin review and get verified status',
-        completed: vendor?.details?.verificationStatus === 'verified',
+        completed:
+          vendor?.details?.verificationStatus === 'verified' ||
+          vendor?.details?.verificationStatus === 'approved',
         required: true,
         missingRequirements: step5Requirements,
         completedAt:
-          vendor?.details?.verificationStatus === 'verified'
+          vendor?.details?.verificationStatus === 'verified' ||
+          vendor?.details?.verificationStatus === 'approved'
             ? vendor?.updatedAt
             : undefined,
       },
@@ -1074,7 +1345,6 @@ export class VendorProfileService {
     };
   }
 
-
   private isValidS3Url(url: string): boolean {
     if (!url || typeof url !== 'string') {
       return false;
@@ -1109,5 +1379,29 @@ export class VendorProfileService {
     const isStillValid = new Date() <= verifiedOtp.expiresAt;
 
     return isStillValid;
+  }
+
+  /**
+   * RPC Method: Find vendor names by IDs
+   * Used by other services to get vendor business names
+   */
+  async findVendorNamesByIds(
+    vendorIds: string[],
+  ): Promise<Array<{ id: string; businessName: string }>> {
+    if (!vendorIds || vendorIds.length === 0) {
+      return [];
+    }
+
+    const vendors = await this.vendorRepository
+      .createQueryBuilder('vendor')
+      .leftJoinAndSelect('vendor.details', 'details')
+      .where('vendor.id IN (:...vendorIds)', { vendorIds })
+      .select(['vendor.id', 'details.businessName'])
+      .getMany();
+
+    return vendors.map((v) => ({
+      id: v.id,
+      businessName: v.details?.businessName || 'Unknown Vendor',
+    }));
   }
 }

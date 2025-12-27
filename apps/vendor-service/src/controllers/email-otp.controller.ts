@@ -4,6 +4,7 @@ import {
   Body,
   HttpCode,
   UseGuards,
+  UseInterceptors,
   Request,
 } from '@nestjs/common';
 import {
@@ -13,12 +14,14 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
+import { TransformInterceptor } from '../../../../common/src/interceptors/transform.interceptor';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { EmailOtpService } from '../services/email-otp.service';
 import { SendEmailOtpDto, VerifyEmailOtpDto } from '../dto/email-otp.dto';
 
 @ApiTags('Vendor - Email Verification')
 @Controller('vendor/email')
+@UseInterceptors(TransformInterceptor)
 export class EmailOtpController {
   constructor(private emailOtpService: EmailOtpService) {}
 
@@ -52,9 +55,8 @@ export class EmailOtpController {
   ) {
     const result = await this.emailOtpService.sendOtp(dto.email);
     return {
-      statusCode: 200,
+      ...result,
       message: 'OTP sent to your email',
-      data: result,
     };
   }
 
@@ -88,9 +90,8 @@ export class EmailOtpController {
   ) {
     const result = await this.emailOtpService.sendOtp(dto.email);
     return {
-      statusCode: 200,
+      ...result,
       message: 'OTP resent to your email',
-      data: result,
     };
   }
 
@@ -129,9 +130,8 @@ export class EmailOtpController {
     const userId = req.user.sub;
     await this.emailOtpService.verifyOtp(dto.email, dto.otp, userId);
     return {
-      statusCode: 200,
+      verified: true,
       message: 'Email verified successfully',
-      data: { verified: true },
     };
   }
 }

@@ -66,11 +66,16 @@ export class WarehouseAuthService {
     // Hash password
     const passwordHash = await PasswordUtil.hash(createDto.password);
 
+    // Generate fullName from firstName and lastName
+    const fullName = `${createDto.firstName} ${createDto.lastName}`.trim();
+
     // Create warehouse user
     const warehouseUser = this.warehouseUserRepository.create({
       email: createDto.email,
       passwordHash: passwordHash,
-      fullName: createDto.fullName,
+      firstName: createDto.firstName,
+      lastName: createDto.lastName,
+      fullName,
       role: createDto.role,
       warehouseId: createDto.warehouseId || undefined,
       createdByAdminId: adminId,
@@ -98,10 +103,15 @@ export class WarehouseAuthService {
   }
 
   async login(loginDto: WarehouseLoginDto): Promise<TokenPair> {
-    // Find warehouse user by email
+    // Find warehouse user by email with custom roles and permissions
     const user = await this.warehouseUserRepository.findOne({
       where: { email: loginDto.email },
-      relations: ['warehouse'],
+      relations: [
+        'warehouse',
+        'customRoles',
+        'customRoles.rolePermissions',
+        'customRoles.rolePermissions.permission',
+      ],
     });
 
     if (!user) {
@@ -131,6 +141,12 @@ export class WarehouseAuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    // Extract permissions from custom roles
+    const permissions =
+      user.customRoles?.flatMap((role) =>
+        role.rolePermissions.map((rp) => rp.permission.name),
+      ) ?? [];
+
     // Generate JWT tokens
     // Map warehouse role to JWT role
     const mappedRole =
@@ -143,6 +159,7 @@ export class WarehouseAuthService {
       role: mappedRole,
       type: 'warehouse',
       warehouseId: user.warehouseId,
+      permissions,
       auth_source: 'local',
     };
 
@@ -208,6 +225,8 @@ export class WarehouseAuthService {
     return {
       id: user.id,
       email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
       fullName: user.fullName,
       role: user.role,
       warehouseId: user.warehouseId,
@@ -217,6 +236,7 @@ export class WarehouseAuthService {
         code: user.warehouse.code,
       },
       isActive: user.isActive,
+      allowSensitiveInfo: user.allowSensitiveInfo,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
     };

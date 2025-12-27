@@ -11,10 +11,12 @@ import { MediaFile } from '../../../apps/media/src/entities/media.entity';
 import { TestTable } from '../../../apps/media/src/entities/test.entity';
 import { Vendor } from '../../../apps/vendor-service/src/entities/vendor.entity';
 import { VendorDetails } from '../../../apps/vendor-service/src/entities/vendor-details.entity';
-import { VendorDocument } from '../../../apps/vendor-service/src/entities/vendor-document.entity';
-import { VendorStaff } from '../../../apps/vendor-service/src/entities/vendor-staff.entity';
 import { Customer } from '../../../apps/customer-service/src/entities/customer.entity';
 import { AdminUser } from '../../../apps/admin-service/src/entities/admin-user.entity';
+import { Category } from '../../../apps/category-service/src/entities/category.entity';
+import { CategoryConfig } from '../../../apps/category-service/src/entities/category-config.entity';
+import { PricingTier } from '../../../apps/category-service/src/entities/pricing-tier.entity';
+import { Section } from '../../../apps/cms-service/src/entities/section.entity';
 
 const dataSourceConfig = {
   type: 'mysql' as const,
@@ -28,10 +30,12 @@ const dataSourceConfig = {
     TestTable,
     Vendor,
     VendorDetails,
-    VendorDocument,
-    VendorStaff,
     Customer,
     AdminUser,
+    Category,
+    CategoryConfig,
+    PricingTier,
+    Section,
   ],
   migrations: ['common/src/database/migrations/*.ts', 'dist/common/src/database/migrations/*.js'],
   synchronize: false,

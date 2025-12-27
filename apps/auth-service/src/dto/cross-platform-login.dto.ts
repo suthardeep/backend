@@ -12,9 +12,30 @@ export class CrossPlatformLoginDto {
 
   @ApiPropertyOptional({
     description:
+      'Source platform (optional, defaults to aavak-retail if not provided)',
+    example: 'aavak-retail',
+    default: 'aavak-retail',
+  })
+  @IsOptional()
+  @IsString()
+  sourceApp?: string;
+
+  @ApiPropertyOptional({
+    description:
       'Target platform to login to. Defaults to aavak-invest if not provided',
     example: 'aavak-invest',
     default: 'aavak-invest',
+  })
+  @IsOptional()
+  @IsString()
+  targetApp?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Target platform to login to (deprecated, use targetApp instead). Defaults to aavak-invest if not provided',
+    example: 'aavak-invest',
+    default: 'aavak-invest',
+    deprecated: true,
   })
   @IsOptional()
   @IsString()

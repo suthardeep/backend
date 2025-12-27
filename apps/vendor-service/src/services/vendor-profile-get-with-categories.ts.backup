@@ -1,0 +1,86 @@
+/**
+ * Get vendor profile by ID with enriched category data (Admin endpoint)
+ * Fetches full category details for brand's selectedCategoryIds via RabbitMQ RPC
+ */
+async getVendorProfile(vendorId: string): Promise < any > {
+    console.log(`🔍 [VendorProfileService] Fetching vendor profile: ${vendorId}`);
+
+    // 1. Fetch vendor with details
+    const vendor = await this.vendorRepository.findOne({
+        where: { id: vendorId },
+        relations: ['details'],
+    });
+
+    if(!vendor) {
+        throw new NotFoundException('Vendor not found');
+    }
+
+  console.log(`✅ [VendorProfileService] Vendor found: ${vendor.email}`);
+    console.log(`📦 [VendorProfileService] Brands count: ${vendor.details?.brands?.length || 0}`);
+
+    // 2. Extract all unique category IDs from all brands
+    const allCategoryIds = vendor.details?.brands?.flatMap(
+        brand => brand.selectedCategoryIds || []
+    ) || [];
+
+    const uniqueCategoryIds = [...new Set(allCategoryIds)];
+    console.log(`🏷️  [VendorProfileService] Unique category IDs to fetch: ${uniqueCategoryIds.length}`, uniqueCategoryIds);
+
+    // 3. Fetch category details via RabbitMQ RPC (if any IDs exist)
+    let categories: Array<{ id: string; name: string; image?: string }> = [];
+
+    if(uniqueCategoryIds.length > 0) {
+    try {
+        console.log(`🐰 [VendorProfileService] Sending RPC request to CATEGORY_SERVICE...`);
+
+        categories = await firstValueFrom(
+            this.categoryClient.send('get-categories-by-ids', {
+                ids: uniqueCategoryIds,
+            }).pipe(timeout(5000)) // 5 second timeout
+        );
+
+        console.log(`✅ [VendorProfileService] Received ${categories.length} categories from RPC`, categories);
+    } catch (error) {
+        console.error(`❌ [VendorProfileService] RPC call failed:`, error.message);
+        // Fallback: Return IDs with placeholder names
+        categories = uniqueCategoryIds.map(id => ({
+            id,
+            name: 'Unknown (RPC failed)',
+            image: undefined,
+        }));
+    }
+} else {
+    console.log(`ℹ️  [VendorProfileService] No category IDs to fetch`);
+}
+
+// 4. Create category lookup map
+const categoryMap = new Map(
+    categories.map(cat => [cat.id, cat])
+);
+
+// 5. Enrich brands with full category details
+const enrichedBrands = vendor.details?.brands?.map(brand => {
+    const selectedCategories = (brand.selectedCategoryIds || [])
+        .map(id => categoryMap.get(id))
+        .filter(Boolean); // Remove undefined values
+
+    console.log(`🎨 [VendorProfileService] Brand "${brand.brandName}" enriched with ${selectedCategories.length} categories`);
+
+    return {
+        ...brand,
+        selectedCategories, // Add enriched categories
+    };
+}) || [];
+
+// 6. Return enriched response
+const response = {
+    ...vendor,
+    details: {
+        ...vendor.details,
+        brands: enrichedBrands,
+    },
+};
+
+console.log(`🎉 [VendorProfileService] Returning enriched vendor profile`);
+return response;
+}

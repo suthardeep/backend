@@ -57,6 +57,12 @@ export class SubAdminListItemDto {
   isActive: boolean;
 
   @ApiProperty({
+    description: 'Allow access to sensitive information',
+    example: false,
+  })
+  allowSensitiveInfo: boolean;
+
+  @ApiProperty({
     description: 'Creation timestamp',
     example: '2025-12-11T12:00:00Z',
   })
@@ -105,6 +111,12 @@ export class SubAdminDetailDto {
     example: true,
   })
   isActive: boolean;
+
+  @ApiProperty({
+    description: 'Allow access to sensitive information',
+    example: false,
+  })
+  allowSensitiveInfo: boolean;
 
   @ApiProperty({
     description: 'Creation timestamp',

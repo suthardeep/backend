@@ -18,7 +18,11 @@ export class CreateWarehouseUserDto {
 
   @IsString()
   @MinLength(2)
-  fullName: string;
+  firstName: string;
+
+  @IsString()
+  @MinLength(2)
+  lastName: string;
 
   @IsOptional()
   @IsUUID()

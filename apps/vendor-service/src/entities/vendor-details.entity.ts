@@ -9,7 +9,6 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { Vendor } from './vendor.entity';
-import { VendorDocument } from './vendor-document.entity';
 
 @Entity('vendor_details')
 export class VendorDetails {
@@ -74,11 +73,12 @@ export class VendorDetails {
   brands?: Array<{
     brandName: string;
     natureOfBusiness: string;
-    selectedCategories: string[];
+    selectedCategoryIds: string[];
     website?: string;
     socialMedia?: string;
     brandDocumentIds?: string[]; // Legacy: Media IDs for audit
     brandDocumentUrls?: string[]; // S3 URLs (primary storage)
+    documents?: { name: string; url: string }[]; // New: Labeled documents
     brandLogo?: string; // Brand logo S3 URL
     brandLogoId?: string; // Brand logo media ID for audit
   }>;
@@ -208,9 +208,6 @@ export class VendorDetails {
     panCard: string;
     aadharCard: string;
   };
-
-  @OneToMany(() => VendorDocument, (document) => document.vendorDetails)
-  documents: VendorDocument[];
 
   @CreateDateColumn()
   createdAt: Date;

@@ -3,7 +3,9 @@ import { WarehouseUserRole } from '../../../../common/src/enums';
 export class WarehouseUserProfileResponseDto {
   id: string;
   email: string;
-  fullName: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
   role: WarehouseUserRole;
   warehouseId: string;
   warehouse?: {
@@ -12,6 +14,7 @@ export class WarehouseUserProfileResponseDto {
     code?: string;
   };
   isActive: boolean;
+  allowSensitiveInfo?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

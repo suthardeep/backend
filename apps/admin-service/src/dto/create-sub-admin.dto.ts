@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsArray,
   MinLength,
+  IsBoolean,
   Matches,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -71,4 +72,12 @@ export class CreateSubAdminDto {
   @IsString()
   @IsOptional()
   profileImageUrl?: string;
+
+  @ApiPropertyOptional({
+    description: 'Allow access to sensitive information',
+    example: false,
+  })
+  @IsBoolean()
+  @IsOptional()
+  allowSensitiveInfo?: boolean;
 }

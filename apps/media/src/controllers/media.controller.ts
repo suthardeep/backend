@@ -47,7 +47,6 @@ import { AdminGuard } from '../../../../common/src/guards/admin.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { UserContextService } from '../../../../common/src/services/user-context.service';
 import { PlatformType } from '../../../../common/src/enums';
-import { ForbiddenException } from '@nestjs/common';
 import * as multer from 'multer';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
@@ -61,7 +60,7 @@ export class MediaController {
   constructor(
     private readonly mediaService: MediaService,
     private readonly userContextService: UserContextService,
-  ) { }
+  ) {}
 
   @Post('upload')
   @ApiOperation({
@@ -273,7 +272,7 @@ export class MediaController {
   @UseInterceptors(TransformInterceptor)
   async getMediaList(@Query() filterDto: MediaFilterDto) {
     const { data, meta } = await this.mediaService.getMediaList(filterDto);
-    return ResponseUtil.paginated(data, meta);
+    return { data, meta };
   }
 
   @Get('groups')
@@ -334,13 +333,13 @@ export class MediaController {
   })
   @UseInterceptors(TransformInterceptor)
   async getGroups(
-    @Query('platformType') platformType?: PlatformType,
-    @Query('accountId') accountId?: string,
     @Query() groupSearchDto?: GroupSearchDto,
   ): Promise<PaginatedGroupsResponseDto> {
     const page = groupSearchDto?.page || 1;
     const pageSize = groupSearchDto?.pageSize || 10;
     const search = groupSearchDto?.search;
+    const platformType = groupSearchDto?.platformType;
+    const accountId = groupSearchDto?.accountId;
 
     if (platformType) {
       // Admin-only: filter by platformType (optionally by accountId within that platform)
@@ -383,27 +382,17 @@ export class MediaController {
     type: Number,
     description: 'Items per page',
   })
-  @ApiQuery({
-    name: 'search',
-    required: false,
-    type: String,
-    description: 'Search by vendor name or email',
-  })
   @ApiResponse({ type: AccountListResponseDto })
   @UseInterceptors(TransformInterceptor)
-  async getAccounts(
-    @Query('platformType') platformType: PlatformType,
-    @Query() searchDto: AccountSearchDto,
-  ): Promise<any> {
-    if (!platformType) {
+  async getAccounts(@Query() searchDto: AccountSearchDto): Promise<any> {
+    if (!searchDto.platformType) {
       throw new BadRequestException('platformType is required');
     }
-    const { page = 1, pageSize = 10, search } = searchDto;
+    const { page = 1, pageSize = 10, platformType } = searchDto;
     const result = await this.mediaService.getAccountsWithNames(
       platformType,
       page,
       pageSize,
-      search,
     );
     return result;
   }
@@ -452,7 +441,7 @@ export class MediaController {
       userId,
       filterDto,
     );
-    return ResponseUtil.paginated(data, meta);
+    return { data, meta };
   }
 
   @Get('my-groups')
@@ -638,5 +627,4 @@ export class MediaController {
     await this.mediaService.changeFolder(body.mediaIds, body.folderName);
     return { message: 'Media folder changed successfully' };
   }
-
 }

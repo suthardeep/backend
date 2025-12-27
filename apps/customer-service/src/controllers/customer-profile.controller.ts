@@ -3,13 +3,12 @@ import {
   Post,
   Get,
   Body,
-  Request,
-  UnauthorizedException,
+  Req,
   HttpStatus,
   UseFilters,
   UseInterceptors,
+  UseGuards,
 } from '@nestjs/common';
-import { Request as ExpressRequest } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -18,6 +17,8 @@ import {
 } from '@nestjs/swagger';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
+import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
+import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { CustomerService } from '../services/customer.service';
 import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
 import { CustomerProfileResponseDto } from '../dto/customer-profile-response.dto';
@@ -30,6 +31,7 @@ export class CustomerProfileController {
   constructor(private readonly customerService: CustomerService) {}
 
   @Post('profile')
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Create customer profile' })
   @ApiResponse({
@@ -37,24 +39,20 @@ export class CustomerProfileController {
     description: 'Customer profile created successfully',
   })
   @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Invalid or expired token',
+  })
+  @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid input or profile already exists',
   })
   async createProfile(
-    @Request() req: ExpressRequest,
+    @Req() req: AuthenticatedRequest,
     @Body() dto: CreateCustomerProfileDto,
   ): Promise<CustomerProfileResponseDto> {
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-    const decoded = JSON.parse(
-      Buffer.from(token.split('.')[1], 'base64').toString(),
-    ) as Record<string, unknown>;
-    const keycloakUserId = decoded.sub as string;
+    // JwtAuthGuard already validated the token
+    const keycloakUserId = req.user.sub;
+    const authHeader = req.headers.authorization || '';
 
     return await this.customerService.createCustomerProfile(
       keycloakUserId,
@@ -64,6 +62,7 @@ export class CustomerProfileController {
   }
 
   @Get('profile')
+  @UseGuards(JwtAuthGuard)
   @UseInterceptors(TransformInterceptor)
   @ApiOperation({ summary: 'Get customer profile' })
   @ApiResponse({
@@ -71,27 +70,19 @@ export class CustomerProfileController {
     description: 'Customer profile retrieved successfully',
   })
   @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid authorization header',
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Invalid or expired token',
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
     description: 'Profile not found',
   })
   async getProfile(
-    @Request() req: ExpressRequest,
+    @Req() req: AuthenticatedRequest,
   ): Promise<CustomerProfileResponseDto> {
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new UnauthorizedException('Authorization header required');
-    }
-
-    const token = authHeader.substring(7);
-    const decoded = JSON.parse(
-      Buffer.from(token.split('.')[1], 'base64').toString(),
-    ) as Record<string, unknown>;
-    const keycloakUserId = decoded.sub as string;
+    // JwtAuthGuard already validated the token
+    const keycloakUserId = req.user.sub;
+    const authHeader = req.headers.authorization || '';
 
     return await this.customerService.getProfile(keycloakUserId, authHeader);
   }

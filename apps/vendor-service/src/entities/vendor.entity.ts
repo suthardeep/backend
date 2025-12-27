@@ -7,7 +7,7 @@ import {
   OneToMany,
   OneToOne,
 } from 'typeorm';
-import { VendorDocument } from './vendor-document.entity';
+
 import { VendorDetails } from './vendor-details.entity';
 
 @Entity('vendors')
@@ -52,9 +52,6 @@ export class Vendor {
   // Relationship to vendor details
   @OneToOne(() => VendorDetails, (details) => details.vendor)
   details: VendorDetails;
-
-  @OneToMany(() => VendorDocument, (document) => document.vendor)
-  documents: VendorDocument[];
 
   @CreateDateColumn()
   createdAt: Date;

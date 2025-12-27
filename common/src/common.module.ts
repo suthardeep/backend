@@ -13,9 +13,11 @@ import { WarehouseGuard } from './guards/warehouse.guard';
 import { VendorGuard } from './guards/vendor.guard';
 import { CustomerGuard } from './guards/customer.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
+import { RolesGuard } from './guards/roles.guard';
+import { WarehouseAdminGuard } from './guards/warehouse-admin.guard';
+import { SuperAdminGuard } from './guards/super-admin.guard';
 import { UserContextService } from './services/user-context.service';
-
-
+import { TransformInterceptor } from './interceptors/transform.interceptor';
 
 @Global()
 @Module({
@@ -25,8 +27,10 @@ import { UserContextService } from './services/user-context.service';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'fallback-secret-key',
-        signOptions: { expiresIn: '1h' },
+        secret: configService.get<string>('jwt.secret') || 'aavak-secret-key',
+        signOptions: {
+          expiresIn: (configService.get<string>('jwt.expiresIn') || '24h') as any
+        },
       }),
     }),
   ],
@@ -48,6 +52,12 @@ import { UserContextService } from './services/user-context.service';
     VendorGuard,
     CustomerGuard,
     PermissionsGuard,
+    RolesGuard,
+    WarehouseAdminGuard,
+    SuperAdminGuard,
+
+    // Interceptors
+    TransformInterceptor,
   ],
   exports: [
     // Services
@@ -68,6 +78,12 @@ import { UserContextService } from './services/user-context.service';
     VendorGuard,
     CustomerGuard,
     PermissionsGuard,
+    RolesGuard,
+    WarehouseAdminGuard,
+    SuperAdminGuard,
+
+    // Interceptors
+    TransformInterceptor,
   ],
 })
 export class CommonModule { }

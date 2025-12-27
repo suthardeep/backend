@@ -1,19 +1,20 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
+
 import { CommonModule } from '../../../common/src/common.module';
-
-// Controllers
-import { CategoryController } from './controllers/category.controller';
-
-// Services
-import { CategoryService } from './services/category.service';
-import { PricingTierService } from './services/pricing-tier.service';
-
-// Entities
 import { Category } from './entities/category.entity';
 import { CategoryConfig } from './entities/category-config.entity';
 import { PricingTier } from './entities/pricing-tier.entity';
+
+import {
+  CategoryController,
+  CategoryRpcController,
+} from './controllers/category.controller';
+import { PricingTierController } from './controllers/pricing-tier.controller';
+
+import { CategoryService } from './services/category.service';
+import { PricingTierService } from './services/pricing-tier.service';
 
 @Module({
   imports: [
@@ -21,8 +22,12 @@ import { PricingTier } from './entities/pricing-tier.entity';
     TypeOrmModule.forFeature([Category, CategoryConfig, PricingTier]),
     CommonModule,
   ],
-  controllers: [CategoryController],
+  controllers: [
+    CategoryController,
+    PricingTierController,
+    CategoryRpcController,
+  ],
   providers: [CategoryService, PricingTierService],
-  exports: [CategoryService],
+  exports: [CategoryService, PricingTierService],
 })
-export class CategoryModule { }
+export class CategoryModule {}

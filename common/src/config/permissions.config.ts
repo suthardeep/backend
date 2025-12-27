@@ -1,5 +1,5 @@
 // File: common/src/config/permissions.config.ts
-import { v4 as uuidv4 } from 'uuid';
+
 
 export const ADMIN_ROUTES = [
   { path: '/admin/dashboard', module: 'dashboard', label: 'Dashboard' },
@@ -39,12 +39,12 @@ export type PermissionSeed = {
 
 /**
  * Generate the 64 permissions (16 modules × 4 actions).
- * Use this at build/seed time.
+ * Use this at build/seed time. IDs are empty - TypeORM will generate UUIDs.
  */
-export function generatePermissions(seedUuids = false): PermissionSeed[] {
+export function generatePermissions(): PermissionSeed[] {
   return ADMIN_ROUTES.flatMap((r) => {
     return PERMISSION_ACTIONS.map((action) => ({
-      id: seedUuids ? uuidv4() : '',
+      id: '',
       name: `admin.${r.module}.${action.toLowerCase()}`,
       module: r.module,
       action: action as PermissionAction,
@@ -54,8 +54,7 @@ export function generatePermissions(seedUuids = false): PermissionSeed[] {
 }
 
 /**
- * Convenience constant (IDs intentionally empty — prefer generating IDs during seeding to avoid collisions)
- * If you want pre-generated UUIDs in source control, call generatePermissions(true) and export the result.
+ * Convenience constant (IDs intentionally empty — TypeORM will generate UUIDs during entity creation)
  */
 export const PERMISSIONS = generatePermissions();
 

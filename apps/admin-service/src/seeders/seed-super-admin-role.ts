@@ -2,7 +2,6 @@ import { DataSource } from 'typeorm';
 import { Role } from '../entities/role.entity';
 import { RolePermission } from '../entities/role-permission.entity';
 import { Permission } from '../entities/permission.entity';
-import { v4 as uuid } from 'uuid';
 
 export async function seedSuperAdminRole(dataSource: DataSource) {
   const roleRepo = dataSource.getRepository(Role);
@@ -14,7 +13,7 @@ export async function seedSuperAdminRole(dataSource: DataSource) {
 
   if (!role) {
     role = roleRepo.create({
-      id: uuid(),
+      id: '',
       name: 'Super Admin',
     });
     await roleRepo.save(role);
@@ -29,7 +28,7 @@ export async function seedSuperAdminRole(dataSource: DataSource) {
 
   const newAssignments = allPerms.map((perm) =>
     rolePermRepo.create({
-      id: uuid(),
+      id: '',
       roleId: role.id,
       permissionId: perm.id,
     }),

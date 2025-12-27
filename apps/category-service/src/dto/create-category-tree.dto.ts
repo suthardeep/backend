@@ -16,12 +16,13 @@ export class CategoryBasicDto {
   name: string;
 
   @ApiProperty({
-    description: 'Category image URL',
+    description: 'Category image',
     example: 'https://example.com/clothing.jpg',
+    required: false,
   })
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  image: string;
+  image?: string;
 }
 
 export class SubCategoryDto extends CategoryBasicDto {

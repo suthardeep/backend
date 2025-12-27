@@ -25,4 +25,13 @@ export class VerifyOtpDto {
   @IsOptional()
   @IsString()
   referralCode?: string;
+
+  @ApiProperty({
+    required: false,
+    example: 'android',
+    description: 'Platform identifier (optional, not used in verification)',
+  })
+  @IsOptional()
+  @IsString()
+  platform?: string;
 }

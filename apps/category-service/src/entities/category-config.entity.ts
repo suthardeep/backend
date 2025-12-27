@@ -12,6 +12,16 @@ import { Category } from './category.entity';
 import { PricingTier } from './pricing-tier.entity';
 import { ReturnPolicyType } from './category.entity';
 
+export interface IsVendorDocumentGroup {
+  groupName: string;
+  documents: string[];
+}
+
+export interface IsProductFieldGroup {
+  groupName: string;
+  fieldNames: string[];
+}
+
 @Entity('category_config')
 export class CategoryConfig {
   @PrimaryGeneratedColumn('uuid')
@@ -26,10 +36,10 @@ export class CategoryConfig {
 
   // Required Details
   @Column({ type: 'json', nullable: true })
-  requiredVendorDocuments: string[] | null;
+  requiredVendorDocuments: IsVendorDocumentGroup[] | null;
 
   @Column({ type: 'json', nullable: true })
-  mandatoryProductFields: string[] | null;
+  mandatoryProductFields: IsProductFieldGroup[] | null;
 
   // Return/Replacement Options
   @Column({

@@ -30,6 +30,7 @@ async function bootstrap() {
   const port = process.env.VENDOR_PORT || 3002;
   await app.listen(port);
   console.log(`🏪 Vendor Service running on port ${port}`);
+  console.log(`   RabbitMQ RPC handled by API Gateway (vendor_rpc_queue)`);
 }
 
 void bootstrap();

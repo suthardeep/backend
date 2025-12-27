@@ -17,7 +17,7 @@ export class RejectionHistoryItemDto {
 export class BrandDetailDto {
   brandName: string;
   natureOfBusiness: string;
-  selectedCategories: string[];
+  selectedCategoryIds: string[];
   website?: string;
   socialMedia?: string;
   brandDocumentIds?: string[]; // Legacy: Media IDs for audit

@@ -2,36 +2,36 @@ import { ApiProperty } from '@nestjs/swagger';
 import { ChargeType } from '../entities/pricing-tier.entity';
 
 export class PricingTierResponseDto {
-    @ApiProperty()
-    id: string;
+  @ApiProperty()
+  id: string;
 
-    @ApiProperty()
-    name: string;
+  @ApiProperty()
+  name: string;
 
-    @ApiProperty()
-    platformCharges: number;
+  @ApiProperty()
+  platformCharges: number;
 
-    @ApiProperty({ enum: ChargeType })
-    platformChargesType: ChargeType;
+  @ApiProperty({ enum: ChargeType })
+  platformChargesType: ChargeType;
 
-    @ApiProperty()
-    closingFee: number;
+  @ApiProperty()
+  closingFee: number;
 
-    @ApiProperty({ enum: ChargeType })
-    closingFeeType: ChargeType;
+  @ApiProperty({ enum: ChargeType })
+  closingFeeType: ChargeType;
 
-    @ApiProperty()
-    referralFee: number;
+  @ApiProperty()
+  referralFee: number;
 
-    @ApiProperty({ enum: ChargeType })
-    referralFeeType: ChargeType;
+  @ApiProperty({ enum: ChargeType })
+  referralFeeType: ChargeType;
 
-    @ApiProperty()
-    aavakCoins: number;
+  @ApiProperty()
+  aavakCoins: number;
 
-    @ApiProperty()
-    createdAt: Date;
+  @ApiProperty()
+  createdAt: Date;
 
-    @ApiProperty()
-    updatedAt: Date;
+  @ApiProperty()
+  updatedAt: Date;
 }

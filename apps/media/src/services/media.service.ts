@@ -16,7 +16,7 @@ import {
   MediaListResponseDto,
   MediaResponseDto,
 } from '../dto/media-response.dto';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { PaginationHelper } from '../../../../common/src/helpers/pagination.helper';
 
 @Injectable()
 export class MediaService {
@@ -24,7 +24,7 @@ export class MediaService {
     @InjectRepository(MediaFile)
     private readonly mediaRepo: Repository<MediaFile>,
     private readonly s3Service: S3Service,
-  ) { }
+  ) {}
 
   async uploadFile(
     file: Express.Multer.File,
@@ -197,8 +197,9 @@ export class MediaService {
     if (fetchAll === 'true') {
       const data = await finalQueryBuilder.getMany();
       const mappedData = data.map((media) => this.mapToResponseDto(media));
-      const meta = ResponseUtil.createPaginationMeta(
+      const meta = PaginationHelper.buildMeta(
         1,
+        data.length,
         data.length,
         data.length,
       );
@@ -211,7 +212,7 @@ export class MediaService {
       .getManyAndCount();
 
     const mappedData = data.map((media) => this.mapToResponseDto(media));
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data: mappedData, meta };
   }
@@ -336,7 +337,7 @@ export class MediaService {
       .filter((group): group is string => typeof group === 'string')
       .sort();
 
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data, meta };
   }
@@ -431,7 +432,7 @@ export class MediaService {
       .filter((group): group is string => typeof group === 'string')
       .sort();
 
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data, meta };
   }
@@ -496,8 +497,9 @@ export class MediaService {
     if (fetchAll === 'true') {
       const data = await finalQueryBuilder.getMany();
       const mappedData = data.map((media) => this.mapToResponseDto(media));
-      const meta = ResponseUtil.createPaginationMeta(
+      const meta = PaginationHelper.buildMeta(
         1,
+        data.length,
         data.length,
         data.length,
       );
@@ -510,7 +512,7 @@ export class MediaService {
       .getManyAndCount();
 
     const mappedData = data.map((media) => this.mapToResponseDto(media));
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data: mappedData, meta };
   }
@@ -554,7 +556,7 @@ export class MediaService {
       .filter((group): group is string => typeof group === 'string')
       .sort();
 
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data, meta };
   }
@@ -613,11 +615,10 @@ export class MediaService {
   // Get distinct accounts/entities for a specific platform with display info
   // Calls vendor service to get vendor names (respects service boundaries)
   // Supports pagination and search by name/email
-  async getAccountsWithNames(
+  getAccountsWithNames(
     platformType: PlatformType,
     page: number = 1,
     pageSize: number = 10,
-    search?: string,
   ): Promise<{
     data: Array<{
       id: string;
@@ -629,9 +630,9 @@ export class MediaService {
   }> {
     // TODO: Implement proper vendor name fetching via VendorClient
     // For now, return empty data to unblock development
-    return {
+    return Promise.resolve({
       data: [],
-      meta: ResponseUtil.createPaginationMeta(page, pageSize, 0),
-    };
+      meta: PaginationHelper.buildMeta(page, pageSize, 0, 0),
+    });
   }
 }

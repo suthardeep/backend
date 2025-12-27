@@ -62,6 +62,9 @@ export class AdminUser {
   @Column({ default: true })
   isActive: boolean;
 
+  @Column({ default: false })
+  allowSensitiveInfo: boolean;
+
   // Note: Warehouses and warehouse users are in separate microservices
   // Cross-service relationships are maintained via IDs, not TypeORM relations
 

@@ -23,8 +23,7 @@ import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { SuperAdminGuard } from '../../../../common/src/guards/super-admin.guard';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
-import { CreateRoleDto } from '../dto/create-role.dto';
-import { UpdateRoleDto } from '../dto/update-role.dto';
+import { CreateRoleDto, UpdateRoleDto } from '../dto/role.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
 import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { RoleListItemDto } from '../dto/role-response.dto';
@@ -56,16 +55,13 @@ export class RoleController {
     description: 'Paginated list of roles',
     type: PaginatedDataDto<RoleListItemDto>,
   })
-  async findAll(
-    @Query() paginationQuery: PaginationQueryDto,
-    @Query('search') search?: string,
-  ) {
+  async findAll(@Query() paginationQuery: PaginationQueryDto) {
     const { data, meta } = await this.roleService.findAll(
       paginationQuery.page,
       paginationQuery.pageSize,
-      search,
+      paginationQuery.search,
     );
-    return ResponseUtil.paginated(data, meta);
+    return { data, meta };
   }
 
   @Get(':id')

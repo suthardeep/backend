@@ -72,7 +72,19 @@ export class WarehouseAuthController {
     summary: 'Warehouse user login',
     description: 'Authenticate warehouse user and return JWT tokens',
   })
-  @ApiBody({ type: WarehouseLoginDto })
+  @ApiBody({
+    type: WarehouseLoginDto,
+    examples: {
+      warehouseAdmin: {
+        summary: 'Warehouse Admin',
+        description: 'Default warehouse admin credentials for testing',
+        value: {
+          email: 'warehouse@aavak.com',
+          password: 'Warehouse@123',
+        },
+      },
+    },
+  })
   @ApiResponse({
     status: 200,
     description: 'Warehouse user login successful',

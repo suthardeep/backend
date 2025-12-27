@@ -26,10 +26,25 @@ export class PermissionService {
   }
 
   // Group permissions by module for frontend UI
-  async getGroupedByModule() {
+  async getGroupedByModule(): Promise<
+    Array<{
+      module: string;
+      label: string;
+      route: string | null;
+      permissions: Permission[];
+    }>
+  > {
     const permissions = await this.findAll();
 
-    const grouped: Record<string, any> = {};
+    const grouped: Record<
+      string,
+      {
+        module: string;
+        label: string;
+        route: string | null;
+        permissions: Permission[];
+      }
+    > = {};
 
     for (const perm of permissions) {
       if (!grouped[perm.module]) {

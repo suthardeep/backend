@@ -99,6 +99,16 @@
         "webpack": false
       }
     },
+    "cms-service": {
+      "type": "application",
+      "root": "apps/cms-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/cms-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/cms-service/tsconfig.app.json",
+        "webpack": false
+      }
+    },
     "common": {
       "type": "library",
       "root": "common",

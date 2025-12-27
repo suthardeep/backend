@@ -1,0 +1,337 @@
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsString,
+  IsNotEmpty,
+  IsEnum,
+  IsNumber,
+  IsBoolean,
+  IsOptional,
+  ValidateNested,
+  IsUrl,
+  Min,
+  Max,
+  Matches,
+  IsArray,
+  ArrayMinSize,
+  ArrayMaxSize,
+  ValidateIf,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  TextAlignEnum,
+  DisplayTypeEnum,
+  CtaTypeEnum,
+  ActionTypeEnum,
+  GradientDirectionEnum,
+  SourceTypeEnum,
+} from '../../../../common/src/enums/cms.enum';
+
+// ===== TEXT DECORATION =====
+export class TextDecorationDto {
+  @ApiProperty({ example: '#1A1A1A' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  color: string;
+
+  @ApiProperty({ enum: TextAlignEnum })
+  @IsEnum(TextAlignEnum)
+  align: TextAlignEnum;
+
+  @ApiProperty({ example: 24, minimum: 10, maximum: 72 })
+  @IsNumber()
+  @Min(10)
+  @Max(72)
+  size: number;
+
+  @ApiProperty({ example: true })
+  @IsBoolean()
+  bold: boolean;
+
+  @ApiProperty({ example: false })
+  @IsBoolean()
+  italic: boolean;
+}
+
+// ===== CTA CONFIG (Type-safe discriminated union) =====
+export class CtaConfigDto {
+  @ApiProperty({ enum: CtaTypeEnum })
+  @IsEnum(CtaTypeEnum)
+  ctaType: CtaTypeEnum;
+
+  @ApiProperty({ required: false })
+  @ValidateIf((o) => o.ctaType === CtaTypeEnum.TEXT_BUTTON)
+  @IsString()
+  @IsNotEmpty()
+  label?: string;
+
+  @ApiProperty({ enum: ActionTypeEnum })
+  @IsEnum(ActionTypeEnum)
+  actionType: ActionTypeEnum;
+
+  // Simple: just store the target value and optional display name
+  @ApiProperty({ example: 'cat_123 or brand_456 or /page/name' })
+  @IsString()
+  @IsNotEmpty()
+  targetValue: string;
+
+  @ApiProperty({ required: false, example: 'Electronics or Samsung' })
+  @IsString()
+  @IsOptional()
+  targetName?: string;
+}
+
+// ===== CONTENT CONFIG (Separated concerns) =====
+export class ContentConditionDto {
+  @ApiProperty({ example: 'price' })
+  @IsString()
+  @IsNotEmpty()
+  field: string;
+
+  @ApiProperty({ example: 'gt' })
+  @IsString()
+  @IsNotEmpty()
+  operator: string;
+
+  @ApiProperty({ example: 1000 })
+  @IsNotEmpty()
+  value: any;
+}
+
+export class ContentConfigDto {
+  @ApiProperty({ enum: SourceTypeEnum })
+  @IsEnum(SourceTypeEnum)
+  sourceType: SourceTypeEnum;
+
+  @ApiProperty({ example: 'MANUAL', enum: ['MANUAL', 'CONDITION'] })
+  @IsString()
+  @IsNotEmpty()
+  selectionType: 'MANUAL' | 'CONDITION';
+
+  @ApiProperty({ required: false, type: [String] })
+  @ValidateIf((o) => o.selectionType === 'MANUAL')
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  selectedIds?: string[];
+
+  @ApiProperty({ required: false, type: [ContentConditionDto] })
+  @ValidateIf((o) => o.selectionType === 'CONDITION')
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ContentConditionDto)
+  conditions?: ContentConditionDto[];
+
+  @ApiProperty({ required: false, example: 10 })
+  @IsNumber()
+  @IsOptional()
+  limit?: number;
+
+  @ApiProperty({ required: false, example: 'rating:desc' })
+  @IsString()
+  @IsOptional()
+  sort?: string;
+}
+
+// ===== DISPLAY SETTINGS (Type-specific fields) =====
+export class DisplaySettingsDto {
+  @ApiProperty({ enum: DisplayTypeEnum })
+  @IsEnum(DisplayTypeEnum)
+  displayType: DisplayTypeEnum;
+
+  // SLIDER
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @IsNumber()
+  @Min(1000)
+  @Max(10000)
+  @IsOptional()
+  interval?: number;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @IsBoolean()
+  @IsOptional()
+  autoPlay?: boolean;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @IsBoolean()
+  @IsOptional()
+  showDots?: boolean;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @IsBoolean()
+  @IsOptional()
+  showArrows?: boolean;
+
+  // HORIZONTAL_LIST
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @IsNumber()
+  @Min(1)
+  @Max(3)
+  @IsOptional()
+  numberOfLines?: number;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  @IsOptional()
+  spacing?: number;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @IsNumber()
+  @Min(100)
+  @Max(500)
+  @IsOptional()
+  itemWidth?: number;
+
+  // GRID
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @IsNumber()
+  @Min(1)
+  @Max(6)
+  @IsOptional()
+  columnsMax?: number;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @IsNumber()
+  @Min(1)
+  @Max(10)
+  @IsOptional()
+  rowsMax?: number;
+
+  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  @IsOptional()
+  gridSpacing?: number;
+}
+
+// ===== SECTION STYLING =====
+export class GradientStopDto {
+  @ApiProperty({ example: '#FF5722' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  color: string;
+
+  @ApiProperty({ example: 0, minimum: 0, maximum: 100 })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  percentage: number;
+}
+
+export class GradientConfigDto {
+  @ApiProperty({ type: [GradientStopDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GradientStopDto)
+  @ArrayMinSize(2)
+  @ArrayMaxSize(5)
+  stops: GradientStopDto[];
+
+  @ApiProperty({ enum: GradientDirectionEnum })
+  @IsEnum(GradientDirectionEnum)
+  direction: GradientDirectionEnum;
+}
+
+export class SectionStylingDto {
+  @ApiProperty({ example: '#FFFFFF' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  backgroundColor: string;
+
+  @ApiProperty({ example: false })
+  @IsBoolean()
+  hasGradient: boolean;
+
+  @ApiProperty({ required: false, type: GradientConfigDto })
+  @ValidateIf((o) => o.hasGradient)
+  @ValidateNested()
+  @Type(() => GradientConfigDto)
+  @IsOptional()
+  gradientConfig?: GradientConfigDto;
+
+  @ApiProperty({ example: 12, minimum: 0, maximum: 50 })
+  @IsNumber()
+  @Min(0)
+  @Max(50)
+  roundness: number;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsUrl()
+  @IsOptional()
+  backgroundImageUrl?: string;
+}
+
+// ===== MAIN CREATE SECTION DTO =====
+export class CreateSectionDto {
+  @ApiProperty({ example: 'Featured Products' })
+  @IsString()
+  @IsNotEmpty()
+  title: string;
+
+  @ApiProperty({ required: false, example: 'Handpicked for you' })
+  @IsString()
+  @IsOptional()
+  subtitle?: string;
+
+  @ApiProperty({ enum: SourceTypeEnum, example: SourceTypeEnum.PRODUCT })
+  @IsEnum(SourceTypeEnum)
+  @IsNotEmpty()
+  sectionType: SourceTypeEnum;
+
+  @ApiProperty({ required: false })
+  @IsString()
+  @IsUrl()
+  @IsOptional()
+  logoUrl?: string;
+
+  @ApiProperty({ type: TextDecorationDto })
+  @ValidateNested()
+  @Type(() => TextDecorationDto)
+  @IsNotEmpty()
+  titleDecoration: TextDecorationDto;
+
+  @ApiProperty({ required: false, type: TextDecorationDto })
+  @ValidateNested()
+  @Type(() => TextDecorationDto)
+  @IsOptional()
+  subtitleDecoration?: TextDecorationDto;
+
+  @ApiProperty({ type: ContentConfigDto })
+  @ValidateNested()
+  @Type(() => ContentConfigDto)
+  @IsNotEmpty()
+  contentConfig: ContentConfigDto;
+
+  @ApiProperty({ required: false, example: false })
+  @IsBoolean()
+  @IsOptional()
+  hasCta?: boolean;
+
+  @ApiProperty({ required: false, type: CtaConfigDto })
+  @ValidateIf((o) => o.hasCta)
+  @ValidateNested()
+  @Type(() => CtaConfigDto)
+  @IsOptional()
+  ctaConfig?: CtaConfigDto;
+
+  @ApiProperty({ type: DisplaySettingsDto })
+  @ValidateNested()
+  @Type(() => DisplaySettingsDto)
+  @IsNotEmpty()
+  displaySettings: DisplaySettingsDto;
+
+  @ApiProperty({ type: SectionStylingDto })
+  @ValidateNested()
+  @Type(() => SectionStylingDto)
+  @IsNotEmpty()
+  sectionStyling: SectionStylingDto;
+
+  @ApiProperty({ required: false, example: true })
+  @IsBoolean()
+  @IsOptional()
+  active?: boolean;
+}

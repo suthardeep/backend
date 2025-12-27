@@ -1,5 +1,12 @@
-import { Controller, Post, Body, HttpCode } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  UseInterceptors,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody } from '@nestjs/swagger';
+import { TransformInterceptor } from '../../../../common/src/interceptors/transform.interceptor';
 import { VendorAuthService } from '../services/vendor-auth.service';
 import {
   VendorVerifyOtpDto,
@@ -9,6 +16,7 @@ import { TokenPair } from '../../../../common/src/types';
 
 @ApiTags('Vendor - Authentication')
 @Controller('vendor/auth')
+@UseInterceptors(TransformInterceptor)
 export class VendorAuthController {
   constructor(private readonly vendorAuthService: VendorAuthService) {}
 

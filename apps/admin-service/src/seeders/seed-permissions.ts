@@ -6,7 +6,7 @@ import { PermissionAction } from '../../../../common/src/enums';
 export async function seedPermissions(dataSource: DataSource) {
   const permRepo = dataSource.getRepository(Permission);
 
-  const generated = generatePermissions(true);
+  const generated = generatePermissions();
 
   for (const p of generated) {
     // Check if permission exists by unique name

@@ -17,8 +17,8 @@ import {
 import { PasswordUtil } from '../../../../common/src/utils/password.util';
 import { ModulePermissionResponseDto } from '../dto/role-response.dto';
 import { AdminRole, PermissionAction } from '../../../../common/src/enums';
-import { PaginationMetaDto } from '../../../../common/src/dto/api-response.dto';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
+import { PaginationMetaDto } from '../../../../common/src/dto/pagination-response.dto';
+import { PaginationHelper } from '../../../../common/src/helpers/pagination.helper';
 
 @Injectable()
 export class AdminUserService {
@@ -106,6 +106,7 @@ export class AdminUserService {
       customRoleId: dto.customRoleIds?.[0] || null,
       profileImageUrl: dto.profileImageUrl || null,
       isActive: true,
+      allowSensitiveInfo: dto.allowSensitiveInfo ?? false,
       customRoles,
     });
 
@@ -148,10 +149,11 @@ export class AdminUserService {
       customRoleNames: admin.customRoles?.map((role) => role.name) ?? undefined,
       profileImageUrl: admin.profileImageUrl ?? undefined,
       isActive: admin.isActive,
+      allowSensitiveInfo: admin.allowSensitiveInfo,
       createdAt: admin.createdAt,
     }));
 
-    const meta = ResponseUtil.createPaginationMeta(page, pageSize, total);
+    const meta = PaginationHelper.buildMeta(page, pageSize, total, data.length);
 
     return { data, meta };
   }
@@ -181,6 +183,7 @@ export class AdminUserService {
         : undefined,
       profileImageUrl: admin.profileImageUrl,
       isActive: admin.isActive,
+      allowSensitiveInfo: admin.allowSensitiveInfo,
       createdAt: admin.createdAt,
     };
   }
@@ -205,6 +208,8 @@ export class AdminUserService {
     if (updateDto.profileImageUrl !== undefined)
       admin.profileImageUrl = updateDto.profileImageUrl;
     if (updateDto.isActive !== undefined) admin.isActive = updateDto.isActive;
+    if (updateDto.allowSensitiveInfo !== undefined)
+      admin.allowSensitiveInfo = updateDto.allowSensitiveInfo;
 
     // Update email if provided and unique
     if (updateDto.email && updateDto.email !== admin.email) {

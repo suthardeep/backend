@@ -8,6 +8,7 @@ import {
   Request,
   UseFilters,
 } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   ApiTags,
   ApiOperation,
@@ -18,7 +19,6 @@ import {
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { VendorProfileService } from '../services/vendor-profile.service';
-import { DocumentService } from '../services/document.service';
 import { SsoClientService } from '../../../../common/src/services/sso-client.service';
 import { CreateVendorProfileDto } from '../dto/create-vendor-profile.dto';
 import { CreateBusinessDetailsDto } from '../dto/create-business-details.dto';
@@ -38,7 +38,6 @@ import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 export class VendorProfileController {
   constructor(
     private readonly vendorProfileService: VendorProfileService,
-    private readonly documentService: DocumentService,
     private readonly ssoClientService: SsoClientService,
   ) {}
 
@@ -71,6 +70,28 @@ export class VendorProfileController {
     return this.vendorProfileService.getVendorProfile(userId);
   }
 
+  @Get('my-brands')
+  @UseInterceptors(TransformInterceptor)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('bearerAuth')
+  @ApiOperation({
+    summary: 'Get my registered brands (JWT Protected)',
+    description:
+      'Get all brands registered by the authenticated vendor with id, name, and logo',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Brands retrieved successfully',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Vendor profile not found',
+  })
+  async getMyBrands(@Request() req: AuthenticatedRequest) {
+    const userId = req.user.sub;
+    return this.vendorProfileService.getMyBrands(userId);
+  }
+
   @Post('profile')
   @UseInterceptors(TransformInterceptor)
   @UseGuards(JwtAuthGuard)
@@ -95,15 +116,9 @@ export class VendorProfileController {
     @Body() dto: CreateVendorProfileDto,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Create vendor profile
-    return this.vendorProfileService.createVendorProfile(
-      userId,
-      dto,
-      authHeader,
-    );
+    return this.vendorProfileService.createVendorProfile(userId, dto);
   }
 
   @Post('business-details')
@@ -132,15 +147,9 @@ export class VendorProfileController {
     @Body() dto: CreateBusinessDetailsDto,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Create business details
-    return this.vendorProfileService.createBusinessDetails(
-      userId,
-      dto,
-      authHeader,
-    );
+    return this.vendorProfileService.createBusinessDetails(userId, dto);
   }
 
   @Post('brand-details')
@@ -171,15 +180,9 @@ export class VendorProfileController {
     @Body() dto: CreateBrandDetailsDto,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Create brand details
-    return this.vendorProfileService.createBrandDetails(
-      userId,
-      dto,
-      authHeader,
-    );
+    return this.vendorProfileService.createBrandDetails(userId, dto);
   }
 
   @Post('bank-details')
@@ -208,11 +211,9 @@ export class VendorProfileController {
     @Body() dto: CreateBankDetailsDto,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Create bank details
-    return this.vendorProfileService.createBankDetails(userId, dto, authHeader);
+    return this.vendorProfileService.createBankDetails(userId, dto);
   }
 
   @Post('submit-verification')
@@ -243,14 +244,26 @@ export class VendorProfileController {
     @Body() dto: SubmitVerificationDto,
   ): Promise<VendorProfileResponseDto> {
     const userId = req.user.sub; // User ID from validated JWT
-    const authHeader =
-      (req.headers && (req.headers.authorization as string)) || '';
 
     // Submit for verification
-    return this.vendorProfileService.submitForVerification(
-      userId,
-      dto.notes,
-      authHeader,
+    return this.vendorProfileService.submitForVerification(userId, dto.notes);
+  }
+
+  /**
+   * RPC Endpoint: Get vendor names by IDs
+   * Called by other services via RabbitMQ
+   */
+  @MessagePattern('get-vendors-by-ids')
+  async getVendorsByIds(
+    @Payload() payload: { ids: string[] },
+  ): Promise<Array<{ id: string; businessName: string }>> {
+    console.log(
+      `📥 [VendorRpcController] Received RPC: get-vendors-by-ids with ${payload.ids.length} IDs`,
     );
+    const result = await this.vendorProfileService.findVendorNamesByIds(
+      payload.ids,
+    );
+    console.log(`📤 [VendorRpcController] Returning ${result.length} vendors`);
+    return result;
   }
 }

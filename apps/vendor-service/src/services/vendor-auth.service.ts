@@ -19,7 +19,7 @@ export class VendorAuthService {
     private readonly vendorRepository: Repository<Vendor>,
     private readonly customJwtService: CustomJwtService,
     private readonly ssoClientService: SsoClientService,
-  ) { }
+  ) {}
 
   /**
    * Verify OTP and return custom JWT with vendor.id in sub

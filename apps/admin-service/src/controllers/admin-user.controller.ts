@@ -61,22 +61,13 @@ export class AdminUserController {
     description: 'Paginated list of sub-admins',
     type: PaginatedDataDto<SubAdminListItemDto>,
   })
-  @ApiQuery({
-    name: 'search',
-    required: false,
-    description: 'Search by name or email',
-    type: String,
-  })
-  async findAll(
-    @Query() paginationQuery: PaginationQueryDto,
-    @Query('search') search?: string,
-  ) {
+  async findAll(@Query() paginationQuery: PaginationQueryDto) {
     const { data, meta } = await this.adminUserService.findAll(
       paginationQuery.page,
       paginationQuery.pageSize,
-      search,
+      paginationQuery.search,
     );
-    return ResponseUtil.paginated(data, meta);
+    return { data, meta };
   }
 
   @Get(':id')

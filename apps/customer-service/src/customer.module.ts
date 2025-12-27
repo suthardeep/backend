@@ -11,13 +11,10 @@ import { CustomerService } from './services/customer.service';
 
 // Entities
 import { Customer } from './entities/customer.entity';
-import { AavakUser } from './entities/aavak-user.entity';
+import { AavakUser } from '../../../common/src/entities';
 
 // Import Common Module
 import { CommonModule } from '../../../common/src/common.module';
-
-// Import SSO Client Service from common module
-import { SsoClientService } from '../../../common/src/services/sso-client.service';
 
 @Module({
   imports: [
@@ -27,7 +24,7 @@ import { SsoClientService } from '../../../common/src/services/sso-client.servic
     CommonModule,
   ],
   controllers: [CustomerProfileController],
-  providers: [CustomerService, SsoClientService],
+  providers: [CustomerService],
   exports: [CustomerService],
 })
 export class CustomerModule {}
