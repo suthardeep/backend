@@ -21,6 +21,15 @@ export class VerifyOtpDto {
   @IsString()
   fcmToken?: string;
 
+  @ApiProperty({
+    required: false,
+    example: 'John Doe',
+    description: 'Full name for new users',
+  })
+  @IsOptional()
+  @IsString()
+  fullName?: string;
+
   @ApiProperty({ required: false, example: 'REF123' })
   @IsOptional()
   @IsString()

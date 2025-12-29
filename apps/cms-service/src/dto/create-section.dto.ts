@@ -59,7 +59,10 @@ export class CtaConfigDto {
   ctaType: CtaTypeEnum;
 
   @ApiProperty({ required: false })
-  @ValidateIf((o) => o.ctaType === CtaTypeEnum.TEXT_BUTTON)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { ctaType?: string };
+    return obj.ctaType === CtaTypeEnum.TEXT_BUTTON;
+  })
   @IsString()
   @IsNotEmpty()
   label?: string;
@@ -108,7 +111,10 @@ export class ContentConfigDto {
   selectionType: 'MANUAL' | 'CONDITION';
 
   @ApiProperty({ required: false, type: [String] })
-  @ValidateIf((o) => o.selectionType === 'MANUAL')
+  @ValidateIf((o: unknown) => {
+    const obj = o as { selectionType?: string };
+    return obj.selectionType === 'MANUAL';
+  })
   @IsArray()
   @IsString({ each: true })
   @ArrayMinSize(1)
@@ -116,7 +122,10 @@ export class ContentConfigDto {
   selectedIds?: string[];
 
   @ApiProperty({ required: false, type: [ContentConditionDto] })
-  @ValidateIf((o) => o.selectionType === 'CONDITION')
+  @ValidateIf((o: unknown) => {
+    const obj = o as { selectionType?: string };
+    return obj.selectionType === 'CONDITION';
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ContentConditionDto)
@@ -140,44 +149,65 @@ export class DisplaySettingsDto {
   displayType: DisplayTypeEnum;
 
   // SLIDER
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.SLIDER;
+  })
   @IsNumber()
   @Min(1000)
   @Max(10000)
   @IsOptional()
   interval?: number;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.SLIDER;
+  })
   @IsBoolean()
   @IsOptional()
   autoPlay?: boolean;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.SLIDER;
+  })
   @IsBoolean()
   @IsOptional()
   showDots?: boolean;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.SLIDER)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.SLIDER;
+  })
   @IsBoolean()
   @IsOptional()
   showArrows?: boolean;
 
   // HORIZONTAL_LIST
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
+  })
   @IsNumber()
   @Min(1)
   @Max(3)
   @IsOptional()
   numberOfLines?: number;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
+  })
   @IsNumber()
   @Min(0)
   @Max(50)
   @IsOptional()
   spacing?: number;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.HORIZONTAL_LIST)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
+  })
   @IsNumber()
   @Min(100)
   @Max(500)
@@ -185,21 +215,30 @@ export class DisplaySettingsDto {
   itemWidth?: number;
 
   // GRID
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.GRID;
+  })
   @IsNumber()
   @Min(1)
   @Max(6)
   @IsOptional()
   columnsMax?: number;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.GRID;
+  })
   @IsNumber()
   @Min(1)
   @Max(10)
   @IsOptional()
   rowsMax?: number;
 
-  @ValidateIf((o) => o.displayType === DisplayTypeEnum.GRID)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { displayType?: string };
+    return obj.displayType === DisplayTypeEnum.GRID;
+  })
   @IsNumber()
   @Min(0)
   @Max(50)
@@ -246,7 +285,10 @@ export class SectionStylingDto {
   hasGradient: boolean;
 
   @ApiProperty({ required: false, type: GradientConfigDto })
-  @ValidateIf((o) => o.hasGradient)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { hasGradient?: boolean };
+    return obj.hasGradient === true;
+  })
   @ValidateNested()
   @Type(() => GradientConfigDto)
   @IsOptional()
@@ -312,7 +354,10 @@ export class CreateSectionDto {
   hasCta?: boolean;
 
   @ApiProperty({ required: false, type: CtaConfigDto })
-  @ValidateIf((o) => o.hasCta)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { hasCta?: boolean };
+    return obj.hasCta === true;
+  })
   @ValidateNested()
   @Type(() => CtaConfigDto)
   @IsOptional()

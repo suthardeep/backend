@@ -20,15 +20,59 @@ export class CustomerService {
     private ssoClientService: SsoClientService,
   ) {}
 
-  // Original customer service methods
-  async findByKeycloakId(keycloakUserId: string): Promise<Customer | null> {
+  // Find customer by ID (which is same as keycloakUserId)
+  async findById(id: string): Promise<Customer | null> {
     return this.customerRepository.findOne({
-      where: { keycloakUserId },
+      where: { id },
     });
   }
 
+  // Create customer with keycloakUserId as ID
+  async create(data: { id: string; isCompleted: boolean }): Promise<Customer> {
+    return this.customerRepository.save({
+      id: data.id,
+      isCompleted: data.isCompleted,
+    });
+  }
+
+  // Complete profile by adding fullName
+  async completeProfile(userId: string, fullName: string): Promise<Customer> {
+    const customer = await this.findById(userId);
+    if (!customer) {
+      throw new NotFoundException('Customer not found');
+    }
+
+    customer.fullName = fullName;
+    customer.isCompleted = true;
+
+    return this.customerRepository.save(customer);
+  }
+
+  // Update profile (email, fullName, profileImageUrl)
+  async updateProfile(
+    userId: string,
+    dto: { email?: string; fullName?: string; profileImageUrl?: string },
+  ): Promise<Customer> {
+    const customer = await this.findById(userId);
+    if (!customer) {
+      throw new NotFoundException('Customer not found');
+    }
+
+    if (dto.email !== undefined) customer.email = dto.email;
+    if (dto.fullName !== undefined) customer.fullName = dto.fullName;
+    if (dto.profileImageUrl !== undefined)
+      customer.profileImageUrl = dto.profileImageUrl;
+
+    return this.customerRepository.save(customer);
+  }
+
+  // Legacy method for backward compatibility
+  async findByKeycloakId(keycloakUserId: string): Promise<Customer | null> {
+    return this.findById(keycloakUserId); // id is same as keycloakUserId now
+  }
+
   async hasProfile(keycloakUserId: string): Promise<boolean> {
-    const customer = await this.findByKeycloakId(keycloakUserId);
+    const customer = await this.findById(keycloakUserId);
     return !!customer;
   }
 
@@ -64,7 +108,7 @@ export class CustomerService {
 
       // Check if customer profile already exists
       const existingCustomer = await this.customerRepository.findOne({
-        where: { keycloakUserId },
+        where: { id: keycloakUserId },
       });
 
       if (existingCustomer) {
@@ -73,7 +117,7 @@ export class CustomerService {
 
       // Create customer profile
       const customer = await this.customerRepository.save({
-        keycloakUserId,
+        id: keycloakUserId, // id is same as keycloakUserId
         email: profileData.email,
         fullName: profileData.fullName,
         isCompleted: true,
@@ -99,7 +143,7 @@ export class CustomerService {
         fcmToken: null,
         hashToken: null,
         isNewProfile: false,
-        hasCustomerProfile: true,
+        isCustomer: true,
         createdAt: customer.createdAt,
         updatedAt: customer.updatedAt,
       };
@@ -136,10 +180,12 @@ export class CustomerService {
 
       // Check if customer profile exists
       const customerProfile = await this.customerRepository.findOne({
-        where: { keycloakUserId },
+        where: { id: keycloakUserId },
       });
 
       const hasCustomerProfile = !!customerProfile;
+      const phoneVerified = !!ssoUserData;
+      const isCustomer = !!customerProfile?.fullName && phoneVerified;
 
       // Combine SSO data + customer profile data
       const typedSsoData = ssoUserData as Record<string, unknown> | undefined;
@@ -155,7 +201,7 @@ export class CustomerService {
               | Array<Record<string, unknown>>
               | undefined
           )?.map((p: Record<string, unknown>) => p.platform as string) || [],
-        phoneVerified: !!ssoUserData,
+        phoneVerified,
         emailVerified: false,
         isActive: true,
         deviceId:
@@ -171,7 +217,7 @@ export class CustomerService {
             typedSsoData?.devices as Array<Record<string, unknown>> | undefined
           )?.[0]?.hashToken as string | undefined) || null,
         isNewProfile: !hasCustomerProfile,
-        hasCustomerProfile,
+        isCustomer,
         createdAt: customerProfile?.createdAt || new Date(),
         updatedAt: customerProfile?.updatedAt || new Date(),
       };

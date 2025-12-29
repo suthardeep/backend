@@ -1,6 +1,6 @@
 import {
   Entity,
-  PrimaryGeneratedColumn,
+  PrimaryColumn,
   Column,
   CreateDateColumn,
   UpdateDateColumn,
@@ -8,17 +8,17 @@ import {
 
 @Entity('customers')
 export class Customer {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
-  @Column()
-  keycloakUserId: string;
+  @PrimaryColumn()
+  id: string; // Same as keycloakUserId
 
   @Column({ nullable: true })
   email?: string;
 
   @Column({ nullable: true })
   fullName?: string;
+
+  @Column({ nullable: true })
+  profileImageUrl?: string;
 
   @Column({ default: false })
   isCompleted: boolean;

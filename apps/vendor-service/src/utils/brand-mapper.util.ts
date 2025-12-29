@@ -99,7 +99,7 @@ export function validateBrandConsistency(
   }
 
   // Check each brand
-  jsonBrands.forEach((jsonBrand, index) => {
+  jsonBrands.forEach((jsonBrand) => {
     const tableBrand = tableBrands.find(
       (tb) => tb.brandName === jsonBrand.brandName,
     );

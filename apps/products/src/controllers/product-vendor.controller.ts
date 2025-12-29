@@ -103,7 +103,6 @@ export class ProductVendorController {
     @Body() dto: UpdateBasicDetailsDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const vendorId = req.user.sub;
     const product = await this.productService.updateBasicDetails(id, dto);
 
     return {
@@ -247,7 +246,6 @@ export class ProductVendorController {
     @Body() dto: CreateVariantsDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    const vendorId = req.user.sub;
     const variants = await this.productService.createVariants(
       id,
       dto,

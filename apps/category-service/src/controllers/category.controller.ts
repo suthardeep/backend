@@ -20,7 +20,6 @@ import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { RolesGuard, Roles } from '../../../../common/src';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 @ApiTags('Categories')
 @ApiBearerAuth('bearerAuth')

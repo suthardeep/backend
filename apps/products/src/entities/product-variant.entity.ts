@@ -45,14 +45,16 @@ export class ProductVariant {
     transformer: {
       to: (value: Record<string, any> | undefined) =>
         value ? JSON.stringify(value) : '{}',
-      from: (value: any) => {
+      from: (value: any): Record<string, any> => {
         // Handle null, undefined, empty string
         if (!value) return {};
         // If already an object (some MySQL drivers return parsed JSON)
-        if (typeof value === 'object') return value;
+        if (typeof value === 'object') return value as Record<string, any>;
         // Try to parse string JSON
         try {
-          return typeof value === 'string' ? JSON.parse(value) : {};
+          return typeof value === 'string'
+            ? (JSON.parse(value) as Record<string, any>)
+            : {};
         } catch {
           return {};
         }

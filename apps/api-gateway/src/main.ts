@@ -15,6 +15,8 @@ import { CategoryModule } from '../../category-service/src/category.module';
 import { MediaModule } from '../../media/src/media.module';
 import { ProductModule } from '../../products/src/product.module';
 import { CmsModule } from '../../cms-service/src/cms.module';
+import { CartModule } from '../../cart/src/cart.module';
+import { AddressModule } from '../../address-service/src/address.module';
 import { getCorsConfig } from '../../../common/src/config/cors.config';
 
 interface ServiceConfig {
@@ -78,6 +80,18 @@ const SERVICES: ServiceConfig[] = [
     module: CmsModule,
     title: 'CMS Service',
     description: 'Content Management System endpoints',
+  },
+  {
+    name: 'cart',
+    module: CartModule,
+    title: 'Cart Service',
+    description: 'Shopping cart management endpoints',
+  },
+  {
+    name: 'address',
+    module: AddressModule,
+    title: 'Address Service',
+    description: 'Customer address management endpoints',
   },
 ];
 

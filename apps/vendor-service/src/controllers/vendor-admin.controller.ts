@@ -79,7 +79,7 @@ export class VendorAdminController {
     description: 'Vendor list retrieved successfully',
   })
   async listVendors(
-    @Req() req: any,
+    @Req() req: { query: Record<string, any> },
     @Query('search') search?: string,
     @Query('status') status?: string,
     @Query('verificationStatus') verificationStatus?: string,

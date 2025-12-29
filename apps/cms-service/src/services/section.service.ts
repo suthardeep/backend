@@ -108,9 +108,8 @@ export class SectionService {
 
     // If contentConfig is updated, rebuild actionApi
     if (updateData.contentConfig) {
-      updateData.actionApi = this.buildActionApi(
-        updateData.contentConfig as any,
-      );
+      const config = updateData.contentConfig as unknown as ContentConfigDto;
+      updateData.actionApi = this.buildActionApi(config);
     }
 
     Object.assign(section, updateData);
@@ -156,56 +155,62 @@ export class SectionService {
       switch (cond.field) {
         case 'category':
           // Category always uses categoryId regardless of operator
-          params.append('categoryId', cond.value.toString());
+          params.append('categoryId', String(cond.value));
           break;
 
-        case 'brand':
+        case 'brand': {
           // Brand uses brandId for in/nin, brandName for contains
           if (cond.operator === 'in' || cond.operator === 'nin') {
-            params.append('brandId', cond.value.toString());
+            params.append('brandId', String(cond.value));
           } else if (cond.operator === 'contains') {
-            params.append('brandName', cond.value.toString());
+            params.append('brandName', String(cond.value));
           }
           break;
+        }
 
-        case 'price':
+        case 'price': {
           // Map price operators to priceMin/priceMax
           if (cond.operator === 'lt' || cond.operator === 'lte') {
-            params.append('priceMax', cond.value.toString());
+            params.append('priceMax', String(cond.value));
           } else if (cond.operator === 'gt' || cond.operator === 'gte') {
-            params.append('priceMin', cond.value.toString());
+            params.append('priceMin', String(cond.value));
           } else if (cond.operator === 'eq') {
             // For exact price, set both min and max
-            params.append('priceMin', cond.value.toString());
-            params.append('priceMax', cond.value.toString());
+            params.append('priceMin', String(cond.value));
+            params.append('priceMax', String(cond.value));
           }
           break;
+        }
 
-        case 'rating':
+        case 'rating': {
           // Rating typically uses gte operator
           if (cond.operator === 'gte' || cond.operator === 'gt') {
-            params.append('ratingMin', cond.value.toString());
+            params.append('ratingMin', String(cond.value));
           }
           break;
+        }
 
-        case 'tags':
+        case 'tags': {
           // Tags are comma-separated
-          params.append('tags', cond.value.toString());
+          params.append('tags', String(cond.value));
           break;
+        }
 
         case 'discount':
         case 'stock':
         case 'soldCount':
-        case 'reviewCount':
+        case 'reviewCount': {
           // These fields are passed as-is with operator suffix for future support
           const key = `${cond.field}_${cond.operator}`;
-          params.append(key, cond.value.toString());
+          params.append(key, String(cond.value));
           break;
+        }
 
-        default:
+        default: {
           // Unknown fields - pass as-is
           const defaultKey = `${cond.field}_${cond.operator}`;
-          params.append(defaultKey, cond.value.toString());
+          params.append(defaultKey, String(cond.value));
+        }
       }
     });
 

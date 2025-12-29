@@ -460,9 +460,7 @@ export class VendorProfileService {
     }
   }
 
-  async getVendorProfile(
-    vendorId: string,
-  ): Promise<VendorProfileResponseDto | any> {
+  async getVendorProfile(vendorId: string): Promise<VendorProfileResponseDto> {
     console.log(
       `🔍 [VendorProfileService] Fetching vendor profile: ${vendorId}`,
     );
@@ -506,23 +504,27 @@ export class VendorProfileService {
             `🐰 [VendorProfileService] Sending RPC request to CATEGORY_SERVICE...`,
           );
 
-          categories = await firstValueFrom(
+          const categoryResponse = await firstValueFrom<unknown>(
             this.categoryClient
               .send('get-categories-by-ids', {
                 ids: uniqueCategoryIds,
               })
               .pipe(timeout(5000)), // 5 second timeout
           );
+          categories = categoryResponse as Array<{
+            id: string;
+            name: string;
+            image?: string;
+          }>;
 
           console.log(
             `✅ [VendorProfileService] Received ${categories.length} categories from RPC`,
             categories,
           );
         } catch (error) {
-          console.error(
-            `❌ [VendorProfileService] RPC call failed:`,
-            error.message,
-          );
+          const message =
+            error instanceof Error ? error.message : 'Unknown error';
+          console.error(`[VendorProfileService] RPC call failed:`, message);
           // Fallback: Return IDs with placeholder names
           categories = uniqueCategoryIds.map((id) => ({
             id,
@@ -531,7 +533,7 @@ export class VendorProfileService {
           }));
         }
       } else {
-        console.log(`ℹ️  [VendorProfileService] No category IDs to fetch`);
+        console.log(`[VendorProfileService] No category IDs to fetch`);
       }
 
       // 4. Create category lookup map

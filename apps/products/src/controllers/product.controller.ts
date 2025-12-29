@@ -11,7 +11,6 @@ import {
   Request,
   HttpCode,
   HttpStatus,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -31,7 +30,6 @@ import { CalculatePricingDto } from '../dto/calculate-pricing.dto';
 import { BulkUpdateVariantDetailsDto } from '../dto/bulk-update-variant-details.dto';
 import { SubmitProductDto } from '../dto/submit-product.dto';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
-import { ProductStatus } from '../../../../common/src/enums/product-status.enum';
 
 /**
  * Product endpoints (accessible by both vendors and admins)
@@ -468,54 +466,108 @@ export class ProductController {
     const result = await this.productService.getProductWithVariants(id, userId);
 
     return {
-      productId: result.id,
-      productName: result.name,
-      variants: result.variants.map((v) => {
-        const attributes =
-          v.attributes &&
-          typeof v.attributes === 'object' &&
-          !Array.isArray(v.attributes)
-            ? v.attributes
-            : {};
-        return {
-          id: v.id,
-          aavakSku: v.aavakSku,
-          sellerSku: v.sellerSku,
-          attributes,
-          targetAge: v.targetAge,
-          targetGender: v.targetGender,
-          quantity: v.quantity,
-          eanUpc: v.eanUpc,
-          description: v.description,
-          mediaUrls: v.mediaUrls,
-          mrp: v.mrp,
-          sellingPrice: v.sellingPrice,
-          aavakCoinsPrice: v.aavakCoinsPrice,
-          localCost: v.deliveryCharges?.local?.cost || 0,
-          regionalCost: v.deliveryCharges?.regional?.cost || 0,
-          nationalCost: v.deliveryCharges?.national?.cost || 0,
-          deliveryCharges: v.deliveryCharges,
-          dimensions: v.dimensions,
-          calculatedPricing: {
-            onLocal:
-              v.mrp && v.deliveryCharges?.local?.cost
-                ? v.mrp - v.deliveryCharges.local.cost
-                : v.mrp || 0,
-            onRegional:
-              v.mrp && v.deliveryCharges?.regional?.cost
-                ? v.mrp - v.deliveryCharges.regional.cost
-                : v.mrp || 0,
-            onNational:
-              v.mrp && v.deliveryCharges?.national?.cost
-                ? v.mrp - v.deliveryCharges.national.cost
-                : v.mrp || 0,
-            userGets: v.aavakCoinsPrice || 0,
-          },
-          isActive: v.isActive,
-          createdAt: v.createdAt,
-          updatedAt: v.updatedAt,
-        };
-      }),
+      productId: this.extractProductId(result),
+      productName: this.extractProductName(result),
+      variants: this.mapVariantsToResponse(result),
+    };
+  }
+
+  /**
+   * Type-safe extractor for product ID from untyped result
+   */
+  private extractProductId(result: unknown): string {
+    const data = result as { id?: string };
+    return data.id || '';
+  }
+
+  /**
+   * Type-safe extractor for product name from untyped result
+   */
+  private extractProductName(result: unknown): string {
+    const data = result as { name?: string };
+    return data.name || '';
+  }
+
+  /**
+   * Type-safe mapper for variants array from untyped result
+   */
+  private mapVariantsToResponse(result: unknown) {
+    const data = result as { variants?: Array<Record<string, unknown>> };
+    return (data.variants || []).map((v) => this.mapVariantToResponse(v));
+  }
+
+  /**
+   * Type-safe mapper for individual variant with safe property access
+   */
+  private mapVariantToResponse(v: Record<string, unknown>) {
+    // Safe property access with type casting
+    const id = v.id as string | undefined;
+    const aavakSku = v.aavakSku as string | undefined;
+    const sellerSku = v.sellerSku as string | undefined;
+    const targetAge = v.targetAge as string | undefined;
+    const targetGender = v.targetGender as string | undefined;
+    const quantity = v.quantity as number | undefined;
+    const eanUpc = v.eanUpc as string | undefined;
+    const description = v.description as string | undefined;
+    const mediaUrls = v.mediaUrls as string[] | undefined;
+    const mrp = v.mrp as number | undefined;
+    const sellingPrice = v.sellingPrice as number | undefined;
+    const aavakCoinsPrice = v.aavakCoinsPrice as number | undefined;
+    const isActive = v.isActive as boolean | undefined;
+    const createdAt = v.createdAt as Date | undefined;
+    const updatedAt = v.updatedAt as Date | undefined;
+    const dimensions = v.dimensions as Record<string, unknown> | undefined;
+
+    // Safe delivery charges access
+    const deliveryCharges = v.deliveryCharges as
+      | {
+          local?: { cost?: number };
+          regional?: { cost?: number };
+          national?: { cost?: number };
+        }
+      | undefined;
+
+    // Safe attributes access
+    const attributes =
+      v.attributes &&
+      typeof v.attributes === 'object' &&
+      !Array.isArray(v.attributes)
+        ? (v.attributes as Record<string, unknown>)
+        : {};
+
+    // Calculate pricing with type-safe access
+    const localCost = deliveryCharges?.local?.cost || 0;
+    const regionalCost = deliveryCharges?.regional?.cost || 0;
+    const nationalCost = deliveryCharges?.national?.cost || 0;
+
+    return {
+      id,
+      aavakSku,
+      sellerSku,
+      attributes,
+      targetAge,
+      targetGender,
+      quantity,
+      eanUpc,
+      description,
+      mediaUrls,
+      mrp,
+      sellingPrice,
+      aavakCoinsPrice,
+      localCost,
+      regionalCost,
+      nationalCost,
+      deliveryCharges,
+      dimensions,
+      calculatedPricing: {
+        onLocal: mrp && localCost ? mrp - localCost : mrp || 0,
+        onRegional: mrp && regionalCost ? mrp - regionalCost : mrp || 0,
+        onNational: mrp && nationalCost ? mrp - nationalCost : mrp || 0,
+        userGets: aavakCoinsPrice || 0,
+      },
+      isActive,
+      createdAt,
+      updatedAt,
     };
   }
 

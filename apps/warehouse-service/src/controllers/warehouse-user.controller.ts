@@ -25,7 +25,6 @@ import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateWarehouseStaffDto } from '../dto/create-warehouse-staff.dto';
 import { UpdateWarehouseStaffDto } from '../dto/update-warehouse-staff.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { WarehouseStaffListItemDto } from '../dto/warehouse-staff-response.dto';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 

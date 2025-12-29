@@ -5,8 +5,6 @@ import {
   IsBoolean,
   IsEnum,
   MaxLength,
-  IsInt,
-  Min,
   ValidateNested,
   IsNotEmpty,
   MinLength,

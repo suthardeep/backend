@@ -56,7 +56,7 @@ export class HomepageController {
   async update(
     @Param('id') id: string,
     @Body() updateHomepageDto: UpdateHomepageDto,
-  ) {
+  ): Promise<unknown> {
     return this.homepageService.update(id, updateHomepageDto);
   }
 

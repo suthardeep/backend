@@ -10,6 +10,8 @@ import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { AavakUser } from '../../../../common/src/entities';
 import { OtpVerification } from '../entities/otp-verification.entity';
+import { LoginHistory } from '../entities/login-history.entity';
+import { Customer } from '../../../customer-service/src/entities/customer.entity';
 import { SendOtpDto } from '../dto/send-otp.dto';
 import { VerifyOtpDto } from '../dto/verify-otp.dto';
 import { SendOtpResponseDto } from '../dto/send-otp-response.dto';
@@ -30,6 +32,12 @@ export class AuthService {
 
     @InjectRepository(OtpVerification)
     private otpRepository: Repository<OtpVerification>,
+
+    @InjectRepository(LoginHistory)
+    private loginHistoryRepository: Repository<LoginHistory>,
+
+    @InjectRepository(Customer)
+    private customerRepository: Repository<Customer>,
 
     private ssoClientService: SsoClientService,
     private configService: ConfigService,
@@ -128,7 +136,8 @@ export class AuthService {
 
       // Update user with SSO data
       const ssoUser = ssoResult.user as { id: string };
-      user.keycloakUserId = ssoUser.id; // Store SSO user ID
+      const keycloakUserId = ssoUser.id;
+      user.keycloakUserId = keycloakUserId; // Store SSO user ID
       user.phoneVerified = true;
       user.deviceId = dto.deviceId;
       user.fcmToken = dto.fcmToken;
@@ -142,6 +151,48 @@ export class AuthService {
 
       await this.aavakUserRepository.save(user);
 
+      // Create or find customer record with keycloakUserId as ID
+      let customer = await this.customerRepository.findOne({
+        where: { id: keycloakUserId },
+      });
+
+      // If fullName provided in verifyOtp, create/update customer
+      if (dto.fullName) {
+        if (!customer) {
+          customer = await this.customerRepository.save({
+            id: keycloakUserId,
+            fullName: dto.fullName,
+            isCompleted: true,
+          });
+        } else if (!customer.fullName) {
+          customer.fullName = dto.fullName;
+          customer.isCompleted = true;
+          await this.customerRepository.save(customer);
+        }
+      } else if (!customer) {
+        // Create empty customer record if doesn't exist
+        customer = await this.customerRepository.save({
+          id: keycloakUserId,
+          isCompleted: false,
+        });
+      }
+
+      // Log login history
+      try {
+        await this.loginHistoryRepository.save({
+          userId: keycloakUserId,
+          deviceId: dto.deviceId,
+          fcmToken: dto.fcmToken,
+          status: 'success',
+        });
+      } catch (error) {
+        // Log error but don't fail login
+        console.error('Failed to log login history:', error);
+      }
+
+      // isCustomer = true only if customer has fullName AND phoneVerified is true
+      const isCustomer = !!customer.fullName && user.phoneVerified;
+
       return {
         access_token: ssoResult.accessToken,
         refresh_token: ssoResult.refreshToken,
@@ -151,7 +202,7 @@ export class AuthService {
           aavakUserId: user.keycloakUserId,
           phone: user.phone,
           email: user.email ?? null,
-          fullName: user.fullName ?? null,
+          fullName: customer.fullName ?? null,
           platforms: user.platforms,
           phoneVerified: user.phoneVerified,
           emailVerified: user.emailVerified,
@@ -162,6 +213,7 @@ export class AuthService {
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
         },
+        isCustomer,
       };
     } catch (error) {
       if (error instanceof HttpException) {

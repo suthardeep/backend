@@ -17,7 +17,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { WarehouseRoleService } from '../services/warehouse-role.service';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
@@ -29,7 +28,6 @@ import {
   UpdateWarehouseRoleDto,
 } from '../dto/warehouse-role.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { WarehouseRoleListItemDto } from '../dto/warehouse-role-response.dto';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 

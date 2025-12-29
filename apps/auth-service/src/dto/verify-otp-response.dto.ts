@@ -116,4 +116,11 @@ export class VerifyOtpResponseDto {
     description: 'User information',
   })
   user: VerifyOtpUserDto;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Whether user has complete customer profile (fullName + phoneVerified)',
+  })
+  isCustomer: boolean;
 }

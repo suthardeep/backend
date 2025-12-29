@@ -12,7 +12,9 @@ import { AuthProfileService } from './services/auth-profile.service';
 
 // Entities
 import { OtpVerification } from './entities/otp-verification.entity';
+import { LoginHistory } from './entities/login-history.entity';
 import { AavakUser } from '../../../common/src/entities';
+import { Customer } from '../../customer-service/src/entities/customer.entity';
 
 // Import Common Module
 import { CommonModule } from '../../../common/src/common.module';
@@ -21,7 +23,12 @@ import { CommonModule } from '../../../common/src/common.module';
   imports: [
     ConfigModule.forRoot(),
     HttpModule,
-    TypeOrmModule.forFeature([OtpVerification, AavakUser]),
+    TypeOrmModule.forFeature([
+      OtpVerification,
+      AavakUser,
+      LoginHistory,
+      Customer,
+    ]),
     CommonModule,
   ],
   controllers: [AuthController],

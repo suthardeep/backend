@@ -15,6 +15,8 @@ import { CategoryModule } from '../../category-service/src/category.module';
 import { MediaModule } from '../../media/src/media.module';
 import { ProductModule } from '../../products/src/product.module';
 import { CmsModule } from '../../cms-service/src/cms.module';
+import { CartModule } from '../../cart/src/cart.module';
+import { AddressModule } from '../../address-service/src/address.module';
 
 // Global providers
 import { APP_FILTER } from '@nestjs/core';
@@ -42,6 +44,8 @@ import { HttpExceptionFilter } from '../../../common/src/filters/http-exception.
     MediaModule,
     ProductModule,
     CmsModule,
+    CartModule,
+    AddressModule,
   ],
   providers: [
     {

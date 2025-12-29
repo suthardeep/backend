@@ -211,7 +211,7 @@ export class BannerService {
         banner.rank = bannerRank.rank;
         await this.bannerRepository.save(banner);
         updated++;
-      } catch (error) {
+      } catch {
         failed.push(bannerRank.bannerId);
       }
     }

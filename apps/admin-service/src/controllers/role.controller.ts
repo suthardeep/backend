@@ -25,7 +25,6 @@ import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateRoleDto, UpdateRoleDto } from '../dto/role.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { RoleListItemDto } from '../dto/role-response.dto';
 import { AuthenticatedRequest } from '../../../../common/src/interfaces/auth-request.interface';
 

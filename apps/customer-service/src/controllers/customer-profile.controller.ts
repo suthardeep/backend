@@ -1,7 +1,7 @@
 import {
   Controller,
-  Post,
   Get,
+  Patch,
   Body,
   Req,
   HttpStatus,
@@ -20,7 +20,6 @@ import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
 import { CustomerService } from '../services/customer.service';
-import { CreateCustomerProfileDto } from '../dto/create-customer-profile.dto';
 import { CustomerProfileResponseDto } from '../dto/customer-profile-response.dto';
 
 @ApiTags('Customer Profile')
@@ -29,37 +28,6 @@ import { CustomerProfileResponseDto } from '../dto/customer-profile-response.dto
 @ApiBearerAuth('bearerAuth')
 export class CustomerProfileController {
   constructor(private readonly customerService: CustomerService) {}
-
-  @Post('profile')
-  @UseGuards(JwtAuthGuard)
-  @UseInterceptors(TransformInterceptor)
-  @ApiOperation({ summary: 'Create customer profile' })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Customer profile created successfully',
-  })
-  @ApiResponse({
-    status: HttpStatus.UNAUTHORIZED,
-    description: 'Invalid or expired token',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input or profile already exists',
-  })
-  async createProfile(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: CreateCustomerProfileDto,
-  ): Promise<CustomerProfileResponseDto> {
-    // JwtAuthGuard already validated the token
-    const keycloakUserId = req.user.sub;
-    const authHeader = req.headers.authorization || '';
-
-    return await this.customerService.createCustomerProfile(
-      keycloakUserId,
-      dto,
-      authHeader,
-    );
-  }
 
   @Get('profile')
   @UseGuards(JwtAuthGuard)
@@ -85,5 +53,30 @@ export class CustomerProfileController {
     const authHeader = req.headers.authorization || '';
 
     return await this.customerService.getProfile(keycloakUserId, authHeader);
+  }
+
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(TransformInterceptor)
+  @ApiOperation({ summary: 'Update customer profile' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Profile updated successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Invalid or expired token',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Customer not found',
+  })
+  async updateProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body()
+    dto: { email?: string; fullName?: string; profileImageUrl?: string },
+  ) {
+    const userId = req.user.sub;
+    return await this.customerService.updateProfile(userId, dto);
   }
 }

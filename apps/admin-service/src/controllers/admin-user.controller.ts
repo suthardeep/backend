@@ -15,7 +15,6 @@ import {
   ApiOperation,
   ApiBearerAuth,
   ApiOkResponse,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { AdminUserService } from '../services/admin-user.service';
 import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
@@ -25,7 +24,6 @@ import { HttpExceptionFilter } from '../../../../common/src/filters';
 import { CreateSubAdminDto } from '../dto/create-sub-admin.dto';
 import { UpdateSubAdminDto } from '../dto/update-sub-admin.dto';
 import { PaginationQueryDto, PaginatedDataDto } from '../../../../common/src';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 import { SubAdminListItemDto } from '../dto/sub-admin-response.dto';
 
 @ApiTags('Sub-Admins')

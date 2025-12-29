@@ -219,7 +219,13 @@ export class PublicProductService {
     };
 
     ratingDistribution.forEach((item) => {
-      distribution[item.rating] = parseInt(item.count);
+      const ratingItem = item as {
+        rating: string | number;
+        count: string | number;
+      };
+      distribution[ratingItem.rating as keyof typeof distribution] = parseInt(
+        String(ratingItem.count),
+      );
     });
 
     const totalPages = Math.ceil(totalRows / limit);
@@ -354,7 +360,10 @@ export class PublicProductService {
     }
 
     const productIds = await variantQuery.getRawMany();
-    const ids = productIds.map((row) => row.variant_productId);
+    const ids = productIds.map((row) => {
+      const rawRow = row as { variant_productId: string };
+      return rawRow.variant_productId;
+    });
 
     if (ids.length > 0) {
       queryBuilder.andWhere('product.id IN (:...ids)', { ids });

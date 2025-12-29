@@ -20,7 +20,6 @@ import { JwtAuthGuard } from '../../../../common/src/guards/jwt-auth.guard';
 import { RolesGuard, Roles } from '../../../../common/src';
 import { TransformInterceptor } from '../../../../common/src/interceptors';
 import { PaginationQueryDto } from '../../../../common/src';
-import { ResponseUtil } from '../../../../common/src/utils/response.util';
 
 @ApiTags('Pricing Tiers')
 @ApiBearerAuth('bearerAuth')
@@ -40,13 +39,16 @@ export class PricingTierController {
   @Get()
   @Roles('admin')
   @ApiOperation({ summary: 'Get all pricing tiers' })
-  async getAll(@Query() query: PaginationQueryDto) {
-    const result = await this.pricingTierService.findAll(
+  async getAll(@Query() query: PaginationQueryDto): Promise<unknown> {
+    const result = (await this.pricingTierService.findAll(
       query.page || 1,
       query.pageSize || 20,
       query.search,
-    );
-    return { data: result.data, meta: result.meta };
+    )) as unknown;
+    return {
+      data: (result as Record<string, unknown>).data,
+      meta: (result as Record<string, unknown>).meta,
+    };
   }
 
   @Get(':id')

@@ -89,9 +89,10 @@ export class CustomerProfileResponseDto {
 
   @ApiProperty({
     example: true,
-    description: 'Whether customer profile exists in database',
+    description:
+      'Whether user has complete customer profile (fullName + phoneVerified)',
   })
-  hasCustomerProfile: boolean;
+  isCustomer: boolean;
 
   @ApiProperty({
     example: '2024-01-01T00:00:00.000Z',

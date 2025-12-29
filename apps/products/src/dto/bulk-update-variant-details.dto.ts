@@ -45,7 +45,10 @@ export class UpdateVariantDetailItemDto {
     required: false,
   })
   @IsOptional()
-  @ValidateIf((o) => o.targetGender !== '' && o.targetGender !== null)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { targetGender?: string };
+    return obj.targetGender !== '' && obj.targetGender !== null;
+  })
   @IsEnum(['Unisex', 'Male', 'Female'])
   targetGender?: string;
 
@@ -66,7 +69,10 @@ export class UpdateVariantDetailItemDto {
     required: false,
   })
   @IsOptional()
-  @ValidateIf((o) => o.eanUpc !== '' && o.eanUpc !== null)
+  @ValidateIf((o: unknown) => {
+    const obj = o as { eanUpc?: string };
+    return obj.eanUpc !== '' && obj.eanUpc !== null;
+  })
   @IsString()
   @MinLength(8)
   @MaxLength(13)
