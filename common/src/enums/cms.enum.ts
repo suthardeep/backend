@@ -38,6 +38,13 @@ export enum TextAlignEnum {
     RIGHT = 'RIGHT',
 }
 
+export enum FontStyleEnum {
+    NORMAL = 'NORMAL',
+    MEDIUM = 'MEDIUM',
+    BOLD = 'BOLD',
+    SEMI_BOLD = 'SEMI_BOLD',
+}
+
 export enum GradientDirectionEnum {
     TO_BOTTOM = 'TO_BOTTOM',
     TO_TOP = 'TO_TOP',

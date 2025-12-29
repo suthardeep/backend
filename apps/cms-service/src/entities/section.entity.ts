@@ -9,6 +9,7 @@ import {
 import {
   SourceTypeEnum,
   TextAlignEnum,
+  FontStyleEnum,
   DisplayTypeEnum,
   CtaTypeEnum,
   ActionTypeEnum,
@@ -20,8 +21,7 @@ export interface TextDecoration {
   color: string;
   align: TextAlignEnum;
   size: number;
-  bold: boolean;
-  italic: boolean;
+  fontStyle: FontStyleEnum;
 }
 
 export interface CtaConfig {

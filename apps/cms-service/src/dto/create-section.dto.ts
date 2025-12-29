@@ -19,6 +19,7 @@ import {
 import { Type } from 'class-transformer';
 import {
   TextAlignEnum,
+  FontStyleEnum,
   DisplayTypeEnum,
   CtaTypeEnum,
   ActionTypeEnum,
@@ -43,13 +44,9 @@ export class TextDecorationDto {
   @Max(72)
   size: number;
 
-  @ApiProperty({ example: true })
-  @IsBoolean()
-  bold: boolean;
-
-  @ApiProperty({ example: false })
-  @IsBoolean()
-  italic: boolean;
+  @ApiProperty({ enum: FontStyleEnum, example: FontStyleEnum.BOLD })
+  @IsEnum(FontStyleEnum)
+  fontStyle: FontStyleEnum;
 }
 
 // ===== CTA CONFIG (Type-safe discriminated union) =====
