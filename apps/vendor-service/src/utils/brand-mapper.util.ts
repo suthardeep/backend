@@ -26,9 +26,8 @@ export function mapBrandsToDto(
     selectedCategoryIds: brand.categories?.map((bc) => bc.categoryId) || [],
     website: brand.website,
     socialMedia: brand.socialMedia,
-    // Map new column names to old DTO property names for backward compatibility
-    brandDocumentIds: [], // Legacy field - will be populated from vendor_documents table later
-    brandDocumentUrls: [], // Legacy field - will be populated from vendor_documents table later
+    brandDocuments: [], // Will be populated from vendor_details.brands JSON column
+    brandLogo: brand.brandLogoUrl || undefined,
   }));
 }
 
@@ -46,9 +45,7 @@ export function mapDtoToBrandEntity(
     natureOfBusiness: brandDto.natureOfBusiness,
     website: brandDto.website,
     socialMedia: brandDto.socialMedia,
-    // Map old DTO property names to new column names
     brandLogoUrl: brandDto.brandLogo,
-    brandLogoMediaId: brandDto.brandLogoId,
     isActive: true,
   };
 }
@@ -81,8 +78,11 @@ export function validateBrandConsistency(
     selectedCategoryIds: string[];
     website?: string;
     socialMedia?: string;
+    brandDocuments?: Array<{
+      groupName: string;
+      documents: Array<{ name: string; url: string }>;
+    }>;
     brandLogo?: string;
-    brandLogoId?: string;
   }>,
   tableBrands: BrandWithCategories[],
 ): {

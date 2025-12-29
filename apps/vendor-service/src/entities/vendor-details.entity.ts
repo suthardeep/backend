@@ -75,11 +75,14 @@ export class VendorDetails {
     selectedCategoryIds: string[];
     website?: string;
     socialMedia?: string;
-    brandDocumentIds?: string[]; // Legacy: Media IDs for audit
-    brandDocumentUrls?: string[]; // S3 URLs (primary storage)
-    documents?: { name: string; url: string }[]; // New: Labeled documents
+    brandDocuments?: Array<{
+      groupName: string; // e.g., "Certificates", "Licenses"
+      documents: Array<{
+        name: string; // e.g., "FSSAI License"
+        url: string; // S3 URL from media service
+      }>;
+    }>;
     brandLogo?: string; // Brand logo S3 URL
-    brandLogoId?: string; // Brand logo media ID for audit
   }>;
 
   // Banking Details

@@ -16,14 +16,32 @@ export enum NatureOfBusiness {
   IMPORTER = 'importer',
 }
 
-export class BrandDocumentDto {
-  @ApiProperty({ example: 'FSSAI' })
+export class BrandDocumentItemDto {
+  @ApiProperty({ example: 'FSSAI License' })
   @IsString()
   name: string;
 
   @ApiProperty({ example: 'https://bucket.s3.amazonaws.com/doc.pdf' })
   @IsString()
   url: string;
+}
+
+export class BrandDocumentGroupDto {
+  @ApiProperty({
+    example: 'Certificates',
+    description: 'Document group name from category config',
+  })
+  @IsString()
+  groupName: string;
+
+  @ApiProperty({
+    type: [BrandDocumentItemDto],
+    description: 'List of documents in this group',
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BrandDocumentItemDto)
+  documents: BrandDocumentItemDto[];
 }
 
 export class BrandDetailObject {
@@ -56,36 +74,23 @@ export class BrandDetailObject {
 
   @ApiProperty({
     required: false,
+    type: [BrandDocumentGroupDto],
+    description: 'Grouped brand documents (matches category config structure)',
     example: [
-      'https://bucket.s3.amazonaws.com/vendor-documents/brand-doc1.pdf',
+      {
+        groupName: 'Certificates',
+        documents: [
+          { name: 'FSSAI License', url: 'https://bucket.s3.amazonaws.com/certificates/fssai.pdf' },
+          { name: 'ISO Certificate', url: 'https://bucket.s3.amazonaws.com/certificates/iso.pdf' },
+        ],
+      },
     ],
-    description: 'Legacy: Brand document S3 URLs',
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  brandDocuments?: string[];
-
-  @ApiProperty({
-    required: false,
-    type: [BrandDocumentDto],
-    description: 'Labeled brand documents',
   })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => BrandDocumentDto)
-  documents?: BrandDocumentDto[];
-
-  @ApiProperty({
-    required: false,
-    example: ['uuid-1', 'uuid-2'],
-    description: 'Brand document media IDs for audit trail (optional)',
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  brandDocumentIds?: string[];
+  @Type(() => BrandDocumentGroupDto)
+  brandDocuments?: BrandDocumentGroupDto[];
 
   @ApiProperty({
     required: false,
@@ -95,15 +100,6 @@ export class BrandDetailObject {
   @IsOptional()
   @IsString()
   brandLogo?: string;
-
-  @ApiProperty({
-    required: false,
-    example: 'uuid-logo-123',
-    description: 'Brand logo media ID for audit trail (optional)',
-  })
-  @IsOptional()
-  @IsString()
-  brandLogoId?: string;
 }
 
 export class CreateBrandDetailsDto {

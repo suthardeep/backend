@@ -36,9 +36,6 @@ export class VendorBrand {
   @Column({ type: 'varchar', length: 500, nullable: true })
   brandLogoUrl?: string;
 
-  @Column({ type: 'varchar', length: 36, nullable: true })
-  brandLogoMediaId?: string;
-
   @Column({
     type: 'tinyint',
     default: 1,

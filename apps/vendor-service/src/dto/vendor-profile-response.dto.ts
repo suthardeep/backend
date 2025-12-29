@@ -14,14 +14,24 @@ export class RejectionHistoryItemDto {
   resolvedAt?: Date;
 }
 
+export class BrandDocumentItemResponseDto {
+  name: string;
+  url: string;
+}
+
+export class BrandDocumentGroupResponseDto {
+  groupName: string;
+  documents: BrandDocumentItemResponseDto[];
+}
+
 export class BrandDetailDto {
   brandName: string;
   natureOfBusiness: string;
   selectedCategoryIds: string[];
   website?: string;
   socialMedia?: string;
-  brandDocumentIds?: string[]; // Legacy: Media IDs for audit
-  brandDocumentUrls?: string[]; // S3 URLs (primary)
+  brandDocuments?: BrandDocumentGroupResponseDto[];
+  brandLogo?: string;
 }
 
 export class VendorProfileResponseDto {

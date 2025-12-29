@@ -231,17 +231,20 @@ export class VendorProfileService {
       // Use centralized helper to fetch and validate vendor
       const vendor = await this.fetchVendorWithDetails(vendorId);
 
-      // Collect all brand document URLs from all brands and validate
+      // Validate brand document URLs and brand logo
       brandData.brands.forEach((brand) => {
+        // Validate grouped brand documents
         if (brand.brandDocuments && brand.brandDocuments.length > 0) {
-          const hasValidUrls = brand.brandDocuments.every((url: string) =>
-            this.isValidS3Url(url),
-          );
-          if (!hasValidUrls) {
-            throw new BadRequestException(
-              `Brand "${brand.brandName}" has invalid document URLs`,
+          brand.brandDocuments.forEach((group) => {
+            const hasValidUrls = group.documents.every((doc) =>
+              this.isValidS3Url(doc.url),
             );
-          }
+            if (!hasValidUrls) {
+              throw new BadRequestException(
+                `Brand "${brand.brandName}" has invalid document URLs in group "${group.groupName}"`,
+              );
+            }
+          });
         }
 
         // Validate brand logo URL if provided
@@ -281,11 +284,8 @@ export class VendorProfileService {
         selectedCategoryIds: brand.selectedCategoryIds,
         website: brand.website,
         socialMedia: brand.socialMedia,
-        brandDocumentUrls: brand.brandDocuments,
-        documents: brand.documents,
-        brandDocumentIds: brand.brandDocumentIds,
+        brandDocuments: brand.brandDocuments, // Grouped documents structure
         brandLogo: brand.brandLogo,
-        brandLogoId: brand.brandLogoId,
       }));
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
