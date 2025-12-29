@@ -75,13 +75,6 @@ export class CategoryController {
     );
   }
 
-  @Get(':id')
-  @Roles('admin', 'vendor')
-  @ApiOperation({ summary: 'Get category by ID' })
-  async getCategoryById(@Param('id') id: string) {
-    return this.categoryService.getCategoryById(id);
-  }
-
   @Put(':id')
   @Roles('admin')
   @ApiOperation({ summary: 'Update category tree' })
@@ -90,6 +83,13 @@ export class CategoryController {
     @Body() dto: UpdateCategoryTreeDto,
   ) {
     return this.categoryService.updateCategory(id, dto);
+  }
+
+  @Get(':id')
+  @Roles('admin', 'vendor')
+  @ApiOperation({ summary: 'Get category by ID' })
+  async getCategoryById(@Param('id') id: string) {
+    return this.categoryService.getCategoryById(id);
   }
 }
 
