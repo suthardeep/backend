@@ -23,8 +23,8 @@ import { PricingTierService } from './services/pricing-tier.service';
     CommonModule,
   ],
   controllers: [
+    PricingTierController, // Must be before CategoryController (more specific route)
     CategoryController,
-    PricingTierController,
     CategoryRpcController,
   ],
   providers: [CategoryService, PricingTierService],
