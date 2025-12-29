@@ -42,31 +42,11 @@ export class BusinessDetailsDto {
   panCard: string;
 
   @ApiProperty({
-    required: false,
-    example: '550e8400-e29b-41d4-a716-446655440000',
-    description:
-      'Business PAN card media file UUID (optional, for audit trail)',
-  })
-  @IsOptional()
-  @IsUUID()
-  panCardId?: string;
-
-  @ApiProperty({
     example: 'https://bucket.s3.amazonaws.com/vendor-documents/certificate.pdf',
     description: 'Business registration certificate S3 URL',
   })
   @IsString()
   registrationCertificate: string;
-
-  @ApiProperty({
-    required: false,
-    example: '550e8400-e29b-41d4-a716-446655440001',
-    description:
-      'Registration certificate media file UUID (optional, for audit trail)',
-  })
-  @IsOptional()
-  @IsUUID()
-  registrationCertificateId?: string;
 }
 
 export class AuthorisedPersonDetailsDto {
@@ -90,32 +70,12 @@ export class AuthorisedPersonDetailsDto {
   panCard: string;
 
   @ApiProperty({
-    required: false,
-    example: '550e8400-e29b-41d4-a716-446655440002',
-    description:
-      'Authorized person PAN card media file UUID (optional, for audit trail)',
-  })
-  @IsOptional()
-  @IsUUID()
-  panCardId?: string;
-
-  @ApiProperty({
     example:
       'https://bucket.s3.amazonaws.com/vendor-documents/person-aadhar.pdf',
     description: 'Authorized person Aadhar card S3 URL',
   })
   @IsString()
   aadharCard: string;
-
-  @ApiProperty({
-    required: false,
-    example: '550e8400-e29b-41d4-a716-446655440003',
-    description:
-      'Authorized person Aadhar card media file UUID (optional, for audit trail)',
-  })
-  @IsOptional()
-  @IsUUID()
-  aadharCardId?: string;
 }
 
 export class CreateBusinessDetailsDto {
@@ -132,10 +92,8 @@ export class CreateBusinessDetailsDto {
       state: 'Karnataka',
       panCard:
         'https://bucket.s3.amazonaws.com/vendor-documents/business-pan.pdf',
-      panCardId: '550e8400-e29b-41d4-a716-446655440000',
       registrationCertificate:
         'https://bucket.s3.amazonaws.com/vendor-documents/business-cert.pdf',
-      registrationCertificateId: '550e8400-e29b-41d4-a716-446655440001',
     },
   })
   @ValidateNested()
@@ -152,10 +110,8 @@ export class CreateBusinessDetailsDto {
       email: 'john@example.com',
       panCard:
         'https://bucket.s3.amazonaws.com/vendor-documents/person-pan.pdf',
-      panCardId: '550e8400-e29b-41d4-a716-446655440002',
       aadharCard:
         'https://bucket.s3.amazonaws.com/vendor-documents/person-aadhar.pdf',
-      aadharCardId: '550e8400-e29b-41d4-a716-446655440003',
     },
   })
   @ValidateNested()
@@ -183,13 +139,4 @@ export class CreateBusinessDetailsDto {
   @IsOptional()
   @IsString()
   gstCertificate?: string;
-
-  @ApiProperty({
-    required: false,
-    example: '550e8400-e29b-41d4-a716-446655440004',
-    description: 'GST certificate media file UUID (optional, for audit trail)',
-  })
-  @IsOptional()
-  @IsUUID()
-  gstCertificateId?: string;
 }

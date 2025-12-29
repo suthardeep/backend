@@ -40,7 +40,6 @@ export class VendorProfileResponseDto {
   phone?: string | null;
   email?: string;
   fullName?: string;
-  businessName?: string;
   taxId?: string;
   gstNumber?: string;
   panNumber?: string;
@@ -54,29 +53,21 @@ export class VendorProfileResponseDto {
     city: string | null;
     state: string | null;
     panCard: string | null;
-    panCardId: string | null;
     registrationCertificate: string | null;
-    registrationCertificateId: string | null;
   } | null;
   authorisedPersonDetails?: {
     name: string | null;
     mobileNumber: string | null;
     email: string | null;
     panCard: string | null;
-    panCardId: string | null;
     aadharCard: string | null;
-    aadharCardId: string | null;
   } | null;
   bankDetails?: {
     accountNumber: string;
     ifscCode?: string;
     accountHolderName?: string;
-    bankProof?: string | null;
-    bankProofId?: string | null;
+    bankProof?: string;
   } | null;
-  accountNumber?: string;
-  ifscCode?: string;
-  accountHolderName?: string;
   verificationStatus: string;
   platforms?: string[];
   phoneVerified?: boolean;
@@ -91,21 +82,8 @@ export class VendorProfileResponseDto {
   isCompleted: boolean;
   onboardingStep: number;
 
-  // Document URLs (S3 - Primary)
-  panCardDocumentUrl?: string;
-  businessCertificateUrl?: string;
+  // GST Document (not in nested objects)
   gstCertificate?: string;
-  bankProofDocumentUrl?: string;
-  authorizedPersonPanCardUrl?: string;
-  authorizedPersonAadharCardUrl?: string;
-
-  // Document IDs (Legacy - Audit/Reference)
-  panCardDocumentId?: string;
-  businessCertificateId?: string;
-  gstCertificateId?: string;
-  bankProofDocumentId?: string;
-  authorizedPersonPanCardId?: string;
-  authorizedPersonAadharCardId?: string;
 
   // Rejection tracking fields
   rejectionStep?: number;

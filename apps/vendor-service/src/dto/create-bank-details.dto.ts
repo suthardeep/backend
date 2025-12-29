@@ -19,14 +19,5 @@ export class CreateBankDetailsDto {
     description: 'Bank proof document S3 URL (cancelled cheque/bank statement)',
   })
   @IsString()
-  bankProofDocument: string;
-
-  @ApiProperty({
-    required: false,
-    example: 'uuid-12345',
-    description: 'Bank proof document media ID for audit trail (optional)',
-  })
-  @IsOptional()
-  @IsString()
-  bankProofDocumentId?: string;
+  bankProof: string;
 }

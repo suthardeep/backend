@@ -321,7 +321,7 @@ export class VendorProfileService {
       const vendor = await this.fetchVendorWithDetails(vendorId);
 
       // Validate required bank proof document S3 URL
-      if (!this.isValidS3Url(bankData.bankProofDocument)) {
+      if (!this.isValidS3Url(bankData.bankProof)) {
         throw new BadRequestException(
           'Bank proof document must have a valid S3 URL',
         );
@@ -331,9 +331,7 @@ export class VendorProfileService {
       vendor.details.accountNumber = bankData.accountNumber;
       vendor.details.ifscCode = bankData.ifscCode;
       vendor.details.accountHolderName = bankData.accountHolderName;
-      vendor.details.bankProofDocumentUrl = bankData.bankProofDocument;
-      vendor.details.bankProofDocumentId =
-        bankData.bankProofDocumentId ?? undefined;
+      vendor.details.bankProofDocumentUrl = bankData.bankProof;
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
         4,
@@ -401,32 +399,20 @@ export class VendorProfileService {
         vendor.details.hasGST = true;
         vendor.details.selfDeclared = false;
         vendor.details.gstCertificate = businessData.gstCertificate;
-        vendor.details.gstCertificateId = businessData.gstCertificateId;
       } else if (businessData.selfDeclared) {
         vendor.details.hasGST = false;
         vendor.details.gstNumber = undefined;
         vendor.details.gstCertificate = undefined;
-        vendor.details.gstCertificateId = undefined;
       }
 
-      // Store S3 URLs directly + Media IDs (if provided)
+      // Store S3 URLs directly
       vendor.details.panCardDocumentUrl = businessData.businessDetails.panCard;
-      vendor.details.panCardDocumentId = businessData.businessDetails.panCardId;
-
       vendor.details.businessCertificateUrl =
         businessData.businessDetails.registrationCertificate;
-      vendor.details.businessCertificateId =
-        businessData.businessDetails.registrationCertificateId;
-
       vendor.details.authorizedPersonPanCardUrl =
         businessData.authorisedPersonDetails.panCard;
-      vendor.details.authorizedPersonPanCardId =
-        businessData.authorisedPersonDetails.panCardId;
-
       vendor.details.authorizedPersonAadharCardUrl =
         businessData.authorisedPersonDetails.aadharCard;
-      vendor.details.authorizedPersonAadharCardId =
-        businessData.authorisedPersonDetails.aadharCardId;
 
       vendor.details.onboardingStep = Math.max(
         vendor.details.onboardingStep,
@@ -1011,7 +997,6 @@ export class VendorProfileService {
   private mapBusinessDetails(vendor: Vendor) {
     const details = vendor.details;
     return {
-      businessName: details?.businessName,
       gstNumber: details?.gstNumber,
       selfDeclared: details?.selfDeclared ?? false,
     };
@@ -1029,9 +1014,7 @@ export class VendorProfileService {
       city: details.businessAddress.city || null,
       state: details.businessAddress.state || null,
       panCard: details.panCardDocumentUrl || null,
-      panCardId: details.panCardDocumentId || null,
       registrationCertificate: details.businessCertificateUrl || null,
-      registrationCertificateId: details.businessCertificateId || null,
     };
   }
 
@@ -1044,9 +1027,7 @@ export class VendorProfileService {
       mobileNumber: details.authorisedPersonDetails.mobileNumber || null,
       email: details.authorisedPersonDetails.email || null,
       panCard: details.authorizedPersonPanCardUrl || null,
-      panCardId: details.authorizedPersonPanCardId || null,
       aadharCard: details.authorizedPersonAadharCardUrl || null,
-      aadharCardId: details.authorizedPersonAadharCardId || null,
     };
   }
 
@@ -1058,8 +1039,7 @@ export class VendorProfileService {
       accountNumber: details.accountNumber,
       ifscCode: details.ifscCode,
       accountHolderName: details.accountHolderName,
-      bankProof: details.bankProofDocumentUrl || null,
-      bankProofId: details.bankProofDocumentId || null,
+      bankProof: details.bankProofDocumentUrl,
     };
   }
 
@@ -1067,7 +1047,6 @@ export class VendorProfileService {
     const details = vendor.details;
     return {
       gstCertificate: details?.gstCertificate,
-      gstCertificateId: details?.gstCertificateId,
     };
   }
 
@@ -1179,15 +1158,15 @@ export class VendorProfileService {
     if (!vendor?.details?.hasGST && !vendor?.details?.selfDeclared) {
       step2Requirements.push('GST number or self-declaration');
     }
-    if (!vendor?.details?.panCardDocumentId)
+    if (!vendor?.details?.panCardDocumentUrl)
       step2Requirements.push('Business PAN card document');
-    if (!vendor?.details?.authorizedPersonPanCardId)
+    if (!vendor?.details?.authorizedPersonPanCardUrl)
       step2Requirements.push('Authorized person PAN card document');
-    if (!vendor?.details?.authorizedPersonAadharCardId)
+    if (!vendor?.details?.authorizedPersonAadharCardUrl)
       step2Requirements.push('Authorized person Aadhar card document');
-    if (!vendor?.details?.businessCertificateId)
+    if (!vendor?.details?.businessCertificateUrl)
       step2Requirements.push('Business registration certificate');
-    if (vendor?.details?.hasGST && !vendor?.details?.gstCertificateId)
+    if (vendor?.details?.hasGST && !vendor?.details?.gstCertificate)
       step2Requirements.push('GST certificate document');
 
     // Step 3: Brand Details
@@ -1215,7 +1194,7 @@ export class VendorProfileService {
     if (!vendor?.details?.ifscCode) step4Requirements.push('IFSC code');
     if (!vendor?.details?.accountHolderName)
       step4Requirements.push('Account holder name');
-    if (!vendor?.details?.bankProofDocumentId)
+    if (!vendor?.details?.bankProofDocumentUrl)
       step4Requirements.push('Bank proof document');
 
     // Step 5: Verification
@@ -1247,11 +1226,11 @@ export class VendorProfileService {
           vendor?.details?.businessName &&
           vendor?.details?.businessAddress &&
           (vendor?.details?.hasGST || vendor?.details?.selfDeclared) &&
-          vendor?.details?.panCardDocumentId &&
-          vendor?.details?.authorizedPersonPanCardId &&
-          vendor?.details?.authorizedPersonAadharCardId &&
-          vendor?.details?.businessCertificateId &&
-          (!vendor?.details?.hasGST || vendor?.details?.gstCertificateId)
+          vendor?.details?.panCardDocumentUrl &&
+          vendor?.details?.authorizedPersonPanCardUrl &&
+          vendor?.details?.authorizedPersonAadharCardUrl &&
+          vendor?.details?.businessCertificateUrl &&
+          (!vendor?.details?.hasGST || vendor?.details?.gstCertificate)
         ),
         required: true,
         missingRequirements: step2Requirements,
@@ -1290,7 +1269,7 @@ export class VendorProfileService {
           vendor?.details?.accountNumber &&
           vendor?.details?.ifscCode &&
           vendor?.details?.accountHolderName &&
-          vendor?.details?.bankProofDocumentId
+          vendor?.details?.bankProofDocumentUrl
         ),
         required: true,
         missingRequirements: step4Requirements,

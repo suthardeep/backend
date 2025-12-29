@@ -95,42 +95,24 @@ export class VendorDetails {
   @Column({ nullable: true })
   accountHolderName?: string;
 
-  // Document References
+  // Document References (S3 URLs only)
   @Column({ nullable: true })
-  panCardDocumentId?: string; // Business PAN card (legacy: Media ID for audit)
+  panCardDocumentUrl?: string; // Business PAN card
 
   @Column({ nullable: true })
-  panCardDocumentUrl?: string; // Business PAN card (S3 URL - primary)
+  authorizedPersonPanCardUrl?: string; // Authorized person PAN card
 
   @Column({ nullable: true })
-  authorizedPersonPanCardId?: string; // Authorized person PAN card (legacy)
+  authorizedPersonAadharCardUrl?: string; // Authorized person Aadhar card
 
   @Column({ nullable: true })
-  authorizedPersonPanCardUrl?: string; // Authorized person PAN card (S3 URL)
+  businessCertificateUrl?: string; // Business registration certificate
 
   @Column({ nullable: true })
-  authorizedPersonAadharCardId?: string; // Authorized person Aadhar card (legacy)
+  gstCertificate?: string; // GST certificate
 
   @Column({ nullable: true })
-  authorizedPersonAadharCardUrl?: string; // Authorized person Aadhar card (S3 URL)
-
-  @Column({ nullable: true })
-  businessCertificateId?: string; // Legacy
-
-  @Column({ nullable: true })
-  businessCertificateUrl?: string; // S3 URL - primary
-
-  @Column({ nullable: true })
-  gstCertificateId?: string; // Legacy
-
-  @Column({ nullable: true })
-  gstCertificate?: string; // S3 URL - primary
-
-  @Column({ nullable: true })
-  bankProofDocumentId?: string; // Legacy
-
-  @Column({ nullable: true })
-  bankProofDocumentUrl?: string; // S3 URL - primary
+  bankProofDocumentUrl?: string; // Bank proof document
 
   // Verification and Status Fields
   @Column({ default: 'pending' })
