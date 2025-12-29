@@ -1017,7 +1017,7 @@ export class VendorProfileService {
     };
   }
 
-  private mapBusinessAddress(vendor: Vendor) {
+  private mapBusinessDetailsResponse(vendor: Vendor) {
     const details = vendor.details;
     if (!details?.businessAddress) return null;
 
@@ -1128,7 +1128,7 @@ export class VendorProfileService {
       onboardingStep: details?.onboardingStep ?? 0,
 
       // Complex nested objects - from fragment mappers
-      businessAddress: this.mapBusinessAddress(vendor),
+      businessDetails: this.mapBusinessDetailsResponse(vendor),
       authorisedPersonDetails: this.mapAuthorisedPersonDetails(vendor),
       bankDetails: this.mapBankDetails(vendor),
 

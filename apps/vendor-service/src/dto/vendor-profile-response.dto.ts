@@ -46,7 +46,7 @@ export class VendorProfileResponseDto {
   panNumber?: string;
   selfDeclared?: boolean;
   brands?: BrandDetailDto[];
-  businessAddress?: {
+  businessDetails?: {
     name: string | null;
     addressLine1: string | null;
     addressLine2: string | null;
