@@ -1097,8 +1097,8 @@ export class VendorProfileService {
       // Document URLs - from fragment
       ...documentUrls,
 
-      // Brands - direct mapping
-      brands: details?.brands,
+      // Brands - direct mapping (return empty array if no brands)
+      brands: details?.brands || [],
 
       // Status fields
       verificationStatus: details?.verificationStatus || 'pending',
