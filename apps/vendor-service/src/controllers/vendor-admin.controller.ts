@@ -28,6 +28,7 @@ import {
   RejectVendorDto,
 } from '../dto/vendor-admin-action.dto';
 import { AuthenticatedRequest } from '../../../../common/src/types/auth.types';
+import { PaginationQueryDto } from '../../../../common/src/dto/pagination-query.dto';
 
 /**
  * Admin endpoints for vendor management
@@ -104,6 +105,19 @@ export class VendorAdminController {
       pageSize,
     });
     return result;
+  }
+
+  @Get('brands')
+  @ApiOperation({
+    summary: 'Search brands (Admin only)',
+    description: 'Search all vendor brands with pagination',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Brands retrieved successfully',
+  })
+  async searchBrands(@Query() query: PaginationQueryDto) {
+    return this.vendorProfileService.searchBrands(query);
   }
 
   @Get(':id')

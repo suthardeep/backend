@@ -26,7 +26,12 @@ import {
   VendorVerificationResponseDto,
   VendorRejectionResponseDto,
 } from '../dto/vendor-admin-response.dto';
-import { PaginationMetaDto } from '../../../../common/src/dto/pagination-response.dto';
+import {
+  PaginationMetaDto,
+  PaginatedResponseDto,
+} from '../../../../common/src/dto/pagination-response.dto';
+import { PaginationQueryDto } from '../../../../common/src/dto/pagination-query.dto';
+import { PaginationHelper } from '../../../../common/src/helpers/pagination.helper';
 import {
   mapDtoToBrandEntity,
   mapBrandToMyBrandsResponse,
@@ -1384,5 +1389,40 @@ export class VendorProfileService {
       id: v.id,
       businessName: v.details?.businessName || 'Unknown Vendor',
     }));
+  }
+
+  /**
+   * Search brands with pagination (Admin only)
+   */
+  async searchBrands(
+    query: PaginationQueryDto,
+  ): Promise<PaginatedResponseDto<VendorBrand>> {
+    const page = query.getCurrentPage();
+    const pageSize = PaginationHelper.normalizePageSize(query.pageSize || 20);
+    const skip = PaginationHelper.getSkip(page, pageSize);
+
+    // Build query
+    const queryBuilder = this.vendorBrandRepository
+      .createQueryBuilder('brand')
+      .where('brand.isActive = :isActive', { isActive: true });
+
+    // Apply search filter
+    if (query.search) {
+      queryBuilder.andWhere('brand.brandName LIKE :search', {
+        search: `%${query.search}%`,
+      });
+    }
+
+    // Get total count
+    const totalRows = await queryBuilder.getCount();
+
+    // Get paginated data
+    const brands = await queryBuilder
+      .orderBy('brand.createdAt', 'DESC')
+      .skip(skip)
+      .take(pageSize)
+      .getMany();
+
+    return PaginationHelper.buildResponse(brands, page, pageSize, totalRows);
   }
 }
