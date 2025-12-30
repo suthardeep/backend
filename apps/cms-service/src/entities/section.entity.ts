@@ -24,12 +24,16 @@ export interface TextDecoration {
   fontStyle: FontStyleEnum;
 }
 
+export interface TargetItem {
+  id: string;
+  name: string;
+}
+
 export interface CtaConfig {
   ctaType: CtaTypeEnum;
   label?: string;
   actionType: ActionTypeEnum;
-  targetValue: string; // Simplified: single field for all action types
-  targetName?: string;
+  targets: TargetItem[]; // Future-proof: array of targets with id and name
 }
 
 export interface ContentCondition {
@@ -38,10 +42,15 @@ export interface ContentCondition {
   value: any;
 }
 
+export interface SelectedItem {
+  id: string;
+  name: string;
+}
+
 export interface ContentConfig {
   sourceType: SourceTypeEnum;
   selectionType: 'MANUAL' | 'CONDITION';
-  selectedIds?: string[];
+  selectedItems?: SelectedItem[]; // Array of items with id and name
   conditions?: ContentCondition[];
   limit?: number;
   sort?: string;

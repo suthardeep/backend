@@ -138,12 +138,12 @@ export class SectionService {
 
     if (contentConfig.selectionType === 'MANUAL') {
       if (
-        !contentConfig.selectedIds ||
-        contentConfig.selectedIds.length === 0
+        !contentConfig.selectedItems ||
+        contentConfig.selectedItems.length === 0
       ) {
-        throw new Error('selectedIds is required for MANUAL selection');
+        throw new Error('selectedItems is required for MANUAL selection');
       }
-      const ids = contentConfig.selectedIds.join(',');
+      const ids = contentConfig.selectedItems.map((item) => item.id).join(',');
       return `${baseUrl}?ids=${ids}`;
     }
 

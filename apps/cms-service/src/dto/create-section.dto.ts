@@ -49,6 +49,19 @@ export class TextDecorationDto {
   fontStyle: FontStyleEnum;
 }
 
+// ===== TARGET ITEM (Used in CTA) =====
+export class TargetItemDto {
+  @ApiProperty({ example: 'cat_123' })
+  @IsString()
+  @IsNotEmpty()
+  id: string;
+
+  @ApiProperty({ example: 'Electronics' })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+}
+
 // ===== CTA CONFIG (Type-safe discriminated union) =====
 export class CtaConfigDto {
   @ApiProperty({ enum: CtaTypeEnum })
@@ -68,16 +81,14 @@ export class CtaConfigDto {
   @IsEnum(ActionTypeEnum)
   actionType: ActionTypeEnum;
 
-  // Simple: just store the target value and optional display name
-  @ApiProperty({ example: 'cat_123 or brand_456 or /page/name' })
-  @IsString()
-  @IsNotEmpty()
-  targetValue: string;
-
-  @ApiProperty({ required: false, example: 'Electronics or Samsung' })
-  @IsString()
-  @IsOptional()
-  targetName?: string;
+  // Future-proof: array of targets with id and name
+  @ApiProperty({ type: [TargetItemDto], example: [{ id: 'cat_123', name: 'Electronics' }] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => TargetItemDto)
+  @ArrayMinSize(1)
+  @ArrayMaxSize(10)
+  targets: TargetItemDto[];
 }
 
 // ===== CONTENT CONFIG (Separated concerns) =====
@@ -97,6 +108,18 @@ export class ContentConditionDto {
   value: any;
 }
 
+export class SelectedItemDto {
+  @ApiProperty({ example: 'e151747d-639f-4312-b73d-6cfe8dc37c43' })
+  @IsString()
+  @IsNotEmpty()
+  id: string;
+
+  @ApiProperty({ example: 'Product Name' })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+}
+
 export class ContentConfigDto {
   @ApiProperty({ enum: SourceTypeEnum })
   @IsEnum(SourceTypeEnum)
@@ -107,16 +130,17 @@ export class ContentConfigDto {
   @IsNotEmpty()
   selectionType: 'MANUAL' | 'CONDITION';
 
-  @ApiProperty({ required: false, type: [String] })
+  @ApiProperty({ required: false, type: [SelectedItemDto] })
   @ValidateIf((o: unknown) => {
     const obj = o as { selectionType?: string };
     return obj.selectionType === 'MANUAL';
   })
   @IsArray()
-  @IsString({ each: true })
+  @ValidateNested({ each: true })
+  @Type(() => SelectedItemDto)
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
-  selectedIds?: string[];
+  selectedItems?: SelectedItemDto[];
 
   @ApiProperty({ required: false, type: [ContentConditionDto] })
   @ValidateIf((o: unknown) => {
