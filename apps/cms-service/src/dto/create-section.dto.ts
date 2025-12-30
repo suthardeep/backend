@@ -82,7 +82,10 @@ export class CtaConfigDto {
   actionType: ActionTypeEnum;
 
   // Future-proof: array of targets with id and name
-  @ApiProperty({ type: [TargetItemDto], example: [{ id: 'cat_123', name: 'Electronics' }] })
+  @ApiProperty({
+    type: [TargetItemDto],
+    example: [{ id: 'cat_123', name: 'Electronics' }],
+  })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TargetItemDto)
@@ -169,24 +172,20 @@ export class DisplaySettingsDto {
   @IsEnum(DisplayTypeEnum)
   displayType: DisplayTypeEnum;
 
+  // COMMON (works for SLIDER and HORIZONTAL_LIST)
+  @ApiProperty({ required: false, example: true })
+  @IsBoolean()
+  @IsOptional()
+  autoPlay?: boolean;
+
   // SLIDER
   @ValidateIf((o: unknown) => {
     const obj = o as { displayType?: string };
     return obj.displayType === DisplayTypeEnum.SLIDER;
   })
   @IsNumber()
-  @Min(1000)
-  @Max(10000)
   @IsOptional()
   interval?: number;
-
-  @ValidateIf((o: unknown) => {
-    const obj = o as { displayType?: string };
-    return obj.displayType === DisplayTypeEnum.SLIDER;
-  })
-  @IsBoolean()
-  @IsOptional()
-  autoPlay?: boolean;
 
   @ValidateIf((o: unknown) => {
     const obj = o as { displayType?: string };
@@ -210,8 +209,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
   })
   @IsNumber()
-  @Min(1)
-  @Max(3)
   @IsOptional()
   numberOfLines?: number;
 
@@ -220,8 +217,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
   })
   @IsNumber()
-  @Min(0)
-  @Max(50)
   @IsOptional()
   spacing?: number;
 
@@ -230,8 +225,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.HORIZONTAL_LIST;
   })
   @IsNumber()
-  @Min(100)
-  @Max(500)
   @IsOptional()
   itemWidth?: number;
 
@@ -241,8 +234,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.GRID;
   })
   @IsNumber()
-  @Min(1)
-  @Max(6)
   @IsOptional()
   columnsMax?: number;
 
@@ -251,8 +242,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.GRID;
   })
   @IsNumber()
-  @Min(1)
-  @Max(10)
   @IsOptional()
   rowsMax?: number;
 
@@ -261,8 +250,6 @@ export class DisplaySettingsDto {
     return obj.displayType === DisplayTypeEnum.GRID;
   })
   @IsNumber()
-  @Min(0)
-  @Max(50)
   @IsOptional()
   gridSpacing?: number;
 }
@@ -315,10 +302,9 @@ export class SectionStylingDto {
   @IsOptional()
   gradientConfig?: GradientConfigDto;
 
-  @ApiProperty({ example: 12, minimum: 0, maximum: 50 })
+  @ApiProperty({ example: 12 })
   @IsNumber()
-  @Min(0)
-  @Max(50)
+  @IsOptional()
   roundness: number;
 
   @ApiProperty({ required: false })
@@ -326,6 +312,11 @@ export class SectionStylingDto {
   @IsUrl()
   @IsOptional()
   backgroundImageUrl?: string;
+
+  @ApiProperty({ example: false })
+  @IsBoolean()
+  @IsOptional()
+  hasTransparentBackground?: boolean;
 }
 
 // ===== MAIN CREATE SECTION DTO =====

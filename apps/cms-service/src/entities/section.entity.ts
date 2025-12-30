@@ -58,9 +58,10 @@ export interface ContentConfig {
 
 export interface DisplaySettings {
   displayType: DisplayTypeEnum;
+  // Common
+  autoPlay?: boolean;
   // SLIDER
   interval?: number;
-  autoPlay?: boolean;
   showDots?: boolean;
   showArrows?: boolean;
   // HORIZONTAL_LIST
@@ -89,6 +90,7 @@ export interface SectionStyling {
   gradientConfig?: GradientConfig;
   roundness: number;
   backgroundImageUrl?: string;
+  hasTransparentBackground?: boolean;
 }
 
 @Entity('sections')

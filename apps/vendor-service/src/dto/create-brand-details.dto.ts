@@ -80,8 +80,14 @@ export class BrandDetailObject {
       {
         groupName: 'Certificates',
         documents: [
-          { name: 'FSSAI License', url: 'https://bucket.s3.amazonaws.com/certificates/fssai.pdf' },
-          { name: 'ISO Certificate', url: 'https://bucket.s3.amazonaws.com/certificates/iso.pdf' },
+          {
+            name: 'FSSAI License',
+            url: 'https://bucket.s3.amazonaws.com/certificates/fssai.pdf',
+          },
+          {
+            name: 'ISO Certificate',
+            url: 'https://bucket.s3.amazonaws.com/certificates/iso.pdf',
+          },
         ],
       },
     ],
