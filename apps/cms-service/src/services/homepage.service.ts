@@ -14,6 +14,8 @@ import {
   HomepagePublicQueryDto,
 } from '../dto/homepage-query.dto';
 import { PlatformEnum } from '../../../../common/src/enums/cms.enum';
+import { PaginationMetaDto } from '../../../../common/src/dto/pagination-response.dto';
+import { PaginationHelper } from '../../../../common/src/helpers/pagination.helper';
 
 @Injectable()
 export class HomepageService {
@@ -22,7 +24,7 @@ export class HomepageService {
     private readonly homepageRepository: Repository<Homepage>,
     @InjectRepository(Section)
     private readonly sectionRepository: Repository<Section>,
-  ) {}
+  ) { }
 
   async create(createHomepageDto: CreateHomepageDto): Promise<Homepage> {
     // Check if version already exists
@@ -79,9 +81,11 @@ export class HomepageService {
     return savedHomepage;
   }
 
-  async findAll(query: HomepageListQueryDto) {
+  async findAll(
+    query: HomepageListQueryDto,
+  ): Promise<{ data: Homepage[]; meta: PaginationMetaDto }> {
+    const currentPage = query.getCurrentPage();
     const {
-      page = 1,
       pageSize = 20,
       platform,
       status,
@@ -117,20 +121,23 @@ export class HomepageService {
       );
     }
 
+    const skip = PaginationHelper.getSkip(currentPage, pageSize);
+
     queryBuilder
       .orderBy('homepage.createdAt', 'DESC')
-      .skip((page - 1) * pageSize)
+      .skip(skip)
       .take(pageSize);
 
     const [data, total] = await queryBuilder.getManyAndCount();
 
-    return {
-      data,
+    const meta = PaginationHelper.buildMeta(
+      currentPage,
+      pageSize,
       total,
-      page,
-      limit: pageSize,
-      totalPages: Math.ceil(total / pageSize),
-    };
+      data.length,
+    );
+
+    return { data, meta };
   }
 
   async findById(id: string): Promise<Homepage> {
