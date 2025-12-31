@@ -102,7 +102,7 @@ export class AuthService {
 
       throw new InternalServerErrorException(
         'Failed to send OTP: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -135,14 +135,12 @@ export class AuthService {
         .digest('hex');
 
       // Update user with SSO data
-      const ssoUser = ssoResult.user as { id: string };
-      const keycloakUserId = ssoUser.id;
+      const keycloakUserId = ssoResult.user.id;
       user.keycloakUserId = keycloakUserId; // Store SSO user ID
       user.phoneVerified = true;
       user.deviceId = dto.deviceId;
       user.fcmToken = dto.fcmToken;
-      user.hashToken =
-        (ssoResult as { hashToken?: string }).hashToken || hashToken; // Use SSO hash token or generate local one
+      user.hashToken = ssoResult.hashToken || hashToken; // Use SSO hash token or generate local one
 
       // Add current platform if not exists
       if (!user.platforms.includes(this.currentPlatform)) {
@@ -176,6 +174,19 @@ export class AuthService {
           isCompleted: false,
         });
       }
+
+      // Sync referral data from SSO
+      if (ssoResult.user.referralCode) {
+        customer.referralCode = ssoResult.user.referralCode;
+      }
+      if (ssoResult.user.referredByCode) {
+        customer.referredByCode = ssoResult.user.referredByCode;
+      }
+      if (ssoResult.user.referralCount !== undefined) {
+        customer.referralCount = ssoResult.user.referralCount || 0;
+      }
+      // Save customer with synced referral data
+      customer = await this.customerRepository.save(customer);
 
       // Log login history
       try {
@@ -212,6 +223,9 @@ export class AuthService {
           hashToken: user.hashToken ?? null,
           createdAt: user.createdAt,
           updatedAt: user.updatedAt,
+          referralCode: customer.referralCode ?? null,
+          referredByCode: customer.referredByCode ?? null,
+          referralCount: customer.referralCount ?? 0,
         },
         isCustomer,
       };
@@ -221,7 +235,7 @@ export class AuthService {
       }
       throw new InternalServerErrorException(
         'OTP verification failed: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -249,7 +263,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid refresh token = 401
         'Token refresh failed: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -315,7 +329,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid hash token = 401
         'Cross-platform login failed: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -345,7 +359,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid token = 401
         'Invalid token: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -381,6 +395,9 @@ export class AuthService {
         hashToken: ssoProfile.devices?.[0]?.hashToken || null,
         createdAt: ssoProfile.createdAt,
         updatedAt: ssoProfile.updatedAt,
+        referralCode: ssoProfile.referralCode || null,
+        referredByCode: ssoProfile.referredByCode || null,
+        referralCount: ssoProfile.referralCount || 0,
       };
 
       return transformedProfile;
@@ -390,7 +407,7 @@ export class AuthService {
       }
       throw new InternalServerErrorException(
         'Failed to get user profile: ' +
-          (error instanceof Error ? error.message : 'Unknown error'),
+        (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }

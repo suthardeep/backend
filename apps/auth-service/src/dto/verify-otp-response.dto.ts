@@ -84,6 +84,26 @@ class VerifyOtpUserDto {
     description: 'User last update timestamp',
   })
   updatedAt: Date | string;
+
+  @ApiProperty({
+    example: 'AAVAK3F7A9B2E',
+    description: "User's unique referral code",
+    nullable: true,
+  })
+  referralCode: string | null;
+
+  @ApiProperty({
+    example: 'AAVAK1A2B3C4D',
+    description: 'Referral code used during signup',
+    nullable: true,
+  })
+  referredByCode: string | null;
+
+  @ApiProperty({
+    example: 5,
+    description: 'Total number of successful referrals',
+  })
+  referralCount: number;
 }
 
 export class VerifyOtpResponseDto {

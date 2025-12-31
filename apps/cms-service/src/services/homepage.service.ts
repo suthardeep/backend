@@ -4,7 +4,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, IsNull } from 'typeorm';
+import { Repository, Not } from 'typeorm';
 import { Homepage } from '../entities/homepage.entity';
 import { Section } from '../entities/section.entity';
 import { CreateHomepageDto } from '../dto/create-homepage.dto';
@@ -24,75 +24,31 @@ export class HomepageService {
     private readonly homepageRepository: Repository<Homepage>,
     @InjectRepository(Section)
     private readonly sectionRepository: Repository<Section>,
-  ) { }
+  ) {}
 
   async create(createHomepageDto: CreateHomepageDto): Promise<Homepage> {
-    // Check if version already exists
-    const existingVersion = await this.homepageRepository.findOne({
-      where: { version: createHomepageDto.version },
-    });
-
-    if (existingVersion) {
-      throw new BadRequestException(
-        `Version "${createHomepageDto.version}" already exists`,
-      );
-    }
-
-    const isActive =
-      createHomepageDto.active !== undefined ? createHomepageDto.active : true;
-
-    // Create homepage
-    const homepage = this.homepageRepository.create({
-      ...createHomepageDto,
-      active: isActive,
-      status: 'PUBLISHED',
-    });
-
-    const savedHomepage = await this.homepageRepository.save(homepage);
-
-    // Auto-unpublish other homepages based on stateId presence
-    if (createHomepageDto.stateId) {
-      // If creating homepage with stateId, unpublish all other homepages for that state+platform
+    // Check if trying to publish this homepage
+    if (createHomepageDto.published) {
+      // Auto-unpublish all other homepages for this platform
       await this.homepageRepository.update(
         {
-          stateId: createHomepageDto.stateId,
           platform: createHomepageDto.platform,
-          id: savedHomepage.id,
+          published: true,
         },
-        {
-          status: 'DRAFT',
-          active: false,
-        },
+        { published: false },
       );
-    } else {
-      // If creating homepage without stateId, unpublish all other homepages without stateId for that platform
-      await this.homepageRepository
-        .createQueryBuilder()
-        .update(Homepage)
-        .set({ status: 'DRAFT', active: false })
-        .where('platform = :platform', {
-          platform: createHomepageDto.platform,
-        })
-        .andWhere('stateId IS NULL')
-        .andWhere('id != :id', { id: savedHomepage.id })
-        .execute();
     }
 
-    return savedHomepage;
+    // Create new homepage
+    const homepage = this.homepageRepository.create(createHomepageDto);
+    return await this.homepageRepository.save(homepage);
   }
 
   async findAll(
     query: HomepageListQueryDto,
   ): Promise<{ data: Homepage[]; meta: PaginationMetaDto }> {
     const currentPage = query.getCurrentPage();
-    const {
-      pageSize = 20,
-      platform,
-      status,
-      stateId,
-      active,
-      search,
-    } = query;
+    const { pageSize = 20, platform, isActive, published, search } = query;
 
     const queryBuilder = this.homepageRepository.createQueryBuilder('homepage');
 
@@ -102,21 +58,17 @@ export class HomepageService {
       });
     }
 
-    if (status) {
-      queryBuilder.andWhere('homepage.status = :status', { status });
+    if (isActive !== undefined) {
+      queryBuilder.andWhere('homepage.isActive = :isActive', { isActive });
     }
 
-    if (stateId) {
-      queryBuilder.andWhere('homepage.stateId = :stateId', { stateId });
-    }
-
-    if (active !== undefined) {
-      queryBuilder.andWhere('homepage.active = :active', { active });
+    if (published !== undefined) {
+      queryBuilder.andWhere('homepage.published = :published', { published });
     }
 
     if (search) {
       queryBuilder.andWhere(
-        '(homepage.version LIKE :search OR homepage.id LIKE :search)',
+        '(homepage.version LIKE :search OR homepage.versionName LIKE :search OR homepage.id LIKE :search)',
         { search: `%${search}%` },
       );
     }
@@ -153,59 +105,25 @@ export class HomepageService {
   }
 
   async findPublic(query: HomepagePublicQueryDto): Promise<any> {
-    const { platform, stateId } = query;
+    const { platform } = query;
 
-    // Priority logic (FoodBoss pattern)
-    // Try 1: Priority + No State + Published (global priority)
-    let homepage = await this.homepageRepository.findOne({
+    // Find the one published homepage for this platform
+    const homepage = await this.homepageRepository.findOne({
       where: {
         platform,
-        stateId: IsNull(),
-        isPriority: true,
-        status: 'PUBLISHED',
-        active: true,
+        published: true,
+        isActive: true,
       },
     });
 
-    if (homepage) {
-      return this.populateSections(homepage);
+    if (!homepage) {
+      throw new NotFoundException(
+        `No published homepage found for platform "${platform}"`,
+      );
     }
 
-    // Try 2: Normal + State + Published (state-specific)
-    if (stateId) {
-      homepage = await this.homepageRepository.findOne({
-        where: {
-          platform,
-          stateId,
-          isPriority: false,
-          status: 'PUBLISHED',
-          active: true,
-        },
-      });
-
-      if (homepage) {
-        return this.populateSections(homepage);
-      }
-    }
-
-    // Try 3: Normal + No State + Published (global fallback)
-    homepage = await this.homepageRepository.findOne({
-      where: {
-        platform,
-        stateId: IsNull(),
-        isPriority: false,
-        status: 'PUBLISHED',
-        active: true,
-      },
-    });
-
-    if (homepage) {
-      return this.populateSections(homepage);
-    }
-
-    throw new NotFoundException(
-      `No homepage configuration found for platform "${platform}"`,
-    );
+    // Return homepage with populated sections
+    return this.populateSections(homepage);
   }
 
   private async populateSections(homepage: Homepage) {
@@ -229,36 +147,35 @@ export class HomepageService {
   ): Promise<Homepage> {
     const homepage = await this.findById(id);
 
-    // If version is being updated, check uniqueness
-    if (
-      updateHomepageDto.version &&
-      updateHomepageDto.version !== homepage.version
-    ) {
-      const existingVersion = await this.homepageRepository.findOne({
-        where: { version: updateHomepageDto.version },
-      });
-
-      if (existingVersion) {
-        throw new BadRequestException(
-          `Version "${updateHomepageDto.version}" already exists`,
-        );
-      }
+    // Check if setting published to true
+    if (updateHomepageDto.published === true) {
+      // Auto-unpublish all other homepages for this platform
+      await this.homepageRepository.update(
+        {
+          platform: homepage.platform,
+          published: true,
+          id: Not(id), // Exclude current homepage
+        },
+        { published: false },
+      );
     }
 
+    // Update homepage
     Object.assign(homepage, updateHomepageDto);
-    return this.homepageRepository.save(homepage);
+    return await this.homepageRepository.save(homepage);
   }
 
   async delete(id: string): Promise<boolean> {
     const homepage = await this.findById(id);
 
-    if (!homepage.active) {
-      throw new BadRequestException('Homepage is already deleted');
+    if (!homepage.isActive) {
+      throw new BadRequestException('Homepage is already inactive');
     }
 
+    // Soft delete by setting isActive to false and unpublishing
     await this.homepageRepository.update(
       { id },
-      { active: false, status: 'DRAFT' },
+      { isActive: false, published: false },
     );
 
     return true;

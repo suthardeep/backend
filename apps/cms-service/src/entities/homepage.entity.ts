@@ -17,99 +17,107 @@ export class Homepage {
   @Column({ type: 'enum', enum: PlatformEnum })
   platform: PlatformEnum;
 
-  @Column({ type: 'text', nullable: true })
-  heroImage?: string;
+  // Version management
+  @Column({ type: 'varchar', length: 100 })
+  version: string;
 
-  // Intro Section Colors
-  @Column({ type: 'varchar', length: 100, nullable: true })
-  appStyling?: string;
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  versionName?: string;
 
-  @Column({ type: 'varchar', length: 50 })
-  searchColor: string;
+  // Status & State Fields
+  @Column({ type: 'boolean' })
+  isActive: boolean;
 
-  @Column({ type: 'varchar', length: 50 })
-  textColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  primaryColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  secondaryColor: string;
-
-  // Background Section Colors
-  @Column({ type: 'varchar', length: 50 })
-  backgroundColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  imageBgColor: string;
-
-  // Notification Section Colors
-  @Column({ type: 'varchar', length: 50 })
-  notificationIconColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  notificationTextColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  notificationBackgroundColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  notificationImageBgColor: string;
-
-  // Location Section Colors
-  @Column({ type: 'varchar', length: 50 })
-  locationChangeColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  locationCtaModalColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  locationIconColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  locationAddressColor: string;
-
-  // Additional FoodBoss colors
-  @Column({ type: 'varchar', length: 50 })
-  searchBackgroundColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  searchForegroundColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  searchIconsColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  secondaryTextColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  shimmerColor: string;
-
-  @Column({ type: 'varchar', length: 50 })
-  loadingIndicatorColor: string;
+  @Column({ type: 'boolean' })
+  published: boolean;
 
   // Section management
   @Column({ type: 'json' })
   sections: string[];
 
-  // Version management
-  @Column({ type: 'varchar', length: 100 })
-  version: string;
-
-  // State/Zone filtering
+  // Optional Metadata
   @Column({ type: 'varchar', length: 100, nullable: true })
-  stateId?: string;
+  appStyling?: string;
 
-  // Priority flag
-  @Column({ type: 'boolean', default: false })
-  isPriority: boolean;
+  // Hero Styling (JSON)
+  @Column({ type: 'json' })
+  heroStyling: {
+    primaryColor: string;
+    secondaryColor: string;
+    backgroundColor: string;
+    hasGradient: boolean;
+    gradientColors?: { color: string; opacity: number }[];
+    backgroundImageUrl?: string;
+    heroImage?: string;
+  };
 
-  // Status
-  @Column({ type: 'enum', enum: ['DRAFT', 'PUBLISHED'], default: 'PUBLISHED' })
-  status: string;
+  // Coins Configuration (JSON)
+  @Column({ type: 'json', nullable: true })
+  coins?: {
+    coinType: string;
+    coinBadgeColor: string;
+    backgroundColor: string;
+  };
 
-  @Column({ type: 'boolean', default: true })
-  active: boolean;
+  // Optional Color Fields - Search Section
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  searchColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  searchBackgroundColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  searchForegroundColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  searchIconsColor?: string;
+
+  // Optional Color Fields - Text Colors
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  textColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  secondaryTextColor?: string;
+
+  // Optional Color Fields - Background Colors
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  backgroundColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  imageBgColor?: string;
+
+  // Optional Color Fields - Notification Section
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  notificationIconColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  notificationTextColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  notificationBackgroundColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  notificationImageBgColor?: string;
+
+  // Optional Color Fields - Location Section
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  locationChangeColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  locationCtaModalColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  locationIconColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  locationAddressColor?: string;
+
+  // Optional Color Fields - UI Elements
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  shimmerColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  loadingIndicatorColor?: string;
 
   @CreateDateColumn()
   createdAt: Date;

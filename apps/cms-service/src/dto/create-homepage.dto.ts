@@ -9,182 +9,296 @@ import {
   IsArray,
   Matches,
   ArrayNotEmpty,
+  ValidateNested,
+  IsNumber,
+  Min,
+  Max,
+  ArrayMinSize,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 import { PlatformEnum } from '../../../../common/src/enums/cms.enum';
 
-export class CreateHomepageDto {
-  @ApiProperty({ enum: PlatformEnum })
-  @IsEnum(PlatformEnum)
-  @IsNotEmpty()
-  platform: PlatformEnum;
+// ==================== Nested DTOs ====================
 
-  @ApiProperty({ required: false })
+export class GradientColorDto {
+  @ApiProperty({ example: '#FFFFFF', description: 'Hex color code' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  color: string;
+
+  @ApiProperty({
+    example: 90,
+    minimum: 0,
+    maximum: 100,
+    description: 'Opacity percentage',
+  })
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  opacity: number;
+}
+
+export class HeroStylingDto {
+  // Brand Colors (moved from root level)
+  @ApiProperty({ example: '#6366F1', description: 'Primary brand color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  primaryColor: string;
+
+  @ApiProperty({ example: '#8B5CF6', description: 'Secondary brand color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  secondaryColor: string;
+
+  // Background configuration
+  @ApiProperty({
+    example: '#FFFFFF',
+    description: 'Hero section background color',
+  })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  backgroundColor: string;
+
+  @ApiProperty({ example: true, description: 'Enable gradient overlay' })
+  @IsBoolean()
+  hasGradient: boolean;
+
+  @ApiProperty({
+    type: [GradientColorDto],
+    required: false,
+    description: 'Gradient color stops',
+  })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => GradientColorDto)
+  @IsOptional()
+  gradientColors?: GradientColorDto[];
+
+  @ApiProperty({
+    required: false,
+    description: 'Hero background image URL',
+  })
+  @IsString()
+  @IsUrl()
+  @IsOptional()
+  backgroundImageUrl?: string;
+
+  @ApiProperty({
+    required: false,
+    description: 'Hero foreground image URL',
+  })
   @IsString()
   @IsUrl()
   @IsOptional()
   heroImage?: string;
+}
 
-  // Intro Section Colors
+export class CoinsDto {
+  @ApiProperty({ example: 'FINTECH', description: 'Coin type identifier' })
+  @IsString()
+  @IsNotEmpty()
+  coinType: string;
+
+  @ApiProperty({ example: '#FFFFFF', description: 'Badge text color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  coinBadgeColor: string;
+
+  @ApiProperty({ example: '#6366F1', description: 'Badge background color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  backgroundColor: string;
+}
+
+// ==================== Main DTO ====================
+
+export class CreateHomepageDto {
+  // ==================== Core Fields ====================
+
+  @ApiProperty({ enum: PlatformEnum, example: 'FINTECH' })
+  @IsEnum(PlatformEnum)
+  @IsNotEmpty()
+  platform: PlatformEnum;
+
+  @ApiProperty({ example: 'v2.30' })
+  @IsString()
+  @IsNotEmpty()
+  version: string;
+
+  @ApiProperty({
+    type: [String],
+    description: 'Array of section IDs',
+    example: ['section-uuid-1', 'section-uuid-2'],
+  })
+  @IsArray()
+  @IsString({ each: true })
+  @ArrayMinSize(1)
+  sections: string[];
+
+  // ==================== Status & State Fields ====================
+
+  @ApiProperty({ example: true, description: 'Whether homepage is active' })
+  @IsBoolean()
+  @IsNotEmpty()
+  isActive: boolean;
+
+  @ApiProperty({
+    example: true,
+    description:
+      'Whether homepage is published (only one can be published at a time)',
+  })
+  @IsBoolean()
+  @IsNotEmpty()
+  published: boolean;
+
+  // ==================== Optional Metadata ====================
+
+  @ApiProperty({ required: false, example: 'ui fix' })
+  @IsString()
+  @IsOptional()
+  versionName?: string;
+
   @ApiProperty({ required: false, example: 'modern' })
   @IsString()
   @IsOptional()
   appStyling?: string;
 
-  @ApiProperty({ example: '#FF5722' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  searchColor: string;
+  // ==================== Hero Styling (Required) ====================
 
-  @ApiProperty({ example: '#FFFFFF' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  textColor: string;
-
-  @ApiProperty({ example: '#2196F3' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  primaryColor: string;
-
-  @ApiProperty({ example: '#FFC107' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  secondaryColor: string;
-
-  // Background Section Colors
-  @ApiProperty({ example: '#F5F5F5' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  backgroundColor: string;
-
-  @ApiProperty({ example: '#E0E0E0' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  imageBgColor: string;
-
-  // Notification Section Colors
-  @ApiProperty({ example: '#FF5722' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  notificationIconColor: string;
-
-  @ApiProperty({ example: '#212121' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  notificationTextColor: string;
-
-  @ApiProperty({ example: '#FFFFFF' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  notificationBackgroundColor: string;
-
-  @ApiProperty({ example: '#FAFAFA' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  notificationImageBgColor: string;
-
-  // Location Section Colors
-  @ApiProperty({ example: '#4CAF50' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  locationChangeColor: string;
-
-  @ApiProperty({ example: '#2196F3' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  locationCtaModalColor: string;
-
-  @ApiProperty({ example: '#FF9800' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  locationIconColor: string;
-
-  @ApiProperty({ example: '#757575' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  locationAddressColor: string;
-
-  // Additional FoodBoss colors
-  @ApiProperty({ example: '#F5F5F5' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  searchBackgroundColor: string;
-
-  @ApiProperty({ example: '#212121' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  searchForegroundColor: string;
-
-  @ApiProperty({ example: '#757575' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  searchIconsColor: string;
-
-  @ApiProperty({ example: '#616161' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  secondaryTextColor: string;
-
-  @ApiProperty({ example: '#E0E0E0' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  shimmerColor: string;
-
-  @ApiProperty({ example: '#2196F3' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsNotEmpty()
-  loadingIndicatorColor: string;
-
-  // Section management
   @ApiProperty({
-    type: [String],
-    example: ['section-uuid-1', 'section-uuid-2'],
+    type: HeroStylingDto,
+    description: 'Complete hero section styling configuration',
   })
-  @IsArray()
-  @IsString({ each: true })
-  @ArrayNotEmpty()
-  sections: string[];
-
-  // Version management
-  @ApiProperty({ example: 'v_1.0' })
-  @IsString()
+  @ValidateNested()
+  @Type(() => HeroStylingDto)
   @IsNotEmpty()
-  version: string;
+  heroStyling: HeroStylingDto;
 
-  // State/Zone filtering
-  @ApiProperty({ required: false, example: 'state_mh' })
+  // ==================== Coins Configuration (Optional) ====================
+
+  @ApiProperty({
+    required: false,
+    type: CoinsDto,
+    description: 'Coins badge configuration',
+  })
+  @ValidateNested()
+  @Type(() => CoinsDto)
+  @IsOptional()
+  coins?: CoinsDto;
+
+  // ==================== Optional Color Fields ====================
+
+  // Search Section
+  @ApiProperty({ example: '#111827', required: false })
   @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  stateId?: string;
+  searchColor?: string;
 
-  // Priority flag
-  @ApiProperty({ default: false })
-  @IsBoolean()
+  @ApiProperty({ example: '#F9FAFB', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  isPriority?: boolean;
+  searchBackgroundColor?: string;
 
-  // Active status
-  @ApiProperty({ default: true })
-  @IsBoolean()
+  @ApiProperty({ example: '#111827', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  active?: boolean;
+  searchForegroundColor?: string;
+
+  @ApiProperty({ example: '#6B7280', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  searchIconsColor?: string;
+
+  // Text Colors
+  @ApiProperty({ example: '#111827', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  textColor?: string;
+
+  @ApiProperty({ example: '#6B7280', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  secondaryTextColor?: string;
+
+  // Background Colors
+  @ApiProperty({ example: '#FFFFFF', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  backgroundColor?: string;
+
+  @ApiProperty({ example: '#F3F4F6', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  imageBgColor?: string;
+
+  // Notification Section
+  @ApiProperty({ example: '#111827', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  notificationIconColor?: string;
+
+  @ApiProperty({ example: '#FFFFFF', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  notificationTextColor?: string;
+
+  @ApiProperty({ example: '#EF4444', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  notificationBackgroundColor?: string;
+
+  @ApiProperty({ example: '#FEE2E2', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  notificationImageBgColor?: string;
+
+  // Location Section
+  @ApiProperty({ example: '#6366F1', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  locationChangeColor?: string;
+
+  @ApiProperty({ example: '#6366F1', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  locationCtaModalColor?: string;
+
+  @ApiProperty({ example: '#111827', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  locationIconColor?: string;
+
+  @ApiProperty({ example: '#374151', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  locationAddressColor?: string;
+
+  // UI Elements
+  @ApiProperty({ example: '#E5E7EB', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  shimmerColor?: string;
+
+  @ApiProperty({ example: '#6366F1', required: false })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  loadingIndicatorColor?: string;
 }

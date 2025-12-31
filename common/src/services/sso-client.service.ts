@@ -22,6 +22,9 @@ export interface SsoAuthTokensData {
     id: string;
     phone: string;
     platforms: Array<{ platform: string; role: string }>;
+    referralCode?: string;
+    referredByCode?: string;
+    referralCount?: number;
   };
 }
 
@@ -40,6 +43,9 @@ export interface SsoUserProfileData {
     hashToken: string;
     lastSeen: string;
   }>;
+  referralCode?: string;
+  referredByCode?: string;
+  referralCount?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,6 +63,9 @@ export interface SsoTokenResponse {
     id: string;
     phone: string;
     platforms: Array<{ platform: string; role: string }>;
+    referralCode?: string;
+    referredByCode?: string;
+    referralCount?: number;
   };
 }
 
@@ -70,6 +79,9 @@ export interface SsoUserProfile {
     hashToken: string;
     lastSeen?: string;
   }>;
+  referralCode?: string;
+  referredByCode?: string;
+  referralCount?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -277,6 +289,9 @@ export class SsoClientService {
         phone: ssoResponse.data.phone,
         platforms: ssoResponse.data.platforms,
         devices: ssoResponse.data.devices,
+        referralCode: ssoResponse.data.referralCode,
+        referredByCode: ssoResponse.data.referredByCode,
+        referralCount: ssoResponse.data.referralCount,
         createdAt: ssoResponse.data.createdAt.toString(),
         updatedAt: ssoResponse.data.updatedAt.toString(),
       };

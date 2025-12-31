@@ -43,4 +43,5 @@ export class VerifyOtpDto {
   @IsOptional()
   @IsString()
   platform?: string;
+
 }
