@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsString } from 'class-validator';
+import { IsString, IsNotEmpty, IsObject } from 'class-validator';
 
 export class CustomFieldGroupDto {
   @ApiProperty({
@@ -7,6 +7,7 @@ export class CustomFieldGroupDto {
     example: 'Fabric Details',
   })
   @IsString()
+  @IsNotEmpty()
   groupName: string;
 
   @ApiProperty({
@@ -17,5 +18,7 @@ export class CustomFieldGroupDto {
       'Thread Count': '200',
     },
   })
+  @IsObject()
+  @IsNotEmpty()
   fields: Record<string, string>;
 }
