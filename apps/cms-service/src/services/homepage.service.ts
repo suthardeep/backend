@@ -92,7 +92,7 @@ export class HomepageService {
     return { data, meta };
   }
 
-  async findById(id: string): Promise<Homepage> {
+  async findById(id: string): Promise<any> {
     const homepage = await this.homepageRepository.findOne({
       where: { id },
     });
@@ -101,7 +101,25 @@ export class HomepageService {
       throw new NotFoundException(`Homepage with ID "${id}" not found`);
     }
 
-    return homepage;
+    // Fetch sections by IDs
+    const sectionEntities = await this.sectionRepository.findByIds(
+      homepage.sections,
+    );
+
+    // Order sections and map to minimal data (id, title, subtitle)
+    const sections = homepage.sections
+      .map((id) => sectionEntities.find((s) => s.id === id))
+      .filter((s) => s !== undefined)
+      .map((section) => ({
+        id: section.id,
+        title: section.title,
+        subtitle: section.subtitle,
+      }));
+
+    return {
+      ...homepage,
+      sections,
+    };
   }
 
   async findPublic(query: HomepagePublicQueryDto): Promise<any> {
