@@ -155,7 +155,7 @@ export class VendorAdminController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Reject vendor (Admin only)',
-    description: 'Reject vendor with reason and field-level feedback',
+    description: 'Reject vendor with title and description',
   })
   @ApiResponse({ status: 200, description: 'Vendor rejected successfully' })
   @ApiResponse({ status: 404, description: 'Vendor not found' })
@@ -167,9 +167,9 @@ export class VendorAdminController {
     const adminId = req.user.sub;
     return this.vendorProfileService.rejectVendor(
       id,
-      dto.rejectionReason,
+      dto.rejectionTitle,
+      dto.rejectionDescription,
       adminId,
-      dto.rejectedFields,
     );
   }
 }

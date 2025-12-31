@@ -831,9 +831,8 @@ export class VendorProfileService {
       vendor.details.verificationStatus = 'verified';
       vendor.details.verificationNotes = adminNotes;
       vendor.details.isActive = true;
-      vendor.details.rejectionReason = undefined;
-      vendor.details.rejectionStep = undefined;
-      vendor.details.lastRejectionAt = undefined;
+      vendor.details.rejectionTitle = undefined;
+      vendor.details.rejectionDescription = undefined;
 
       await this.vendorDetailsRepository.save(vendor.details);
 
@@ -860,9 +859,9 @@ export class VendorProfileService {
    */
   async rejectVendor(
     vendorId: string,
-    rejectionReason: string,
+    rejectionTitle: string,
+    rejectionDescription: string,
     rejectedBy: string,
-    rejectedFields?: string[],
   ): Promise<VendorRejectionResponseDto> {
     try {
       const vendor = await this.vendorRepository.findOne({
@@ -878,31 +877,11 @@ export class VendorProfileService {
         throw new BadRequestException('Vendor details not found');
       }
 
-      const now = new Date();
-
       // Update rejection status
       vendor.details.verificationStatus = 'rejected';
-      vendor.details.lastRejectionAt = now;
       vendor.details.isActive = false;
-
-      // Store current rejection
-      vendor.details.rejectionReason = {
-        step: vendor.details.onboardingStep,
-        reason: rejectionReason,
-        failedField: rejectedFields?.join(', '),
-        timestamp: now,
-        rejectedBy,
-      };
-
-      // Add to rejection history
-      const rejectionHistory = vendor.details.rejectionHistory || [];
-      rejectionHistory.push({
-        step: vendor.details.onboardingStep,
-        reason: rejectionReason,
-        timestamp: now,
-        rejectedBy,
-      });
-      vendor.details.rejectionHistory = rejectionHistory;
+      vendor.details.rejectionTitle = rejectionTitle;
+      vendor.details.rejectionDescription = rejectionDescription;
 
       await this.vendorDetailsRepository.save(vendor.details);
 
@@ -910,10 +889,10 @@ export class VendorProfileService {
         message: 'Vendor rejected successfully',
         vendorId: vendor.id,
         verificationStatus: 'rejected',
-        rejectionReason,
-        rejectedFields,
+        rejectionTitle,
+        rejectionDescription,
         rejectedBy,
-        rejectedAt: now,
+        rejectedAt: new Date(),
       };
     } catch (error) {
       if (error instanceof HttpException) {
@@ -1058,10 +1037,8 @@ export class VendorProfileService {
   private mapRejectionDetails(vendor: Vendor) {
     const details = vendor.details;
     return {
-      rejectionStep: details?.rejectionStep,
-      rejectionReason: details?.rejectionReason,
-      rejectionHistory: details?.rejectionHistory,
-      lastRejectionAt: details?.lastRejectionAt,
+      rejectionTitle: details?.rejectionTitle,
+      rejectionDescription: details?.rejectionDescription,
     };
   }
 

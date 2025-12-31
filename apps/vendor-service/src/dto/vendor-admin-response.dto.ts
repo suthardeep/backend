@@ -33,15 +33,11 @@ export class VendorRejectionResponseDto {
   @ApiProperty({ description: 'Verification status', example: 'rejected' })
   verificationStatus: string;
 
-  @ApiProperty({ description: 'Rejection reason' })
-  rejectionReason: string;
+  @ApiProperty({ description: 'Rejection title' })
+  rejectionTitle: string;
 
-  @ApiProperty({
-    description: 'Fields that were rejected',
-    type: [String],
-    required: false,
-  })
-  rejectedFields?: string[];
+  @ApiProperty({ description: 'Rejection description' })
+  rejectionDescription: string;
 
   @ApiProperty({ description: 'Admin who performed the rejection' })
   rejectedBy: string;

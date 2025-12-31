@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsOptional, IsArray } from 'class-validator';
+import { IsString, IsOptional } from 'class-validator';
 
 export class VerifyVendorDto {
   @ApiPropertyOptional({
@@ -13,20 +13,16 @@ export class VerifyVendorDto {
 
 export class RejectVendorDto {
   @ApiProperty({
-    description: 'Reason for rejecting the vendor',
+    description: 'Title for the rejection',
+    example: 'Document Verification Failed',
+  })
+  @IsString()
+  rejectionTitle: string;
+
+  @ApiProperty({
+    description: 'Detailed description of why the vendor was rejected',
     example: 'GST certificate is expired. Please upload a valid certificate.',
   })
   @IsString()
-  rejectionReason: string;
-
-  @ApiPropertyOptional({
-    description:
-      'Specific fields that need correction using JSON path notation (e.g., "businessAddress.panCard", "brands[0].documents")',
-    example: ['businessAddress.panCard', 'bankDetails.bankProof'],
-    type: [String],
-  })
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  rejectedFields?: string[];
+  rejectionDescription: string;
 }

@@ -1,19 +1,3 @@
-export class RejectionReasonDto {
-  step: number;
-  reason: string;
-  failedField?: string;
-  timestamp: Date;
-  rejectedBy?: string;
-}
-
-export class RejectionHistoryItemDto {
-  step: number;
-  reason: string;
-  timestamp: Date;
-  rejectedBy?: string;
-  resolvedAt?: Date;
-}
-
 export class BrandDocumentItemResponseDto {
   name: string;
   url: string;
@@ -86,10 +70,8 @@ export class VendorProfileResponseDto {
   gstCertificate?: string;
 
   // Rejection tracking fields
-  rejectionStep?: number;
-  rejectionReason?: RejectionReasonDto;
-  rejectionHistory?: RejectionHistoryItemDto[];
-  lastRejectionAt?: Date;
+  rejectionTitle?: string;
+  rejectionDescription?: string;
 
   // Onboarding status
   onboarding?: {

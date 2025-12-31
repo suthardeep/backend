@@ -150,28 +150,10 @@ export class VendorDetails {
   verificationNotes?: string;
 
   @Column({ nullable: true })
-  rejectionStep?: number;
+  rejectionTitle?: string;
 
-  @Column({ type: 'json', nullable: true })
-  rejectionReason?: {
-    step: number;
-    reason: string;
-    failedField?: string;
-    timestamp: Date;
-    rejectedBy?: string;
-  };
-
-  @Column({ type: 'json', nullable: true })
-  rejectionHistory?: Array<{
-    step: number;
-    reason: string;
-    timestamp: Date;
-    rejectedBy?: string;
-    resolvedAt?: Date;
-  }>;
-
-  @Column({ nullable: true })
-  lastRejectionAt?: Date;
+  @Column({ type: 'text', nullable: true })
+  rejectionDescription?: string;
 
   // Business Address
   @Column({ type: 'json', nullable: true })
