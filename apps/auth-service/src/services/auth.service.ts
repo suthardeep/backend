@@ -102,7 +102,7 @@ export class AuthService {
 
       throw new InternalServerErrorException(
         'Failed to send OTP: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -235,7 +235,7 @@ export class AuthService {
       }
       throw new InternalServerErrorException(
         'OTP verification failed: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -263,7 +263,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid refresh token = 401
         'Token refresh failed: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -329,7 +329,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid hash token = 401
         'Cross-platform login failed: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -359,7 +359,7 @@ export class AuthService {
       }
       throw new UnauthorizedException( // Invalid token = 401
         'Invalid token: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }
@@ -407,7 +407,7 @@ export class AuthService {
       }
       throw new InternalServerErrorException(
         'Failed to get user profile: ' +
-        (error instanceof Error ? error.message : 'Unknown error'),
+          (error instanceof Error ? error.message : 'Unknown error'),
       );
     }
   }

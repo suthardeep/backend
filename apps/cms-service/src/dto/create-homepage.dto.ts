@@ -93,23 +93,6 @@ export class HeroStylingDto {
   heroImage?: string;
 }
 
-export class CoinsDto {
-  @ApiProperty({ example: 'FINTECH', description: 'Coin type identifier' })
-  @IsString()
-  @IsNotEmpty()
-  coinType: string;
-
-  @ApiProperty({ example: '#FFFFFF', description: 'Badge text color' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  coinBadgeColor: string;
-
-  @ApiProperty({ example: '#6366F1', description: 'Badge background color' })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  backgroundColor: string;
-}
-
 // ==================== Main DTO ====================
 
 export class CreateHomepageDto {
@@ -174,131 +157,96 @@ export class CreateHomepageDto {
   @IsNotEmpty()
   heroStyling: HeroStylingDto;
 
-  // ==================== Coins Configuration (Optional) ====================
+  // ==================== Coins Configuration ====================
 
-  @ApiProperty({
-    required: false,
-    type: CoinsDto,
-    description: 'Coins badge configuration',
-  })
-  @ValidateNested()
-  @Type(() => CoinsDto)
+  @ApiProperty({ example: 'FINTECH', description: 'Coin type identifier' })
+  @IsString()
   @IsOptional()
-  coins?: CoinsDto;
+  coinType?: string;
 
-  // ==================== Optional Color Fields ====================
-
-  // Search Section
-  @ApiProperty({ example: '#111827', required: false })
+  @ApiProperty({ example: '#FFFFFF', description: 'Coin badge text color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  searchColor?: string;
+  coinBadgeColor?: string;
 
-  @ApiProperty({ example: '#F9FAFB', required: false })
+  @ApiProperty({
+    example: '#6366F1',
+    description: 'Coin badge background color',
+  })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  coinBackgroundColor?: string;
+
+  // ==================== Color Configuration ====================
+
+  // Search Section
+  @ApiProperty({ example: '#111827', description: 'Search text color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  searchTextColor?: string;
+
+  @ApiProperty({ example: '#F9FAFB', description: 'Search background color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   searchBackgroundColor?: string;
 
-  @ApiProperty({ example: '#111827', required: false })
+  @ApiProperty({ example: '#111827', description: 'Search foreground color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   searchForegroundColor?: string;
 
-  @ApiProperty({ example: '#6B7280', required: false })
+  @ApiProperty({ example: '#6B7280', description: 'Search icon color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  searchIconsColor?: string;
-
-  // Text Colors
-  @ApiProperty({ example: '#111827', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  textColor?: string;
-
-  @ApiProperty({ example: '#6B7280', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  secondaryTextColor?: string;
-
-  // Background Colors
-  @ApiProperty({ example: '#FFFFFF', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  backgroundColor?: string;
-
-  @ApiProperty({ example: '#F3F4F6', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  imageBgColor?: string;
+  searchIconColor?: string;
 
   // Notification Section
-  @ApiProperty({ example: '#111827', required: false })
+  @ApiProperty({ example: '#111827', description: 'Notification icon color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   notificationIconColor?: string;
 
-  @ApiProperty({ example: '#FFFFFF', required: false })
+  @ApiProperty({
+    example: '#111827',
+    description: 'Notification icon dot color',
+  })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
-  notificationTextColor?: string;
+  notificationIconDotColor?: string;
 
-  @ApiProperty({ example: '#EF4444', required: false })
+  @ApiProperty({
+    example: '#EF4444',
+    description: 'Notification background color',
+  })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   notificationBackgroundColor?: string;
 
-  @ApiProperty({ example: '#FEE2E2', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  notificationImageBgColor?: string;
-
   // Location Section
-  @ApiProperty({ example: '#6366F1', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  locationChangeColor?: string;
-
-  @ApiProperty({ example: '#6366F1', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  locationCtaModalColor?: string;
-
-  @ApiProperty({ example: '#111827', required: false })
+  @ApiProperty({ example: '#111827', description: 'Location icon color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   locationIconColor?: string;
 
-  @ApiProperty({ example: '#374151', required: false })
+  @ApiProperty({ example: '#111827', description: 'Location type color' })
+  @IsString()
+  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
+  @IsOptional()
+  locationTypeColor?: string;
+
+  @ApiProperty({ example: '#374151', description: 'Location address color' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   @IsOptional()
   locationAddressColor?: string;
-
-  // UI Elements
-  @ApiProperty({ example: '#E5E7EB', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  shimmerColor?: string;
-
-  @ApiProperty({ example: '#6366F1', required: false })
-  @IsString()
-  @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
-  @IsOptional()
-  loadingIndicatorColor?: string;
 }

@@ -51,17 +51,19 @@ export class Homepage {
     heroImage?: string;
   };
 
-  // Coins Configuration (JSON)
-  @Column({ type: 'json', nullable: true })
-  coins?: {
-    coinType: string;
-    coinBadgeColor: string;
-    backgroundColor: string;
-  };
+  // Coins Configuration
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  coinType?: string;
 
-  // Optional Color Fields - Search Section
   @Column({ type: 'varchar', length: 50, nullable: true })
-  searchColor?: string;
+  coinBadgeColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  coinBackgroundColor?: string;
+
+  // Color Configuration - Search Section
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  searchTextColor?: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   searchBackgroundColor?: string;
@@ -70,54 +72,27 @@ export class Homepage {
   searchForegroundColor?: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  searchIconsColor?: string;
+  searchIconColor?: string;
 
-  // Optional Color Fields - Text Colors
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  textColor?: string;
-
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  secondaryTextColor?: string;
-
-  // Optional Color Fields - Background Colors
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  backgroundColor?: string;
-
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  imageBgColor?: string;
-
-  // Optional Color Fields - Notification Section
+  // Color Configuration - Notification Section
   @Column({ type: 'varchar', length: 50, nullable: true })
   notificationIconColor?: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
-  notificationTextColor?: string;
+  notificationIconDotColor?: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
   notificationBackgroundColor?: string;
 
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  notificationImageBgColor?: string;
-
-  // Optional Color Fields - Location Section
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  locationChangeColor?: string;
-
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  locationCtaModalColor?: string;
-
+  // Color Configuration - Location Section
   @Column({ type: 'varchar', length: 50, nullable: true })
   locationIconColor?: string;
 
   @Column({ type: 'varchar', length: 50, nullable: true })
+  locationTypeColor?: string;
+
+  @Column({ type: 'varchar', length: 50, nullable: true })
   locationAddressColor?: string;
-
-  // Optional Color Fields - UI Elements
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  shimmerColor?: string;
-
-  @Column({ type: 'varchar', length: 50, nullable: true })
-  loadingIndicatorColor?: string;
 
   @CreateDateColumn()
   createdAt: Date;
