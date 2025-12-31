@@ -21,16 +21,16 @@ import { PlatformEnum } from '../../../../common/src/enums/cms.enum';
 // ==================== Nested DTOs ====================
 
 export class GradientColorDto {
-  @ApiProperty({ example: '#FFFFFF', description: 'Hex color code' })
+  @ApiProperty({ example: '#6366F1', description: 'Hex color code' })
   @IsString()
   @Matches(/^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/)
   color: string;
 
   @ApiProperty({
-    example: 90,
+    example: 20,
     minimum: 0,
     maximum: 100,
-    description: 'Opacity percentage',
+    description: 'Opacity percentage (0-100)',
   })
   @IsNumber()
   @Min(0)
@@ -66,7 +66,7 @@ export class HeroStylingDto {
   @ApiProperty({
     type: [GradientColorDto],
     required: false,
-    description: 'Gradient color stops',
+    description: 'Gradient colors with opacity',
   })
   @IsArray()
   @ValidateNested({ each: true })

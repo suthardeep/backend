@@ -38,7 +38,7 @@ export class HomepageController {
   @ApiOperation({
     summary: 'Get active homepage configuration (Public)',
     description:
-      'Returns homepage with populated sections based on platform and optional stateId',
+      'Returns the published homepage with populated sections for the specified platform',
   })
   async findPublic(@Query() query: HomepagePublicQueryDto) {
     return this.homepageService.findPublic(query);
