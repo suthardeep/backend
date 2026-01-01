@@ -146,16 +146,18 @@ export class HomepageService {
 
   private async populateSections(homepage: Homepage) {
     // Fetch sections by IDs
-    const sections = await this.sectionRepository.findByIds(homepage.sections);
+    const sectionEntities = await this.sectionRepository.findByIds(
+      homepage.sections,
+    );
 
     // Order sections according to the sections array
     const orderedSections = homepage.sections
-      .map((id) => sections.find((s) => s.id === id))
+      .map((id) => sectionEntities.find((s) => s.id === id))
       .filter((s) => s !== undefined);
 
     return {
       ...homepage,
-      sectionsData: orderedSections,
+      sections: orderedSections,
     };
   }
 
